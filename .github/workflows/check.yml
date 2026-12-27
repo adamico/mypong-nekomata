@@ -7,21 +7,10 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install the oldest Nekomata the game supports
-        run: |
-          version="v$(cat .nekomata-version)"
-          curl -fsSL "https://raw.githubusercontent.com/nekomata-engine/nekomata/$version/scripts/install.sh" -o "$RUNNER_TEMP/install.sh"
-          sh "$RUNNER_TEMP/install.sh" "$version"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Test the rules
-        run: ./run_tests.sh
-      - name: Start the game without a window
-        run: nekomata check .
-      - name: Play through every scene without a window
-        run: nekomata check --frames 1500 play_through.lua
-      - name: Start the soundboard without a window
-        run: nekomata check sounds
+    # Installs the version in .nekomata-version, runs run_tests.sh, then starts the game.
+    uses: nekomata-engine/nekomata/.github/workflows/game-check.yml@claude/project-thread-dg9tjk
+    with:
+      # Every scene, then the soundboard.
+      more: |
+        nekomata check --frames 1500 play_through.lua
+        nekomata check sounds
