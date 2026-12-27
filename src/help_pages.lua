@@ -2,6 +2,7 @@
 --
 --   { heading = "One player" }
 --   { keys = { { "W", "S" }, "or", { "up", "down" } }, words = "Move" }   -- keys as in src/prompt.lua
+--   { keys = function() ... end, words = "Fire" }                         -- keys that depend on the device
 --   { words = "Words alone" }
 --   { picture = function(y, time) ... end, height = 80 }                  -- drawn from `y` down
 --
@@ -11,6 +12,8 @@ return {
   require("src.help.players"),
 
   require("src.help.mouse"),
+
+  require("src.help.gamepad"),
 
   require("src.help.strokes"),
 

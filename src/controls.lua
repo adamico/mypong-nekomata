@@ -1,5 +1,8 @@
--- Turns devices into each player's input for a frame. Everything that reads a device is here,
--- and everything else asks it.
+-- Turns devices into each player's input for a frame. Everything that reads a device is here, or in
+-- src/mouse.lua and src/gamepads.lua for those, and everything else asks it.
+
+local Devices = require("src.devices")
+local Gamepads = require("src.gamepads")
 
 local Controls = {}
 
@@ -39,6 +42,15 @@ local PROMPTS = {
   move = { "W", "S" }, fire = { "Space" },
 }
 
+-- `State.devices`, given each frame by `Controls.update`; until then, and just after a live reload,
+-- no gamepad.
+local devices = Devices.new()
+
+local ALL_KEYS = {}
+for name, key in pairs(input) do
+  if name:find("^KEY_") then table.insert(ALL_KEYS, key) end
+end
+
 ---@param sides Session.Side[]
 local function has_lone_player(sides)
   return (sides[1] == "player") ~= (sides[2] == "player")
@@ -56,16 +68,30 @@ local function read_keys(keys)
   return { dir = (down and 1 or 0) - (up and 1 or 0), fire = any(keys.fire, input.key_held) }
 end
 
--- What to press for a control, for `Prompt.draw`.
+-- One frame, before anything asks: which gamepads there are, and which device is in use.
+function Controls.update(state)
+  devices = state.devices
+  Devices.update(devices, Gamepads.joined(), any(ALL_KEYS, input.key_pressed))
+end
+
+-- What to press for a control on the device in use, for `Prompt.draw`. Nil when it's a gamepad and
+-- the control only has a key.
 function Controls.prompt(control)
-  return PROMPTS[control]
+  if devices.in_use == "keyboard" then return PROMPTS[control] end
+  return Controls.gamepad_prompt(control)
+end
+
+-- What to press for a control on the gamepad in use, or on any gamepad when none is.
+function Controls.gamepad_prompt(control)
+  local in_use = devices.in_use
+  return Gamepads.prompt(control, in_use ~= "keyboard" and in_use or nil)
 end
 
 -- Did a player of these sides just press Fire? For the screens around a Session.
 ---@param sides Session.Side[]
 ---@param mouse Mouse
 function Controls.fire_pressed(sides, mouse)
-  if mouse:fire_pressed(sides) then return true end
+  if mouse:fire_pressed(sides) or Gamepads.fire_pressed(devices.joined) then return true end
   if has_lone_player(sides) then return any(WHOLE_KEYBOARD.fire, input.key_pressed) end
   for _, keys in ipairs(SHARED_KEYBOARD) do
     if any(keys.fire, input.key_pressed) then return true end
@@ -73,7 +99,7 @@ function Controls.fire_pressed(sides, mouse)
   return false
 end
 
--- What was just chosen on a screen around a Session, or nil.
+-- What was just chosen by its key on a screen around a Session, or nil.
 ---@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|"mouse"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
@@ -85,13 +111,24 @@ local function pressed_way(back, on)
   return (any(on, input.key_pressed) and 1 or 0) - (any(back, input.key_pressed) and 1 or 0)
 end
 
--- What was just asked of a menu.
+-- What was just asked of a menu, by its keys or any gamepad. A gamepad's back button chooses "title".
 ---@return TitleMenu.Input
 function Controls.menu()
+  local asked = Gamepads.menu(devices.joined)
   return {
-    move = pressed_way(MENU.up, MENU.down), change = pressed_way(MENU.left, MENU.right),
-    confirm = any(MENU.confirm, input.key_pressed), choice = Controls.chosen(),
+    move = util.clamp(asked.move + pressed_way(MENU.up, MENU.down), -1, 1),
+    change = util.clamp(asked.change + pressed_way(MENU.left, MENU.right), -1, 1),
+    confirm = asked.confirm or any(MENU.confirm, input.key_pressed), choice = Controls.chosen() or asked.choice,
   }
+end
+
+-- One player's input from everything that plays their side.
+---@param plays Devices.Playing
+local function read_devices(player, plays)
+  local read = Gamepads.read(plays.gamepads)
+  if not plays.keyboard then return read end
+  local keys = read_keys(plays.keyboard == "whole" and WHOLE_KEYBOARD or SHARED_KEYBOARD[player])
+  return { dir = util.clamp(read.dir + keys.dir, -1, 1), fire = read.fire or keys.fire }
 end
 
 -- Each player's input now: cyan's, then orange's, idle for a side no player plays. A new table
@@ -100,13 +137,9 @@ end
 ---@param mouse Mouse
 ---@return Paddle.Input[]
 function Controls.read(sides, mouse)
-  local inputs, lone = {}, has_lone_player(sides)
-  for player, who in ipairs(sides) do
-    if who == "player" then
-      inputs[player] = read_keys(lone and WHOLE_KEYBOARD or SHARED_KEYBOARD[player])
-    else
-      inputs[player] = { dir = 0, fire = false }
-    end
+  local inputs = {}
+  for player in ipairs(sides) do
+    inputs[player] = read_devices(player, Devices.playing(devices, sides, player))
   end
   mouse:add_to(inputs, sides)
   return inputs

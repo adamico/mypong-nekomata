@@ -1,6 +1,8 @@
 -- mypong: Pong with Twists, Smashes and Blocks. The rules are in src/session.lua and what it
 -- requires, and the scenes that play and show them in src/scenes/.
 
+local Controls = require("src.controls")
+local Devices = require("src.devices")
 local Mouse = require("src.mouse")
 local Music = require("src.music")
 local PauseMenu = require("src.pause_menu")
@@ -14,12 +16,13 @@ function _config()
 end
 
 function _init()
-  State = { time = 0, saved = Saved.load() }
+  State = { time = 0, saved = Saved.load(), devices = Devices.new() }
   Scenes:change(State, "title")
 end
 
 function _update(dt)
   State.time = State.time + dt
+  Controls.update(State)
   Scenes:update(State, dt)
   Music.update(State)
   PauseMenu.update(State)

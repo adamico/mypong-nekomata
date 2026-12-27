@@ -39,7 +39,9 @@ local function draw_line(line, y, time)
     line.picture(y, time)
     return y + line.height
   end
-  if line.keys then Prompt.draw(line.keys, LEFT + 6, y) end
+  if line.keys then
+    Prompt.draw(type(line.keys) == "function" and line.keys() or line.keys, LEFT + 6, y)
+  end
   gfx.text(line.words, line.keys and WORDS_X or LEFT + 6, y, Colours.WHITE)
   return y + LINE_H
 end
