@@ -4,7 +4,7 @@ return {
   morph = 1,
   amp = 3,
   freq = 240,
-  volume = 0.2,
+  volume = 0.3,
   hold = 25,
   decay = 25,
 }

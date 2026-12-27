@@ -8,7 +8,7 @@ return {
   cutoff = 0.6,
   resonance = 0.4,
   freq = 95,
-  volume = 0.53,
+  volume = 0.78,
   amp = 2.5,
   attack = 15,
   hold = 50,

@@ -6,7 +6,7 @@ return {
   morph = 0.35,
   freq = 196,
   volume = 0.81,
-  amp = 1.6,
+  amp = 2.5,
   attack = 0,
   hold = 40,
   decay = 120,

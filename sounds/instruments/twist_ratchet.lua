@@ -7,7 +7,7 @@ return {
   cutoff = 0.3,
   amp = 3,
   freq = 520,
-  volume = 0.32,
+  volume = 0.64,
   hold = 8,
   decay = 14,
 }
