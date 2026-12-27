@@ -6,7 +6,7 @@ local tests = {}
 local IDLE = { move = 0, change = 0, confirm = false }
 
 local function saved_at(cpu_level)
-  return { highscore = 0, cpu_level = cpu_level or 2 }
+  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0 }
 end
 
 local function step(menu, saved, input)
@@ -52,6 +52,16 @@ tests["the CPU level goes both ways, round from the strongest to the weakest"] =
   T.equal(saved.cpu_level, #require("src.cpu_levels"))
   step(menu, saved, { change = 1 })
   T.equal(saved.cpu_level, 1)
+end
+
+tests["the mouse goes to player 1, then player 2, then no one, and it's to be saved"] = function()
+  local menu, saved = TitleMenu.new(), saved_at()
+  for _, player in ipairs({ 1, 2, 0 }) do
+    T.ok(step(menu, saved, { choice = "mouse" }).changed)
+    T.equal(saved.mouse_player, player)
+  end
+  step(menu, saved, { change = -1 })
+  T.equal(saved.mouse_player, 2)
 end
 
 tests["left and right do nothing on a row that has nothing to change"] = function()

@@ -6,6 +6,7 @@ local CpuLevels = require("src.cpu_levels")
 ---@class Saved
 ---@field highscore integer 0 until there is one
 ---@field cpu_level integer in src/cpu_levels.lua
+---@field mouse_player integer who has the mouse, 0 for no one
 
 local Saved = {}
 
@@ -18,6 +19,7 @@ end
 local ENTRIES = {
   highscore = { default = 0, read = function(value) return whole_number(value, 0, math.maxinteger) end },
   cpu_level = { default = 2, read = function(value) return whole_number(value, 1, #CpuLevels) end }, -- Club
+  mouse_player = { default = 0, read = function(value) return whole_number(value, 0, 2) end },
 }
 
 -- The entries of `raw`, whatever it is.

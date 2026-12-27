@@ -33,7 +33,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   its check. It's `State.saved` while the game runs.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once.
-- **Devices**: `src/controls.lua` alone reads them.
+- **Devices**: `src/controls.lua` alone reads them, the mouse through `src/mouse.lua`. `State.mouse` is
+  the Session's, and `src/flick.lua` is the rule that points a Twist from its moves (ADR-0014).
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
   steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
   floor and the Backdrop), `view` (the Net, Walls, Paddles and Ball), `impact` (under and over

@@ -10,6 +10,8 @@
 return {
   require("src.help.players"),
 
+  require("src.help.mouse"),
+
   require("src.help.strokes"),
 
   require("src.help.points"),
