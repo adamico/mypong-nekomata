@@ -193,7 +193,7 @@ _Avoid_: Action, trigger
 ## Sound
 
 **Sound**:
-All of the game's Sound effects and its Music, each with its own volume for players to set. Attract mode is silent.
+All of the game's Sound effects and its Music, each with its own volume for players to set. Attract mode has Music but no Sound effects.
 _Avoid_: Audio
 
 **Sound effect**:

@@ -1,4 +1,4 @@
--- Attract mode on screen: when the title goes to it, what its keys do, and that it's silent and saves nothing.
+-- Attract mode on screen: when the title goes to it, what its keys do, and that it has no Sound effects and saves nothing.
 
 local Activity = require("src.activity")
 local Adaptive = require("src.adaptive")
@@ -54,8 +54,8 @@ local function with_game(play)
   end
   Scenes:change(game.state, "title")
   local ok, message = pcall(play, game)
-  game.state.scene = "title"
-  Music.update(game.state) -- so that the next test's Music starts from its top
+  game.state.scene = "match_end"
+  Music.update(game.state) -- stops any song, so that the next test's Music starts from its top
   input, song, Saved.store, Effects.play = real.input, real.song, real.store, real.play
   if not ok then error(message, 0) end
 end
@@ -112,10 +112,11 @@ tests["anything else in Attract mode goes back to the title, where it does nothi
   end)
 end
 
-tests["its whole Match is silent and saves nothing, and its result shows for 2 seconds before the title"] = function()
+tests["its whole Match has no Sound effects and saves nothing, and its result shows for 2 seconds before the title"] = function()
   with_game(function(game)
     local before = Adaptive.new(game.state.saved.adaptive):kept()
     wait_for_attract(game)
+    game.sounds = 0 -- the title theme started before, and plays on
     for _ = 1, LONGEST / DT do
       if game.state.session.finished then break end
       T.equal(game.run(DT), "attract")

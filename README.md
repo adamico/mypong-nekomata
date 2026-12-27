@@ -65,7 +65,7 @@ The help, H on the title, shows them too.
 | H | Show where the Ball can touch |
 | X, or B | Back to title |
 
-Leave the title alone for 10 seconds and two CPU opponents play a silent Match.
+Leave the title alone for 10 seconds and two CPU opponents play a Match, without Sound effects.
 
 ### On Android
 

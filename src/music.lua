@@ -1,29 +1,34 @@
--- The Music, and the one place that decides when it plays: during a Match, from its Opening until
--- it finishes. Attract mode is silent. The song is songs/rally.lua, on Nekomata's Music bus, so
--- the pause menu's Music slider sets its volume and pausing pauses it.
+-- The Music, and the one place that decides what plays when: the title theme on the title screen, the
+-- screens it opens and Attract mode, and the Match's from its Opening until it finishes. The
+-- Playground and the end screen have none. Both are on Nekomata's Music bus, so the pause menu's Music
+-- slider sets their volume and pausing pauses them.
 
-local SONG = require("songs.rally")
+local MATCH = require("songs.rally")
+local TITLE = require("songs.title")
 
 local Music = {}
 
--- The song's handle while it plays. Stopping a song ends its handle, so each Match compiles anew.
--- It isn't in `State`, because a live reload or a reset stops every song too: this file runs
--- again then, forgets the handle, and the next frame starts the song.
-local playing
+local TITLE_SCENES = { title = true, help = true, leaderboard = true, attract = true } -- by scene
+
+-- The song that plays and its handle, or nil. Stopping a song ends its handle, so each start
+-- compiles anew. They aren't in `State`, because a live reload or a reset stops every song too: this
+-- file runs again then, forgets them, and the next frame starts the song.
+local playing, handle
 
 local function wanted(state)
-  return state.scene == "play" and state.setup.kind == "match"
+  if TITLE_SCENES[state.scene] then return TITLE end
+  if state.scene == "play" and state.setup.kind == "match" then return MATCH end
 end
 
--- Once a frame, after the scenes: starts the song from its top, or stops it.
+-- Once a frame, after the scenes: starts the scene's song from its top, and stops any other.
 function Music.update(state)
-  if wanted(state) == (playing ~= nil) then return end
+  local song_wanted = wanted(state)
+  if song_wanted == playing then return end
+  if playing then song.stop(handle) end
+  playing, handle = song_wanted, nil
   if playing then
-    song.stop(playing)
-    playing = nil
-  else
-    playing = song.compile(SONG)
-    song.play(playing)
+    handle = song.compile(playing)
+    song.play(handle)
   end
 end
 
