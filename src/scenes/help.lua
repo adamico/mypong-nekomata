@@ -2,6 +2,7 @@
 
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Effects = require("sounds.effects")
 local EmptyCourt = require("src.empty_court")
 local Prompt = require("src.prompt")
 local Text = require("src.text")
@@ -27,7 +28,11 @@ function Help.update(state, dt)
   EmptyCourt.update(state, dt)
   local asked = Controls.menu(state.devices)
   state.help_page = (state.help_page - 1 + asked.change) % #PAGES + 1
-  if asked.confirm or asked.choice == "title" or asked.choice == "help" then return "title" end
+  if asked.confirm or asked.choice == "title" or asked.choice == "help" then
+    Effects.play("menu_back")
+    return "title"
+  end
+  if asked.change ~= 0 then Effects.play("menu_move") end
 end
 
 -- A line is a heading, a picture, words alone, or keys and what they do.

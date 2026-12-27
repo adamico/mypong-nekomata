@@ -2,6 +2,7 @@
 
 local Activity = require("src.activity")
 local Devices = require("src.devices")
+local Effects = require("sounds.effects")
 local Network = require("tests.network")
 local OnlineWords = require("src.online_words")
 local Scenes = require("src.scenes")
@@ -62,6 +63,23 @@ tests["letters the server refused can't be confirmed again"] = function()
     T.equal(state.saved.identity.posting, false)
     T.ok(state.leaderboard.picker, "it still asks")
   end)
+end
+
+tests["each press that does something is heard, and one that's refused isn't"] = function()
+  local real, heard = Effects.play, {}
+  Effects.play = function(key) table.insert(heard, key) end
+  local ok, message = pcall(on_screen, { identity = { refused = "AAA" } }, function(_, press)
+    for _, key in ipairs({ "KEY_DOWN", "KEY_UP", "KEY_SPACE", "KEY_LEFT", "KEY_UP", "KEY_DOWN" }) do press(key) end
+    for _ = 1, 4 do press("KEY_SPACE") end -- the letters, then OK, which is refused
+    press("KEY_X")
+    press("KEY_X")
+  end)
+  Effects.play = real
+  if not ok then error(message, 0) end
+  T.same_list(heard, {
+    "menu_move", "menu_move", "menu_confirm", "menu_move", "menu_move",
+    "menu_confirm", "menu_confirm", "menu_confirm", "menu_back", "menu_back",
+  })
 end
 
 local function said(state)

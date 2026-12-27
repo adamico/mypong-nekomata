@@ -78,4 +78,15 @@ tests["a key that isn't the title's does nothing"] = function()
   T.equal(menu.at, 1)
 end
 
+tests["moving, choosing and changing a setting each have their Sound effect, and standing still has none"] = function()
+  local menu, saved = TitleMenu.new(), saved_at()
+  T.equal(step(menu, saved, {}).sound, nil, "standing still")
+  T.equal(step(menu, saved, { change = 1 }).sound, nil, "nothing to change")
+  T.equal(step(menu, saved, { move = 1 }).sound, "menu_move")
+  T.equal(step(menu, saved, { confirm = true }).sound, "menu_confirm")
+  T.equal(step(menu, saved, { choice = "help" }).sound, "menu_confirm")
+  T.equal(step(menu, saved, { choice = "cpu_level" }).sound, "menu_confirm")
+  T.equal(step(menu, saved, { change = -1 }).sound, "menu_move", "a setting's arrows")
+end
+
 return tests

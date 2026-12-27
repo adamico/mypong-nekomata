@@ -18,4 +18,7 @@ return {
   points = "coin",
   opening = "beep",
   match_end = "anthem",
+  menu_move = "knock",
+  menu_confirm = "knock",
+  menu_back = "knock",
 }

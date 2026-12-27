@@ -7,7 +7,7 @@ local BoardView = {}
 
 BoardView.WIDTH, BoardView.HEIGHT = 480, 270
 
-local ROW_Y, ROW_H = 22, 15
+local ROW_Y, ROW_H, VERSION_H = 22, 12.5, 12
 local TITLE_X, VERSION_X, VERSION_W = 8, 108, 60
 local PANEL_X, PANEL_W, BUTTON_H = 304, 168, 14
 local PLACES = { { "Left 1", -1 }, { "Centre 2", 0 }, { "Right 3", 1 } }
@@ -24,14 +24,14 @@ local HELP = "Click, or use the arrows to choose. S: next step"
 ---@field on boolean  drawn lit
 ---@field press fun(board: Board)
 
-local function button(x, y, w, label, on, press)
-  return { x = x, y = y, w = w, h = BUTTON_H, label = label, on = on, press = press }
+local function button(x, y, w, h, label, on, press)
+  return { x = x, y = y, w = w, h = h, label = label, on = on, press = press }
 end
 
 -- `count` buttons filling the panel's width at `y`; `make` returns each one's label, `on` and `press`.
 local function add_row(buttons, y, count, make)
   local w = PANEL_W / count
-  for i = 1, count do table.insert(buttons, button(PANEL_X + (i - 1) * w, y, w - 2, make(i))) end
+  for i = 1, count do table.insert(buttons, button(PANEL_X + (i - 1) * w, y, w - 2, BUTTON_H, make(i))) end
 end
 
 -- Every button there is now.
@@ -41,7 +41,7 @@ function BoardView.buttons(board)
   for row, effect in ipairs(Effects.LIST) do
     for i, version in ipairs(effect.versions) do
       local label = version .. (Picks[effect.key] == version and " *" or "")
-      table.insert(buttons, button(VERSION_X + (i - 1) * (VERSION_W + 2), ROW_Y + (row - 1) * ROW_H, VERSION_W,
+      table.insert(buttons, button(VERSION_X + (i - 1) * (VERSION_W + 2), util.round(ROW_Y + (row - 1) * ROW_H), VERSION_W, VERSION_H,
         label, board.chosen[effect.key] == version, function(b) b:choose(row, version) end))
     end
   end
@@ -77,7 +77,7 @@ local function draw_button(b)
   gfx.rect_fill(b.x, b.y, b.w, b.h, b.on and gfx.COLOR_ORANGE or gfx.COLOR_DARK_BLUE)
   if over then gfx.rect(b.x, b.y, b.w, b.h, gfx.COLOR_WHITE) end
   local w = neko.measure_text(b.label)
-  gfx.text(b.label, util.round(b.x + (b.w - w) / 2), b.y + 1, b.on and gfx.COLOR_BLACK or gfx.COLOR_LIGHT_GRAY)
+  gfx.text(b.label, util.round(b.x + (b.w - w) / 2), b.y + (b.h - VERSION_H) / 2, b.on and gfx.COLOR_BLACK or gfx.COLOR_LIGHT_GRAY)
 end
 
 function BoardView.draw(board)
@@ -86,11 +86,11 @@ function BoardView.draw(board)
   gfx.text("* the game's pick now, in sounds/picks.lua", 212, 5, gfx.COLOR_INDIGO)
   local playing = board:playing()
   for row, effect in ipairs(Effects.LIST) do
-    local y = ROW_Y + (row - 1) * ROW_H
+    local y = util.round(ROW_Y + (row - 1) * ROW_H)
     local selected = row == board.row
-    if selected then gfx.rect_fill(TITLE_X - 4, y, VERSION_X - TITLE_X + 2, BUTTON_H, gfx.COLOR_DARK_GRAY) end
+    if selected then gfx.rect_fill(TITLE_X - 4, y, VERSION_X - TITLE_X + 2, VERSION_H, gfx.COLOR_DARK_GRAY) end
     local colour = effect.key == playing and gfx.COLOR_YELLOW or selected and gfx.COLOR_WHITE or gfx.COLOR_LIGHT_GRAY
-    gfx.text(effect.title, TITLE_X, y + 1, colour)
+    gfx.text(effect.title, TITLE_X, y, colour)
   end
   local effect = board:effect()
   gfx.text(effect.title .. ": " .. board.chosen[effect.key], PANEL_X, 25, gfx.COLOR_WHITE)

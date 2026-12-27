@@ -29,20 +29,21 @@ function TitleMenu.setup_of(choice)
 end
 
 -- One frame's input. Returns the `scene` to go to, with the `setup` of a kind of play, or whether
--- a setting `changed` in `saved`, which is still to be stored.
+-- a setting `changed` in `saved`, which is still to be stored, and the Sound effect to play, `sound`.
 ---@param input TitleMenu.Input
 ---@param saved Saved
 function TitleMenu.step(menu, input, saved)
   local chosen = row_of(input.choice)
   menu.at = chosen or util.wrap(menu.at + input.move, 1, #TitleMenu.ROWS + 1)
   local row, confirmed = TitleMenu.ROWS[menu.at], chosen or input.confirm
+  local sound = confirmed and "menu_confirm" or input.move ~= 0 and "menu_move" or nil
   if row.change then
     local by = confirmed and 1 or input.change
     if by ~= 0 then row.change(saved, by) end
-    return { changed = by ~= 0 }
+    return { changed = by ~= 0, sound = sound or by ~= 0 and "menu_move" or nil }
   end
-  if not confirmed then return {} end
-  return { scene = row.setup and "play" or row.scene, setup = row.setup }
+  if not confirmed then return { sound = sound } end
+  return { scene = row.setup and "play" or row.scene, setup = row.setup, sound = sound }
 end
 
 return TitleMenu
