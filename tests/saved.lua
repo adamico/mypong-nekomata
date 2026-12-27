@@ -17,6 +17,12 @@ tests["what was saved comes back"] = function()
   T.equal(saved.cpu_level, 4)
 end
 
+tests["who has the mouse is no one at first, then whoever it was given to"] = function()
+  for _, case in ipairs({ { nil, 0 }, { 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 0 }, { -1, 0 }, { "1", 0 } }) do
+    T.equal(Saved.from({ mouse_player = case[1] }).mouse_player, case[2], "with " .. tostring(case[1]))
+  end
+end
+
 tests["a damaged or missing entry falls back to its default, and the rest is kept"] = function()
   for _, damaged in ipairs({ "235", -5, 1.5, 1 / 0, {}, true }) do
     local saved = Saved.from({ highscore = damaged, cpu_level = 3 })

@@ -35,6 +35,11 @@ function View.to_screen(x, z)
   return CENTRE_X + x * SCALE, CENTRE_Y + z * SCALE
 end
 
+-- Where a point of the screen is on the Court.
+function View.to_court(x, y)
+  return (x - CENTRE_X) / SCALE, (y - CENTRE_Y) / SCALE
+end
+
 local LEFT, TOP = View.to_screen(-Measures.HALF_W, -Measures.HALF_H)
 local RIGHT, BOTTOM = View.to_screen(Measures.HALF_W, Measures.HALF_H)
 TOP, BOTTOM = util.round(TOP), util.round(BOTTOM)

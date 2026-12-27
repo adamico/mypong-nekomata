@@ -1,0 +1,54 @@
+-- Reads the mouse for src/controls.lua: whoever has it steers with the pointer and Fires with the
+-- button (ADR-0014). Its flicks are read in src/flick.lua.
+
+local View = require("src.view")
+
+---@class Mouse
+---@field player integer who has it, 0 for no one
+---@field steers boolean it moved since a movement key was last held
+---@field plays boolean  it was read since the last frame drawn
+---@field x? integer     where the pointer was
+---@field y? integer
+local Mouse = {}
+Mouse.__index = Mouse
+
+-- For a new Session: it steers once it moves.
+function Mouse.new(player)
+  return setmetatable({ player = player, steers = false, plays = false }, Mouse)
+end
+
+local function has_player(mouse, sides)
+  return sides[mouse.player] == "player"
+end
+
+-- Adds the mouse to the inputs read from the other devices. A direction there takes over from it
+-- until it moves again.
+---@param sides Session.Side[]
+---@param inputs Paddle.Input[]
+function Mouse:add_to(inputs, sides)
+  if not has_player(self, sides) then return end
+  self.plays = true
+  local x, y = input.mouse()
+  if self.x and (x ~= self.x or y ~= self.y) then self.steers = true end
+  self.x, self.y = x, y
+  local mine = inputs[self.player]
+  mine.fire = mine.fire or input.mouse_held(input.MOUSE_LEFT)
+  if mine.dir ~= 0 then self.steers = false end
+  if self.steers then mine.aim = select(2, View.to_court(x, y)) end
+end
+
+---@param sides Session.Side[]
+function Mouse:fire_pressed(sides)
+  return has_player(self, sides) and input.mouse_pressed(input.MOUSE_LEFT)
+end
+
+-- Once a frame drawn: the cursor hides while the mouse plays. Nekomata's pause menu stops the
+-- updates but not the drawing, so it shows there too.
+---@param mouse Mouse? nil before the first Session
+function Mouse.show_cursor(mouse)
+  local visible = not (mouse and mouse.plays)
+  if mouse then mouse.plays = false end
+  if input.mouse_visible() ~= visible then input.set_mouse_visible(visible) end
+end
+
+return Mouse

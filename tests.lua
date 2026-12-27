@@ -10,6 +10,7 @@ local RULES = {
   "clock",
   "court",
   "cpu",
+  "flick",
   "match",
   "paddle",
   "random",
@@ -21,6 +22,7 @@ local RULES = {
 }
 local GAME = {
   "impact",
+  "mouse",
   "backdrop",
   "feedback",
   "music",

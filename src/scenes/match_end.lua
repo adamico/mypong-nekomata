@@ -22,7 +22,7 @@ end
 function MatchEnd.update(state, dt)
   state.shown = state.shown + dt
   Backdrop.update(state.backdrop, state.session, dt)
-  if state.shown >= PAUSE and Controls.fire_pressed(state.session.sides) then return "play" end
+  if state.shown >= PAUSE and Controls.fire_pressed(state.session.sides, state.mouse) then return "play" end
   if Controls.chosen() == "title" then return "title" end
 end
 

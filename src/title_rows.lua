@@ -26,5 +26,11 @@ return {
     change = function(saved, by) saved.cpu_level = (saved.cpu_level - 1 + by) % #CpuLevels + 1 end,
   },
 
+  {
+    choice = "mouse", words = "Mouse",
+    value = function(saved) return saved.mouse_player > 0 and "Player " .. saved.mouse_player or "No one" end,
+    change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
+  },
+
   { choice = "help", words = "Help", scene = "help" },
 }

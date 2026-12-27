@@ -21,7 +21,7 @@ local WHOLE_KEYBOARD = {
 -- What the keys around a Session choose.
 local CHOICES = {
   one_player = input.KEY_1, two_players = input.KEY_2, cpu_level = input.KEY_D, title = input.KEY_X,
-  help = input.KEY_H,
+  help = input.KEY_H, mouse = input.KEY_0,
 }
 
 -- What moves through the menus. Enter isn't here: it opens Nekomata's pause menu.
@@ -34,7 +34,7 @@ local MENU = {
 -- The keys to show in a prompt for each of these controls, as src/prompt.lua draws them.
 local PROMPTS = {
   one_player = { "1" }, two_players = { "2" }, cpu_level = { "D" }, title = { "X" },
-  help = { "H" },
+  help = { "H" }, mouse = { "0" },
   menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
   move = { "W", "S" }, fire = { "Space" },
 }
@@ -62,7 +62,10 @@ function Controls.prompt(control)
 end
 
 -- Did a player of these sides just press Fire? For the screens around a Session.
-function Controls.fire_pressed(sides)
+---@param sides Session.Side[]
+---@param mouse Mouse
+function Controls.fire_pressed(sides, mouse)
+  if mouse:fire_pressed(sides) then return true end
   if has_lone_player(sides) then return any(WHOLE_KEYBOARD.fire, input.key_pressed) end
   for _, keys in ipairs(SHARED_KEYBOARD) do
     if any(keys.fire, input.key_pressed) then return true end
@@ -71,7 +74,7 @@ function Controls.fire_pressed(sides)
 end
 
 -- What was just chosen on a screen around a Session, or nil.
----@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|nil
+---@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|"mouse"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
     if input.key_pressed(key) then return choice end
@@ -94,8 +97,9 @@ end
 -- Each player's input now: cyan's, then orange's, idle for a side no player plays. A new table
 -- every time, which the caller may keep.
 ---@param sides Session.Side[]
+---@param mouse Mouse
 ---@return Paddle.Input[]
-function Controls.read(sides)
+function Controls.read(sides, mouse)
   local inputs, lone = {}, has_lone_player(sides)
   for player, who in ipairs(sides) do
     if who == "player" then
@@ -104,6 +108,7 @@ function Controls.read(sides)
       inputs[player] = { dir = 0, fire = false }
     end
   end
+  mouse:add_to(inputs, sides)
   return inputs
 end
 
