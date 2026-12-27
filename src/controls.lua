@@ -1,8 +1,10 @@
 -- Turns devices into each player's input for a frame. Everything that reads a device is here, or in
 -- src/mouse.lua and src/gamepads.lua for those, and everything else asks it.
 
+local Activity = require("src.activity")
 local Devices = require("src.devices")
 local Gamepads = require("src.gamepads")
+local Mouse = require("src.mouse")
 
 local Controls = {}
 
@@ -76,10 +78,14 @@ local function read_keys(keys)
   return { dir = (down and 1 or 0) - (up and 1 or 0), fire = any(keys.fire, input.key_held) }
 end
 
--- One frame, before anything asks: which gamepads there are, and which device is in use.
+-- One frame, before anything asks: which gamepads there are, which device is in use, and whether
+-- anyone's there.
 function Controls.update(state)
   devices = state.devices
-  Devices.update(devices, Gamepads.joined(), any(ALL_KEYS, input.key_pressed))
+  local gamepads, key_pressed = Gamepads.joined(), any(ALL_KEYS, input.key_pressed)
+  Devices.update(devices, gamepads, key_pressed)
+  local pressed = key_pressed or Mouse.used() or Gamepads.used(gamepads)
+  Activity.update(state.activity, pressed, input.mouse())
 end
 
 -- What to press for a control on the device in use, for `Prompt.draw`. Nil when it's a gamepad and

@@ -4,7 +4,7 @@
 // tests find a new recording by themselves.
 //
 //   name   what it shows
-//   kind   'match' or 'playground'
+//   kind   'match', 'playground' or 'attract', whose sides are both 'cpu' and get a random skill from the seed
 //   sides  who plays cyan's and orange's: a scripted player from players.js, or 'cpu' for the CPU opponent
 //   starts who starts on each side, if not them: a scripted player plays only while the side is a player's
 //   controls  the Playground's own controls pressed, each a step and a name from record.js
@@ -60,4 +60,6 @@ module.exports = [
       shot: { plain: [12, 1], smash: [6, 3], place: [5, 1], ricochet: [4, 3] }, side: { up: [16, 6], down: [11, 2] },
     } },
     sides: [shots('miss', 'smash3', 'english'), 'cpu'] },
+  // Two Adaptive CPU opponents, each learning on its own.
+  { name: 'attract_mode', kind: 'attract', seed: 118, steps: 9600, sides: ['cpu', 'cpu'] },
 ];

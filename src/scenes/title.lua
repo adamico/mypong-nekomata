@@ -21,13 +21,14 @@ local MENU_LEFT, MENU_Y = X - MENU_W / 2, 177 -- its left edge and its middle
 local WORDS_X = MENU_LEFT + 34
 local PROMPT_Y = 233
 local CURSOR_SPEED = 22
+local ATTRACT_WAIT = 10 -- how long it's left alone before Attract mode, in seconds
 
 local RULES = ("Make long Rallies: the most Points after %d Serves wins."):format(Match.SERVES)
 
 function Title.enter(state, from)
   EmptyCourt.enter(state, from)
   state.menu = state.menu or TitleMenu.new()
-  state.title = { age = 0, cursor = state.menu.at }
+  state.title = { age = 0, cursor = state.menu.at, alone = 0 }
 end
 
 function Title.update(state, dt)
@@ -38,7 +39,8 @@ function Title.update(state, dt)
   title.cursor = util.lerp(menu.at, title.cursor, math.exp(-CURSOR_SPEED * dt))
   if outcome.changed then Saved.store(state.saved) end
   if outcome.setup then state.setup = outcome.setup end
-  return outcome.scene
+  title.alone = state.activity.touched and 0 or title.alone + dt
+  return outcome.scene or title.alone >= ATTRACT_WAIT and "attract" or nil
 end
 
 local function draw_row(row, y, is_at, saved)

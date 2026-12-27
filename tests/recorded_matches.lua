@@ -42,8 +42,11 @@ local function session_state(session)
   return state
 end
 
--- What the CPU opponent that learns, if there is one, knows by now.
-local function learnt_state(cpu_sides, state)
+-- What the CPU opponent that learns, if there is one, knows by now. In Attract mode, both sides' skills.
+local function learnt_state(kind, cpu_sides, state)
+  if kind == "attract" then
+    for player, colour in ipairs(COLOURS) do state[colour .. ".skill"] = cpu_sides.cpus[player].adaptive.skill end
+  end
   local learnt = cpu_sides:learnt()
   if not learnt then return state end
   state["cpu.skill"] = learnt.skill
@@ -105,11 +108,12 @@ local function new_run(recording)
   local setup = recording.setup
   local sides, random = { setup.cyan, setup.orange }, Random.new(setup.seed)
   local cpu_level = setup.level and setup.level + 1
+  local cpu_sides = CpuSides.new({
+    kind = setup.kind, sides = sides, level = cpu_level, adaptive = known_at_start(recording), random = random,
+  })
   return {
-    session = Session.new({ kind = setup.kind, sides = sides, random = random }), saved = { cpu_level = cpu_level },
-    cpu_sides = CpuSides.new({
-      kind = setup.kind, sides = sides, level = cpu_level, adaptive = known_at_start(recording), random = random,
-    }),
+    session = Session.new({ kind = setup.kind, sides = sides, random = random }), cpu_sides = cpu_sides,
+    saved = { cpu_level = cpu_level },
   }
 end
 
@@ -153,7 +157,7 @@ local function replay(name)
   local recording = Recording.open(name)
   local run = new_run(recording)
   while true do
-    compare(learnt_state(run.cpu_sides, session_state(run.session)), recording.state, ("%s, step %d: "):format(name, recording.at))
+    compare(learnt_state(run.session.kind, run.cpu_sides, session_state(run.session)), recording.state, ("%s, step %d: "):format(name, recording.at))
     if not recording:next() then return end
     local events = step(run, recording)
     compare_events(events, recording.events, ("%s, step %d: "):format(name, recording.at))
@@ -213,6 +217,20 @@ tests["the Adaptive recording shows it step up and ease off, and play every Shot
   for shot, count in pairs(at_start.book.shot) do
     T.ok(recording.state["cpu." .. shot .. ".tries"] > count.tries, "it never played: " .. shot)
   end
+end
+
+tests["the Attract mode recording shows both sides step up and ease off, from different skills"] = function()
+  local recording = Recording.open("attract_mode")
+  local before, seen = { recording.state["cyan.skill"], recording.state["orange.skill"] }, {}
+  T.ok(math.abs(before[1] - before[2]) > 0.5, "about the same skill")
+  while recording:next() do
+    for player, colour in ipairs(COLOURS) do
+      local skill = recording.state[colour .. ".skill"]
+      if skill ~= before[player] then seen[(skill > before[player] and "up " or "down ") .. colour] = true end
+      before[player] = skill
+    end
+  end
+  for _, what in ipairs({ "up cyan", "down cyan", "up orange", "down orange" }) do T.ok(seen[what], "never " .. what) end
 end
 
 tests["a changed rule fails, naming the recording, the step and the first value that differs"] = function()

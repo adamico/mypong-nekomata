@@ -42,6 +42,14 @@ function Mouse:fire_pressed(sides)
   return has_player(self, sides) and input.mouse_pressed(input.MOUSE_LEFT)
 end
 
+-- Did anyone just click a button or turn the wheel?
+function Mouse.used()
+  for _, button in ipairs({ input.MOUSE_LEFT, input.MOUSE_RIGHT, input.MOUSE_MIDDLE }) do
+    if input.mouse_pressed(button) then return true end
+  end
+  return input.mouse_scroll() ~= 0
+end
+
 -- Once a frame drawn: the cursor hides while the mouse plays. Nekomata's pause menu stops the
 -- updates but not the drawing, so it shows there too.
 ---@param mouse Mouse? nil before the first Session

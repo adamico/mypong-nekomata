@@ -1,5 +1,6 @@
 -- What becomes of the Adaptive CPU level's progress during a Session: it's told to the player, and what the
--- CPU opponent has learnt is saved after every Rally, so an abandoned Match counts too.
+-- CPU opponent has learnt is saved after every Rally, so an abandoned Match counts too. In Attract mode it's
+-- not told, and nothing's saved.
 
 local Feedback = require("src.feedback")
 local Saved = require("src.saved")
@@ -17,7 +18,8 @@ end
 
 -- Passes one step's events on to the CPU opponents, and tells and saves what they change.
 function CpuProgress.react(state, events)
-  for _, change in ipairs(state.cpu_sides:react(events)) do
+  local changes = state.cpu_sides:react(events)
+  for _, change in ipairs(state.session.kind ~= "attract" and changes or {}) do
     local text = ("CPU %s: %s"):format(change.steps_up and "STEPS UP" or "EASES OFF", change.level)
     Feedback.notice(state.feedback, text, NEWS_DELAY)
   end

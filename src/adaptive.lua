@@ -71,6 +71,12 @@ function Adaptive.new(kept)
   }, Adaptive)
 end
 
+-- One of a random skill, with nothing learnt.
+---@param random fun(): number
+function Adaptive.at_random(random)
+  return Adaptive.new({ skill = random() * TOP_SKILL })
+end
+
 -- A copy of its skill and its book.
 ---@return Adaptive.Kept
 function Adaptive:kept()

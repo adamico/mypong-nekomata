@@ -7,14 +7,14 @@ local DT = T.DT
 local CYAN, ORANGE = Paddle.new(T.LEFT), Paddle.new(T.RIGHT)
 
 -- Runs `steps` rules steps through a fresh Feedback, one a frame. `events_at` gives each step's
--- events. Returns the Sound effects asked for: each one's key, options and time.
-local function heard(steps, events_at, session)
+-- events, and `options` are for `Feedback.new`. Returns the Sound effects asked for: each one's key, options and time.
+local function heard(steps, events_at, session, options)
   local played, now, real = {}, 0, Effects.play
   Effects.play = function(key, options)
     table.insert(played, { key = key, options = options or {}, at = now })
   end
   local ok, message = pcall(function()
-    local feedback = Feedback.new()
+    local feedback = Feedback.new(options)
     for step = 1, steps do
       now = step * DT
       Feedback.react(feedback, events_at(step) or {}, session)
@@ -81,6 +81,21 @@ tests["a Plain Return is played at the Rally's Speed steps, a Smash at its wind-
   local smash = sound_of({ type = "return", kind = "smash", paddle = CYAN, wound = 3, x = 0, z = 0 }, 2.5)
   T.equal(smash.key, "smash")
   T.equal(smash.options.wind_up, 3, "wind-up")
+end
+
+tests["a silent one plays none of them, not even the Points' later on"] = function()
+  local session = { rally = { steps = 0 } }
+  local events = {
+    { type = "serves_in" }, { type = "paddles_in" }, { type = "ball_in" }, { type = "served", side = -1 },
+    { type = "twist", paddle = CYAN }, { type = "wind_up", paddle = CYAN, step = 2 }, { type = "swing", paddle = CYAN },
+    { type = "wall", x = 0, z = 9.6 }, { type = "end_wall", side = 1 }, touch(CYAN, true), { type = "stagger", paddle = CYAN },
+    { type = "return", kind = "smash", wound = 3, paddle = CYAN, x = 0, z = 0 }, { type = "extra_serve" },
+    { type = "ace", side = 1, earned = { 50, 0 } }, { type = "miss", side = 1, earned = { 20, 10 } },
+    { type = "finished", winner = 1, points = { 70, 10 } },
+  }
+  local function at_first(step) return step == 1 and events or nil end
+  T.equal(#heard(120, at_first, session), #events + 3, "Sound effects of one that isn't, with the Points'")
+  T.equal(#heard(120, at_first, session, { silent = true }), 0, "Sound effects")
 end
 
 return tests

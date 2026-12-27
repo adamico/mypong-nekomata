@@ -21,6 +21,13 @@ local function row_of(choice)
   end
 end
 
+-- The `setup` of the kind of play that `choice` starts, or nil.
+---@param choice? string
+function TitleMenu.setup_of(choice)
+  local row = TitleMenu.ROWS[row_of(choice)]
+  return row and row.setup
+end
+
 -- One frame's input. Returns the `scene` to go to, with the `setup` of a kind of play, or whether
 -- a setting `changed` in `saved`, which is still to be stored.
 ---@param input TitleMenu.Input

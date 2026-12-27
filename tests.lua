@@ -7,7 +7,9 @@
 -- a rule that calls them fails.
 
 local RULES = {
+  "activity",
   "adaptive",
+  "attract",
   "clock",
   "court",
   "cpu",
@@ -25,6 +27,7 @@ local RULES = {
   "title_menu",
 }
 local GAME = {
+  "attract_scene",
   "impact",
   "mouse",
   "controls",

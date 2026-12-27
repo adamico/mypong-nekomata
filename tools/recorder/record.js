@@ -22,22 +22,25 @@ const PROBE = `({
   get who() { return ctrl; },
   // The CPU opponent that learns, if there is one: at the Adaptive level, in a one-player Match.
   get learner() { return cpuLevel === CPU_ADAPTIVE && players === 1 && ctrl[0] === 'player' ? cpuSavedAdaptive : null; },
-  get inPlay() { return inPlay(); }, get introT() { return introT; },
+  // Attract mode stays in play while its result shows.
+  get inPlay() { return inPlay() && phase !== 'done'; }, get introT() { return introT; },
+  // Each side's skill in Attract mode.
+  get skills() { return ATTRACT() ? cpus.map(cpu => cpu.skill) : null; },
   // Serving again in the Playground cuts the Opening's wait for the first Serve short.
   get phase() {
-    return introT < INTRO_T && phaseT > (PLAYGROUND() ? PLAYGROUND_SERVE_PAUSE : SERVE_PAUSE) ? 'opening' : phase;
+    return introT < INTRO_T && phaseT > (PLAYGROUND() ? PLAYGROUND_SERVE_PAUSE : SERVE_PAUSE) ? 'opening' : phase === 'done' ? 'out' : phase;
   },
   arrivals: [
     ['serves_in', INTRO_DOT_AT + (MATCH_SERVES - 1) * INTRO_DOT_GAP + INTRO_DOT_POP],
     ['paddles_in', INTRO_PADDLE_AT + INTRO_PADDLE_POP + INTRO_PADDLE_GROW], ['ball_in', INTRO_T]],
-  // A new one-player or two-player Match says itself who plays each side, so they're set again after it starts.
-  start(count, sides, level) { players = count; ctrl = [...sides]; cpuLevel = level; startRound(); ctrl = [...sides]; },
+  // Attract mode's CPU opponents draw their skill as it starts. A new one-player or two-player Match says itself who plays each side, so they're set again after it starts.
+  start(count, sides, level) { players = count; ctrl = [...sides]; cpuLevel = level; startRound(count ? 'playing' : 'attract'); ctrl = [...sides]; },
   step() { _runSteps(STEP); },
 })`;
 
 function start(page, { kind, sides, starts, level = 0 }) {
   const who = starts ?? sides.map(side => side === 'cpu' ? 'cpu' : 'player');
-  const players = kind === 'playground' ? 3 : who.includes('cpu') ? 1 : 2;
+  const players = kind === 'attract' ? 0 : kind === 'playground' ? 3 : who.includes('cpu') ? 1 : 2;
   const game = page.run(PROBE);
   game.start(players, who, level);
   return { game, who, onePlayer: players === 1 && who.includes('player') };
@@ -113,6 +116,7 @@ function stateOf(game) {
       [`in${i + 1}.dir`]: input.dir, [`in${i + 1}.fire`]: input.fire, [`in${i + 1}.aim`]: input.aim ?? 'none', [`in${i + 1}.hustle`]: input.hustle,
     });
     if (match) state[`${colour}.points`] = match.points[i];
+    if (game.skills) state[`${colour}.skill`] = game.skills[i];
   });
   return state;
 }

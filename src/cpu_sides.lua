@@ -4,6 +4,9 @@
 --
 -- At the Adaptive CPU level they follow the `adaptive` state given, and only the CPU opponent of a
 -- one-player Match learns into it. Saving it is up to the caller: `learnt` is what to save.
+--
+-- In Attract mode each side's is Adaptive on its own, from a random skill, and learns with nothing to
+-- save. Making them draws those skills, cyan's then orange's, so make them before the Session (ADR-0017).
 
 local Adaptive = require("src.adaptive")
 local Cpu = require("src.cpu")
@@ -20,7 +23,7 @@ CpuSides.__index = CpuSides
 ---@class CpuSides.Options
 ---@field kind string          the Session's kind
 ---@field sides Session.Side[]
----@field level? integer       the CPU level, when the CPU plays a side: a fixed one, or Adaptive.LEVEL
+---@field level? integer       the CPU level, when the CPU plays a side: a fixed one, or Adaptive.LEVEL. Attract mode ignores it
 ---@field adaptive? Adaptive   for the Adaptive CPU level
 ---@field random fun(): number the Session's
 
@@ -30,6 +33,10 @@ function CpuSides.new(options)
   local cpu_sides = setmetatable({
     cpus = {}, level = options.level, adaptive = is_adaptive and options.adaptive or nil, random = options.random,
   }, CpuSides)
+  if options.kind == "attract" then
+    for player in ipairs(sides) do cpu_sides:seat_alone(player) end
+    return cpu_sides
+  end
   for player, who in ipairs(sides) do
     local learns = is_adaptive and options.kind == "match" and sides[3 - player] == "player"
     if who == "cpu" then cpu_sides:seat(player, learns) end
@@ -43,6 +50,12 @@ function CpuSides:seat(player, learns)
   local cpu = Cpu.new({ level = self.level, adaptive = self.adaptive, learns = learns, random = self.random })
   self.cpus[player] = cpu
   if learns then self.learner = cpu end
+end
+
+-- Has a new CPU opponent of a random skill play `player`'s side, learning into a state of its own.
+---@private
+function CpuSides:seat_alone(player)
+  self.cpus[player] = Cpu.new({ adaptive = Adaptive.at_random(self.random), learns = true, random = self.random })
 end
 
 -- `who` plays `player`'s side of the Playground from now on: a new CPU opponent, which never learns

@@ -6,7 +6,7 @@ local Scenes = require("src.scenes")
 local PauseMenu = {}
 
 local LABEL = "Back to title"
-local OFFERED_IN = { play = true, match_end = true } -- by scene
+local OFFERED_IN = { play = true, attract = true, match_end = true } -- by scene
 
 -- Whether the item is there. It isn't in `State`, because Nekomata keeps the function it was given:
 -- a live reload runs this file again, and the next frame gives it the new one.

@@ -1,3 +1,4 @@
+local Activity = require("src.activity")
 local Controls = require("src.controls")
 local Devices = require("src.devices")
 local Mouse = require("src.mouse")
@@ -11,7 +12,7 @@ local PAD = 2 -- a gamepad's player number
 -- `buttons` that are down and were just pressed, and the pointer's `y`. The gamepad joins with `pad`.
 local function with_devices(play)
   local real = input
-  local device = { keys = {}, buttons = {}, y = 100, clicked = false, pad = false }
+  local device = { keys = {}, buttons = {}, y = 100, clicked = false, scroll = 0, pad = false }
   local function key(code) return device.keys[code] or false end
   local function button(action, number) return number == PAD and device.buttons[action] or false end
   input = setmetatable({
@@ -20,14 +21,42 @@ local function with_devices(play)
     mapping_for = function() return nil end,
     mouse = function() return 100, device.y end,
     mouse_held = function() return device.clicked end,
-    mouse_pressed = function() return device.clicked end,
+    mouse_pressed = function(which) return device.clicked == true or device.clicked == which end,
+    mouse_scroll = function() return device.scroll end,
   }, { __index = real })
-  local state = { devices = Devices.new() }
-  function device.frame() Controls.update(state) end
+  local state = { devices = Devices.new(), activity = Activity.new() }
+  -- One frame. Returns whether someone's there.
+  function device.frame()
+    Controls.update(state)
+    return state.activity.touched
+  end
   local ok, message = pcall(play, device)
   input = real
-  Controls.update({ devices = Devices.new() })
+  Controls.update({ devices = Devices.new(), activity = Activity.new() })
   if not ok then error(message, 0) end
+end
+
+tests["any key, gamepad button, click, wheel or mouse move shows that someone's there"] = function()
+  with_devices(function(device)
+    local function check(what, touch, let_go)
+      T.equal(device.frame(), false, "before " .. what)
+      touch()
+      T.equal(device.frame(), true, what)
+      let_go()
+    end
+    for _, key in ipairs({ "KEY_SPACE", "KEY_X", "KEY_F9", "KEY_LEFT", "KEY_LCTRL" }) do
+      check(key, function() device.keys = { [input[key]] = true } end, function() device.keys = {} end)
+    end
+    for _, button in ipairs({ "MOUSE_LEFT", "MOUSE_RIGHT", "MOUSE_MIDDLE" }) do
+      check(button, function() device.clicked = input[button] end, function() device.clicked = false end)
+    end
+    check("the wheel", function() device.scroll = -1 end, function() device.scroll = 0 end)
+    check("a mouse move", function() device.y = 101 end, function() end)
+    device.pad = true
+    for _, button in ipairs({ "BTN1", "BTN2", "BTN3", "BTN4", "L1", "L2", "R1", "R2", "SELECT", "UP", "LEFT" }) do
+      check(button, function() device.buttons = { [input[button]] = true } end, function() device.buttons = {} end)
+    end
+  end)
 end
 
 tests["X and a gamepad's back button both leave the Playground"] = function()

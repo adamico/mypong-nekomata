@@ -43,6 +43,15 @@ function Gamepads.joined()
   return joined
 end
 
+-- Was one of these just pressed?
+---@param joined Devices.Gamepads
+function Gamepads.used(joined)
+  for _, pressed in pairs(joined) do
+    if pressed then return true end
+  end
+  return false
+end
+
 local function way(gamepads, back, on, is_down)
   return (any(gamepads, { on }, is_down) and 1 or 0) - (any(gamepads, { back }, is_down) and 1 or 0)
 end

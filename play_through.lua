@@ -4,8 +4,8 @@
 --   nekomata check --frames 1500 play_through.lua
 --
 -- It shows the title and the help, then a one-player Match at the Adaptive CPU level, then the Playground with each of
--- its controls, then a whole Match between two CPU opponents up to its end screen, and the title again. It fails if it
--- doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
+-- its controls, then a whole Match between two CPU opponents up to its end screen, the title again, and Attract
+-- mode until it goes back to the title by itself. It fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
 
 require("main")
 local Adaptive = require("src.adaptive")
@@ -27,6 +27,7 @@ local STAGES = {
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
   { scene = "match_end", updates = 120 },
   { scene = "title", updates = 60 },
+  { scene = "attract", until_scene = "title" },
 }
 local at, updates = 1, 0
 

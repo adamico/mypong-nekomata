@@ -1,3 +1,4 @@
+local Activity = require("src.activity")
 local Saved = require("src.saved")
 local T = require("tests.support")
 
@@ -23,7 +24,7 @@ end
 tests["Back to title is offered in a Session and on its end screen, and nowhere else"] = function()
   with_menu(function(PauseMenu, items)
     for _, case in ipairs({
-      { "title", false }, { "play", true }, { "match_end", true }, { "play", true }, { "title", false }, { "help", false },
+      { "title", false }, { "play", true }, { "match_end", true }, { "play", true }, { "title", false }, { "attract", true }, { "title", false }, { "help", false },
     }) do
       PauseMenu.update({ scene = case[1] })
       T.equal(items["Back to title"] ~= nil, case[2], "offered in " .. case[1])
@@ -34,7 +35,10 @@ end
 tests["going back to the title abandons the Match and leaves the Highscore alone"] = function()
   with_menu(function(PauseMenu, items)
     local real_state = State
-    State = { time = 0, saved = Saved.from({ highscore = 40 }), setup = { kind = "match", sides = { "player", "cpu" } } }
+    State = {
+      time = 0, saved = Saved.from({ highscore = 40 }), activity = Activity.new(),
+      setup = { kind = "match", sides = { "player", "cpu" } },
+    }
     local ok, message = pcall(function()
       local Scenes = require("src.scenes")
       Scenes:change(State, "play")

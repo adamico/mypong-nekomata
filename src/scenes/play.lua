@@ -25,12 +25,13 @@ local Play = {}
 
 function Play.enter(state)
   local setup, random = state.setup, Random.new(math.random(0, 0xffffffff))
-  state.session = Session.new({ kind = setup.kind, sides = setup.sides, random = random })
   state.cpu_sides = CpuSides.new({
     kind = setup.kind, sides = setup.sides, level = state.saved.cpu_level, adaptive = Adaptive.new(state.saved.adaptive),
     random = random,
   })
-  state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
+  state.session = Session.new({ kind = setup.kind, sides = setup.sides, random = random })
+  state.clock, state.hud = Clock.new(), Hud.new()
+  state.feedback = Feedback.new({ silent = setup.kind == "attract" })
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
   state.impact = Impact.new()
   state.backdrop, state.playground_hud = Backdrop.new(), PlaygroundHud.new()
