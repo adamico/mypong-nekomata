@@ -54,8 +54,8 @@ local function with_game(play)
   end
   Scenes:change(game.state, "title")
   local ok, message = pcall(play, game)
-  game.state.scene = "title"
-  Music.update(game.state) -- so that the next test's Music starts from its top
+  game.state.scene = "match_end"
+  Music.update(game.state) -- stops any song, so that the next test's Music starts from its top
   input, song, Saved.store, Effects.play = real.input, real.song, real.store, real.play
   if not ok then error(message, 0) end
 end
@@ -116,6 +116,7 @@ tests["its whole Match is silent and saves nothing, and its result shows for 2 s
   with_game(function(game)
     local before = Adaptive.new(game.state.saved.adaptive):kept()
     wait_for_attract(game)
+    game.sounds = 0 -- the title's own Music came before
     for _ = 1, LONGEST / DT do
       if game.state.session.finished then break end
       T.equal(game.run(DT), "attract")
@@ -127,8 +128,8 @@ tests["its whole Match is silent and saves nothing, and its result shows for 2 s
     T.equal(game.state.feedback.notice.text, ("%s WINS  %d - %d"):format(winner, points[1], points[2]))
     T.equal(game.run(1.9), "attract", "while the result shows")
     T.ok(game.state.feedback.notice, "the result went early")
-    T.equal(game.run(0.2), "title", "after it")
     T.equal(game.sounds, 0, "sounds")
+    T.equal(game.run(0.2), "title", "after it")
     T.equal(game.stored, 0, "times something was saved")
     T.equal(game.state.saved.highscore, 40)
     T.equal(game.state.saved.adaptive.skill, before.skill)

@@ -5,17 +5,19 @@ local T = require("tests.support")
 local tests = {}
 
 -- A fresh Music, run through a list of moments, each a scene and a kind of Session, on a stand-in
--- for `song`. As in Nekomata, stopping a song ends its handle. Returns what it asked for, in order.
+-- for `song`. As in Nekomata, stopping a song ends its handle. Returns what it asked for, in order,
+-- naming the song it plays.
 local function asked_for(moments)
   local asked, real, loaded = {}, song, package.loaded["src.music"]
+  local names = { [require("songs.rally")] = "match", [require("songs.title")] = "title" }
   local alive, compiled = {}, 0
   song = {
-    compile = function()
+    compile = function(data)
       compiled = compiled + 1
-      alive[compiled] = true
+      alive[compiled] = names[data]
       return compiled
     end,
-    play = function(handle) table.insert(asked, alive[handle] and "play" or "nothing") end,
+    play = function(handle) table.insert(asked, alive[handle] or "nothing") end,
     stop = function(handle)
       alive[handle] = nil
       table.insert(asked, "stop")
@@ -33,22 +35,35 @@ local function asked_for(moments)
   return table.concat(asked, " ")
 end
 
-tests["the Music starts with a Match, stops at its end, and starts again with the next"] = function()
+tests["the Match's Music starts with a Match, stops at its end, and starts again with the next"] = function()
   T.equal(asked_for({
     { "play", "match" }, { "play", "match" }, { "match_end", "match" }, { "match_end", "match" }, { "play", "match" },
-  }), "play stop play", "what the song was asked")
+  }), "match stop match", "what the song was asked")
+end
+
+tests["the title theme plays on through the help and the leaderboard, and gives way to a Match"] = function()
+  T.equal(asked_for({
+    { "title" }, { "help" }, { "title" }, { "leaderboard" }, { "title" }, { "play", "match" },
+  }), "title stop match", "from the title")
+  T.equal(asked_for({ { "play", "match" }, { "title" } }), "match stop title", "going back to it during a Match")
 end
 
 tests["Attract mode is silent"] = function()
-  T.equal(asked_for({ { "play", "attract" } }), "", "before a Match")
-  T.equal(asked_for({ { "play", "match" }, { "play", "attract" } }), "play stop", "after one")
+  T.equal(asked_for({ { "attract", "attract" } }), "", "on its own")
+  T.equal(asked_for({ { "title" }, { "attract", "attract" }, { "title", "attract" } }), "title stop title", "from the title and back")
 end
 
-tests["the Music never runs out: its last row goes back to the hook"] = function()
-  local rows = require("songs.rally").rows
-  T.ok(song.compile(require("songs.rally")), "the song compiles")
-  T.ok(rows[2].loop_start, "the loop starts after the intro")
-  T.ok(rows[#rows].loop_back, "the last row goes back")
+tests["the Playground has no Music"] = function()
+  T.equal(asked_for({ { "title" }, { "play", "playground" } }), "title stop", "from the title")
+end
+
+tests["the Music never runs out: each song's last row goes back"] = function()
+  for name, loop_start in pairs({ rally = 2, title = 1 }) do
+    local data = require("songs." .. name)
+    T.ok(song.compile(data), name .. " compiles")
+    T.ok(data.rows[loop_start].loop_start, name .. "'s loop starts where it should")
+    T.ok(data.rows[#data.rows].loop_back, name .. "'s last row goes back")
+  end
 end
 
 return tests
