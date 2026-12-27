@@ -2,7 +2,7 @@
 
 Pong with Twists, Smashes and Blocks, made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua.
 
-It's being built: so far two players on one keyboard can knock the Ball back and forth. Cyan moves with W and S, orange with ↑ and ↓. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
+It's being built: so far two players on one keyboard can knock the Ball back and forth, and Smash and Block it. Cyan moves with W and S, orange with ↑ and ↓. Hold Fire (Space, or Right Shift for orange) with a direction to Twist, and let go to Swing. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
 
 ## Play
 

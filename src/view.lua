@@ -15,6 +15,11 @@ local SHADOW_X, SHADOW_Y = 2, 4 -- how far a piece's shadow falls from it
 local SHADOW_ALPHA = 0.6
 local NET_GAP, NET_DASH, NET_W = 1, 0.5, 0.3 -- in Court units
 
+local STRIPE_W = 4 -- the stripe along a turned Paddle, in pixels
+local TREMBLE, TREMBLE_RATE = 1.5, 90 -- a Staggered Paddle's, in pixels and radians a second
+local FLASH_HZ, FLICKER_HZ = 12, 20
+local TRAIL, TRAIL_GAP = 5, 0.014 -- a Smashed Ball's: how many flames, and the seconds between them
+
 local PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE }
 local PADDLE_DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
 
@@ -58,30 +63,66 @@ local function draw_capsule(x, y, along, r, rot, colour, alpha)
   gfx.circ_fill(x + dx, y + dy, r, colour, alpha)
 end
 
-local function draw_paddle(paddle, blend)
+-- A turned Paddle's two halves: the Backward half, which Smashes, lit, and the Forward half dark.
+local function draw_halves(paddle, x, y, along, r, rot)
+  local dx, dy = math.sin(rot) * along * paddle.stroke.face, math.cos(rot) * along * paddle.stroke.face
+  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, PADDLE_DARK[paddle.player])
+  gfx.circ_fill(x - dx, y - dy, r - 1, PADDLE_DARK[paddle.player])
+  gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
+end
+
+local function draw_paddle(paddle, blend, time)
   local z = util.lerp(paddle.prev_z, paddle.z, blend)
   local rot = util.lerp(paddle.prev_rot, paddle:rot(), blend)
   local x, y = View.to_screen(paddle.side * Measures.PADDLE_X, z)
   local along, r = Measures.CAPSULE_HALF * SCALE, Measures.CAPSULE_R * SCALE
+  local colour = PADDLE_COLOURS[paddle.player]
+  if paddle.stroke:is_staggered() then
+    x = x + math.sin(time * TREMBLE_RATE) * TREMBLE
+    colour = util.flash(time, FLASH_HZ) and Colours.RED or Colours.WHITE
+  end
   draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
   draw_capsule(x, y, along, r, rot, PADDLE_DARK[paddle.player])
-  draw_capsule(x, y, along, r - 1, rot, PADDLE_COLOURS[paddle.player])
+  draw_capsule(x, y, along, r - 1, rot, colour)
+  if paddle.stroke:is_turned() then draw_halves(paddle, x, y, along, r, rot) end
 end
 
-local function draw_ball(ball, blend)
+-- A Smashed Ball's flames, strung out behind it the way it came and kept inside the Walls.
+local function draw_flames(ball, x, y, r)
+  for i = TRAIL, 1, -1 do
+    local back = i * TRAIL_GAP * SCALE
+    local size = r * (1 - i / (TRAIL + 1))
+    local flame_y = util.clamp(y - ball.vz * back, TOP + size, BOTTOM - size)
+    gfx.circ_fill(x - ball.vx * back, flame_y, size, i > 2 and Colours.RED or Colours.ORANGE, 1 - i * 0.12)
+  end
+end
+
+-- The Ball: burning when Smashed (the Fire look), dull when Blocked, white otherwise.
+local function draw_ball(ball, rally, blend, time)
   local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
   local r = Measures.BALL_R * SCALE
   gfx.circ_fill(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
-  gfx.circ_fill(x, y, r, Colours.WHITE)
+  if rally.smashed then
+    draw_flames(ball, x, y, r)
+    local flicker = util.flash(time, FLICKER_HZ)
+    gfx.circ_fill(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
+    gfx.circ_fill(x, y, r - (flicker and 1 or 2), Colours.YELLOW)
+  elseif rally.blocked then
+    gfx.circ_fill(x, y, r, Colours.WALL_DARK)
+    gfx.circ_fill(x, y, r - 1, Colours.GREY)
+  else
+    gfx.circ_fill(x, y, r, Colours.WHITE)
+  end
 end
 
--- Draws a Session, `blend` (0 to 1) of the way from its last step but one to its last.
-function View.draw(session, blend)
+-- Draws a Session, `blend` (0 to 1) of the way from its last step but one to its last. `time` is
+-- how long the game has run, for what flickers.
+function View.draw(session, blend, time)
   gfx.clear(Colours.BLACK)
   draw_court()
   draw_wall(TOP - WALL_H)
-  for _, paddle in ipairs(session.paddles) do draw_paddle(paddle, blend) end
-  if session.phase ~= "out" then draw_ball(session.ball, blend) end
+  for _, paddle in ipairs(session.paddles) do draw_paddle(paddle, blend, time) end
+  if session.phase ~= "out" then draw_ball(session.ball, session.rally, blend, time) end
   draw_wall(BOTTOM)
 end
 

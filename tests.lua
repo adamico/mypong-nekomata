@@ -6,7 +6,7 @@
 -- tests of `RULES` run, the engine's drawing, sound and input are out of reach, so
 -- a rule that calls them fails.
 
-local RULES = { "clock", "court", "paddle", "rally", "session" }
+local RULES = { "clock", "court", "paddle", "rally", "session", "stroke" }
 local GAME = {}
 
 local OUT_OF_BOUNDS = { "gfx", "input", "synth", "song", "music", "effect", "neko" }

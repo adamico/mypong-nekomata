@@ -61,20 +61,64 @@ tests["a mouse aim takes a Paddle straight to its spot in one step, with no top 
   T.equal(paddle.vz, 600)
 end
 
-tests["upright a Paddle is not turned"] = function()
-  T.equal(Paddle.new(T.LEFT):rot(), 0)
+tests["a Paddle stands still through a Twist and its Swing, and the step it comes upright"] = function()
+  local paddle = Paddle.new(T.LEFT)
+  hold(paddle, {}, DT)
+  hold(paddle, { fire = true, dir = DOWN }, 0.3)
+  T.ok(paddle.stroke:is_twisting())
+  T.equal(paddle.z, 0)
+  T.equal(paddle.vz, 0)
+  local steps = 0
+  while not paddle.stroke:is_upright() do
+    hold(paddle, { dir = DOWN }, DT)
+    steps = steps + 1
+  end
+  T.ok(steps > 1)
+  T.equal(paddle.z, 0)
+  T.equal(paddle.vz, 0)
+  hold(paddle, { dir = DOWN }, DT)
+  T.ok(paddle.z > 0)
 end
 
-tests["wound up 3 steps a Paddle turns 0.553 rad, either way"] = function()
-  T.near(Paddle.twist_angle(3), 0.5529, 1e-4)
-  T.near(Paddle.twist_angle(-3), -0.5529, 1e-4)
-  T.equal(Paddle.twist_angle(0), 0)
+tests["a mouse aim waits while the Paddle is in a Stroke"] = function()
+  local paddle = Paddle.new(T.LEFT)
+  hold(paddle, {}, DT)
+  hold(paddle, { fire = true, dir = UP, aim = 3 }, 0.1)
+  T.equal(paddle.z, 0)
+  T.equal(paddle.vz, 0)
 end
 
-tests["a point goes into a Paddle's own frame and back unchanged"] = function()
+tests["a Stagger stops a moving Paddle at once and holds it still until it ends"] = function()
   local paddle = Paddle.new(T.RIGHT)
   hold(paddle, { dir = DOWN }, 0.2)
-  local lx, lz = paddle:to_local(14, paddle.z)
+  local z = paddle.z
+  paddle:stagger(0.5)
+  T.equal(paddle.vz, 0)
+  T.ok(paddle.stroke:is_staggered())
+  while paddle.stroke:is_staggered() do hold(paddle, { dir = DOWN }, DT) end
+  T.equal(paddle.z, z)
+  hold(paddle, { dir = DOWN }, DT)
+  T.ok(paddle.z > z)
+end
+
+-- A Paddle wound up 3 steps towards `face`, Fire still held.
+local function wound(side, face)
+  local paddle = Paddle.new(side)
+  hold(paddle, {}, DT)
+  hold(paddle, { fire = true, dir = face }, 0.5)
+  return paddle
+end
+
+tests["upright a Paddle is not turned; wound up 3 steps it turns 0.553 rad, by its side and face"] = function()
+  T.equal(Paddle.new(T.LEFT):rot(), 0)
+  T.near(wound(T.LEFT, DOWN):rot(), -0.5529, 1e-4)
+  T.near(wound(T.LEFT, UP):rot(), 0.5529, 1e-4)
+  T.near(wound(T.RIGHT, DOWN):rot(), 0.5529, 1e-4)
+end
+
+tests["a point goes into a turned Paddle's own frame and back unchanged"] = function()
+  local paddle = wound(T.RIGHT, UP)
+  local lx, lz = paddle:to_local(14, 0)
   T.equal(lx, 0)
   T.equal(lz, 0)
   lx, lz = paddle:to_local(paddle:from_local(-0.8, 1.5))
@@ -82,13 +126,19 @@ tests["a point goes into a Paddle's own frame and back unchanged"] = function()
   T.near(lz, 1.5, 1e-12)
 end
 
-tests["each step first keeps where the Paddle was"] = function()
+tests["each step first keeps where the Paddle was and how it was turned"] = function()
   local paddle = Paddle.new(T.LEFT)
   hold(paddle, { dir = DOWN }, 0.1)
   local z = paddle.z
   hold(paddle, { dir = DOWN }, DT)
   T.equal(paddle.prev_z, z)
   T.ok(paddle.z > z)
+  hold(paddle, { fire = true, dir = DOWN }, 0.3)
+  hold(paddle, {}, DT)
+  local rot = paddle:rot()
+  hold(paddle, {}, DT)
+  T.equal(paddle.prev_rot, rot)
+  T.ok(paddle:rot() ~= rot)
 end
 
 tests["hold keeps where the Paddle is now as where it was, for a step it is not stepped"] = function()
@@ -99,20 +149,33 @@ tests["hold keeps where the Paddle is now as where it was, for a step it is not 
   T.equal(paddle.prev_rot, paddle:rot())
 end
 
-tests["reset puts a Paddle back in the middle, still"] = function()
-  local paddle = Paddle.new(T.LEFT)
+-- A Paddle moved off the middle, then wound up and still holding Fire.
+local function busy(side)
+  local paddle = Paddle.new(side)
   hold(paddle, { dir = DOWN }, 0.3)
-  paddle:reset()
-  T.same_list({ paddle.z, paddle.vz, paddle.prev_z, paddle.prev_rot, paddle:rot() }, { 0, 0, 0, 0, 0 })
+  hold(paddle, {}, DT)
+  hold(paddle, { fire = true, dir = UP }, 0.2)
+  T.ok(paddle.stroke:is_twisting())
+  return paddle
 end
 
-tests["release leaves a Paddle where it is, stopped"] = function()
-  local paddle = Paddle.new(T.RIGHT)
-  hold(paddle, { dir = DOWN }, 0.3)
+tests["reset puts a Paddle back in the middle, upright and still, waiting for a fresh press of Fire"] = function()
+  local paddle = busy(T.LEFT)
+  paddle:reset()
+  T.same_list({ paddle.z, paddle.vz, paddle.prev_z, paddle.prev_rot, paddle:rot() }, { 0, 0, 0, 0, 0 })
+  T.ok(paddle.stroke:is_upright())
+  hold(paddle, { fire = true, dir = UP }, 0.1)
+  T.ok(paddle.stroke:is_upright())
+end
+
+tests["release leaves a Paddle where it is, stopped, upright and waiting for a fresh press of Fire"] = function()
+  local paddle = busy(T.RIGHT)
   local z = paddle.z
   T.ok(z > 1)
   paddle:release()
   T.same_list({ paddle.z, paddle.vz, paddle.prev_z, paddle.prev_rot, paddle:rot() }, { z, 0, z, 0, 0 })
+  hold(paddle, { fire = true, dir = UP }, 0.1)
+  T.ok(paddle.stroke:is_upright())
 end
 
 tests["Paddle.drive forecasts where a Paddle driven flat out from a standstill gets to, and when"] = function()

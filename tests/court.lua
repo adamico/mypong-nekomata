@@ -94,6 +94,73 @@ tests["the Ball comes back off a face at the Rally's speed, with the struck segm
   end
 end
 
+-- Winds `paddle` up `wound` steps with its face turned down, lets go, and steps `swing_steps` into the Swing.
+local function swing_down(paddle, wound, swing_steps)
+  paddle:step({ dir = 0, fire = false }, DT)
+  paddle:step({ dir = 1, fire = true }, DT)
+  for _ = 1, 60 do
+    if paddle.stroke:amount() < wound then paddle:step({ dir = 1, fire = true }, DT) end
+  end
+  for _ = 1, swing_steps do paddle:step({ dir = 0, fire = false }, DT) end
+  T.ok(paddle.stroke:is_swinging() and paddle:rot() ~= 0)
+end
+
+tests["in a Swing a Paddle Smashes off its Backward half and Blocks off its Forward half, square to its face"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    for along, kind in pairs({ [1.2] = "smash", [-1.2] = "block" }) do
+      local on = set_up()
+      local paddle = on.paddles[side < 0 and 1 or 2]
+      swing_down(paddle, 3, 2)
+      paddle:hold()
+      local ball = ball_at_face(paddle, along)
+      local events = on.court:step(ball, on.paddles, DT)
+      T.same_list(T.pluck(events, "type"), { "return" })
+      T.equal(events[1].paddle, paddle)
+      T.equal(events[1].kind, kind)
+      T.ok(ball.vx * -side > 0, "the Ball goes back")
+      local rot = paddle:rot()
+      T.near(ball.vx * math.sin(rot) + ball.vz * math.cos(rot), 0, 1e-9, "speed along the face")
+    end
+  end
+end
+
+-- Where a point `lx` across and `lz` along a Paddle at `z` turned `rot` is on the Court.
+local function on_court(side, z, rot, lx, lz)
+  return side * PADDLE_X + lx * math.cos(rot) + lz * math.sin(rot), z - lx * math.sin(rot) + lz * math.cos(rot)
+end
+
+tests["a face swung onto a near-still Ball is a Return"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    local on = set_up()
+    local paddle = on.paddles[side < 0 and 1 or 2]
+    swing_down(paddle, 3, 2)
+    T.ok(paddle:rot() ~= paddle.prev_rot)
+    local face_x, along = -side * (PADDLE_W / 2 + BALL_R), 1.2
+    local x0, z0 = on_court(side, paddle.prev_z, paddle.prev_rot, face_x, along)
+    local x1, z1 = on_court(side, paddle.z, paddle:rot(), face_x, along)
+    local ball = { x = (x0 + x1) / 2, z = (z0 + z1) / 2, vx = side * 0.5, vz = 0 }
+    local events = on.court:step(ball, on.paddles, DT)
+    T.same_list(T.pluck(events, "type"), { "return" })
+    T.equal(events[1].kind, "smash")
+    T.ok(ball.vx * -side > 0, "the Ball goes back")
+  end
+end
+
+tests["a Plain Return of a fast Smash Staggers the Paddle that made it, reported after the Return"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    local on = set_up()
+    local paddle = on.paddles[side < 0 and 1 or 2]
+    on.rally:set_steps(2)
+    on.rally:face_return({ player = side < 0 and T.ORANGE or T.CYAN, at = 0.5, swinging = true, face = 1, wound = 2 })
+    T.ok(on.rally:staggers())
+    local events = on.court:step(ball_at_face(paddle, 0), on.paddles, DT)
+    T.same_list(T.pluck(events, "type"), { "return", "stagger" })
+    T.equal(events[1].kind, "plain")
+    T.equal(events[2].paddle, paddle)
+    T.ok(paddle.stroke:is_staggered())
+  end
+end
+
 tests["a Ball pushed along by a Paddle's end is one Side touch however many steps it stays against it"] = function()
   for _, side in ipairs({ T.LEFT, T.RIGHT }) do
     local on = set_up()

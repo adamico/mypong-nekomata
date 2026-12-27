@@ -95,4 +95,55 @@ tests["each step keeps where the Ball was, and a new Serve doesn't drag it back 
   T.equal(session.ball.x, 0)
 end
 
+tests["a Twist, each step it winds up and its Swing are reported, with the Paddle"] = function()
+  local session = Session.new({ random = numbers(0.5) })
+  local seen = {}
+  local function step(fire, times)
+    for _ = 1, times do
+      for _, event in ipairs(session:step({ IDLE, { dir = -1, fire = fire } }, DT)) do
+        T.equal(event.paddle, session.paddles[T.ORANGE])
+        table.insert(seen, event.type .. (event.step or ""))
+      end
+    end
+  end
+  step(false, 1)
+  step(true, 40)
+  step(false, 1)
+  T.same_list(seen, { "twist", "wind_up2", "wind_up3", "swing" })
+end
+
+-- Plays cyan's Smash of a Serve down the Court at full wind-up: it waits where the Serve's
+-- Backward half will be, and lets go just before the Ball arrives.
+local function smash_serve(session)
+  until_event(session, "served", 2)
+  local cyan, ball = session.paddles[T.CYAN], session.ball
+  while cyan.z < 2.4 do session:step({ { dir = 1, fire = false }, IDLE }, DT) end
+  for _ = 1, 240 do
+    local let_go = ball.x < -12.7
+    for _, event in ipairs(session:step({ { dir = 1, fire = not let_go }, IDLE }, DT)) do
+      if event.type == "return" then return event end
+    end
+  end
+  error("the Serve met no Paddle", 2)
+end
+
+tests["a Smash freezes play for its hitstop, then play goes on"] = function()
+  local session = Session.new({ random = numbers(0.5) })
+  T.equal(smash_serve(session).kind, "smash")
+  local ball, cyan, orange = session.ball, session.paddles[1], session.paddles[2]
+  local x, z, rot, orange_z = ball.x, ball.z, cyan:rot(), orange.z
+  local frozen = 0
+  while true do
+    local events = session:step({ IDLE, { dir = -1, fire = false } }, DT)
+    if ball.x ~= x then break end
+    frozen = frozen + 1
+    T.equal(#events, 0)
+    T.same_list({ ball.z, ball.prev_x, ball.prev_z }, { z, x, z }, "the Ball")
+    T.same_list({ cyan:rot(), cyan.prev_rot, orange.z }, { rot, rot, orange_z }, "the Paddles")
+  end
+  T.equal(frozen, 4, "steps in 0.03 seconds")
+  T.ok(orange.z < orange_z, "the Paddles move again too")
+  T.ok(cyan:rot() ~= rot, "the Swing goes on")
+end
+
 return tests

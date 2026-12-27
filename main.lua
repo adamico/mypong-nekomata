@@ -12,13 +12,14 @@ function _config()
 end
 
 function _init()
-  State = { session = Session.new({ random = math.random }), clock = Clock.new() }
+  State = { session = Session.new({ random = math.random }), clock = Clock.new(), time = 0 }
 end
 
 function _update(dt)
+  State.time = State.time + dt
   State.clock:advance(dt, Controls.read(), function(inputs, step) State.session:step(inputs, step) end)
 end
 
 function _draw()
-  View.draw(State.session, State.clock:blend())
+  View.draw(State.session, State.clock:blend(), State.time)
 end
