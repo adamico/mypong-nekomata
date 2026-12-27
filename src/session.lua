@@ -1,9 +1,9 @@
 -- One run of play: the one module that runs the rules (ADR-0015). Each step takes both players'
--- inputs and returns what happened as events. It doesn't know who made an input. So far it runs a
--- Match, a player's or Attract mode's; the Playground comes with #8.
+-- inputs and returns what happened as events. It doesn't know who made an input. The Playground is
+-- also run by hand between steps: `serve_again`, `set_steps` and `change_hands`.
 --
 -- The events, by `type`, are the Court's (src/court.lua), except `left`, and:
---   serves_in, paddles_in, ball_in   each in its place, in the Opening
+--   serves_in, paddles_in, ball_in   each in its place, in the Opening; no Serves in the Playground
 --   served       towards `side`
 --   twist        begun by `paddle`
 --   wind_up      of `paddle`'s Twist to its next `step`
@@ -19,7 +19,7 @@ local Opening = require("src.opening")
 local Paddle = require("src.paddle")
 local Rally = require("src.rally")
 
-local SERVE_PAUSE, OUT_PAUSE = 1, 0.8
+local SERVE_PAUSE, PLAYGROUND_SERVE_PAUSE, OUT_PAUSE = 1, 0.35, 0.8
 -- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0017).
 local SMASH_HITSTOP = 0.03
 
@@ -31,8 +31,8 @@ local SMASH_HITSTOP = 0.03
 ---@field prev_x number where it was at the start of the last step: the drawing blends from here
 ---@field prev_z number
 
----@alias Session.Kind "match"|"attract"
----@alias Session.Side "player"|"cpu"
+---@alias Session.Kind "match"|"playground"|"attract"
+---@alias Session.Side "player"|"cpu"|"empty" # empty, in the Playground only: no one plays it
 
 ---@class Session
 ---@field kind Session.Kind
@@ -44,7 +44,7 @@ local SMASH_HITSTOP = 0.03
 ---@field opening Opening
 ---@field ball Session.Ball
 ---@field paddles Paddle[]   cyan's, then orange's
----@field match Match
+---@field match? Match       none in the Playground
 ---@field rally Rally
 ---@field court Court
 ---@field serve_to integer   the side the next Serve goes to
@@ -68,10 +68,13 @@ end
 -- The Ball waits at the centre for the next Serve.
 local function new_serve(session)
   choose_backdrop(session)
-  session.phase, session.phase_left = "serve", SERVE_PAUSE
+  local playground = session.kind == "playground"
+  session.phase, session.phase_left = "serve", playground and PLAYGROUND_SERVE_PAUSE or SERVE_PAUSE
   session.ball = { x = 0, z = 0, vx = 0, vz = 0, prev_x = 0, prev_z = 0 }
-  session.rally:serve(false)
+  session.rally:serve(playground)
 end
+
+local KINDS = { match = true, playground = true, attract = true }
 
 ---@class Session.Options
 ---@field kind Session.Kind
@@ -80,12 +83,13 @@ end
 
 ---@param options Session.Options
 function Session.new(options)
-  assert(options.kind == "match" or options.kind == "attract", "no such kind of Session")
-  local rally = Rally.new()
+  assert(KINDS[options.kind], "no such kind of Session")
+  local rally, playground = Rally.new(), options.kind == "playground"
   local session = setmetatable({
-    kind = options.kind, sides = options.sides, random = options.random,
+    kind = options.kind, sides = { options.sides[1], options.sides[2] }, random = options.random,
     paddles = { Paddle.new(-1), Paddle.new(1) },
-    match = Match.new(), rally = rally, court = Court.new(rally), opening = Opening.new(),
+    match = not playground and Match.new() or nil, rally = rally,
+    court = Court.new(rally, { end_walls = playground }), opening = Opening.new({ serves = not playground }),
     serve_to = -1, hitstop = 0, finished = false,
   }, Session)
   new_serve(session)
@@ -121,8 +125,17 @@ local function ball_left(session, side, events)
   })
 end
 
+-- The Paddles someone plays.
+local function paddles_in_play(session)
+  local paddles = {}
+  for i, paddle in ipairs(session.paddles) do
+    if session.sides[i] ~= "empty" then table.insert(paddles, paddle) end
+  end
+  return paddles
+end
+
 local function play_court(session, dt, events)
-  for _, event in ipairs(session.court:step(session.ball, session.paddles, dt)) do
+  for _, event in ipairs(session.court:step(session.ball, paddles_in_play(session), dt)) do
     if event.type == "left" then
       ball_left(session, event.side, events)
     else
@@ -167,9 +180,9 @@ function Session:step(inputs, dt)
     self.hitstop = self.hitstop - dt
     return events
   end
-  if self.phase == "opening" then self.opening:step(dt, events) end
+  if not self.opening:is_over() then self.opening:step(dt, events) end
   if self.opening:paddles_are_in() then
-    for i, paddle in ipairs(self.paddles) do step_paddle(paddle, inputs[i], dt, events) end
+    for _, paddle in ipairs(paddles_in_play(self)) do step_paddle(paddle, inputs[paddle.player], dt, events) end
   end
   if self.phase == "rally" then
     play_court(self, dt, events)
@@ -180,6 +193,42 @@ function Session:step(inputs, dt)
   if self.phase_left > 0 then return events end
   if self.phase == "serve" then launch(self, events) else after_out(self, events) end
   return events
+end
+
+local function only_in_playground(session)
+  assert(session.kind == "playground", "only the Playground is run by hand")
+end
+
+-- The Playground's Serve again, whatever is going on: to the only player when there is one, else to
+-- a random side, from a Serve's speed. It doesn't wait for the rest of an Opening.
+function Session:serve_again()
+  only_in_playground(self)
+  local cyan, orange = self.sides[1] == "player", self.sides[2] == "player"
+  if cyan ~= orange then
+    self.serve_to = cyan and -1 or 1
+  else
+    self.serve_to = self.random() < 0.5 and -1 or 1
+  end
+  self.rally:set_steps(0)
+  new_serve(self)
+end
+
+-- Sets the Playground's speed in Speed steps. A Ball in flight takes it at once, unless a Block slows it.
+---@param steps number
+function Session:set_steps(steps)
+  only_in_playground(self)
+  local speed, ball = self.rally:set_steps(steps), self.ball
+  if self.phase == "rally" and not self.rally.blocked then ball.vx = ball.vx < 0 and -speed or speed end
+end
+
+-- `who` plays `player`'s side of the Playground from now on. The Paddle stays where it is, stopped and
+-- upright, and in play for the Court: a Ball resting against it stays one Side touch.
+---@param player integer
+---@param who Session.Side
+function Session:change_hands(player, who)
+  only_in_playground(self)
+  self.sides[player] = who
+  self.paddles[player]:release()
 end
 
 return Session

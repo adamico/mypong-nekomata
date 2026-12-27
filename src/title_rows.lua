@@ -2,6 +2,7 @@
 -- CHOICES and PROMPTS in src/controls.lua: it's then reached by moving to it and by its key.
 
 local CpuLevels = require("src.cpu_levels")
+local Saved = require("src.saved")
 
 ---@class TitleRow
 ---@field choice string the choice of src/controls.lua that goes straight to it
@@ -23,7 +24,7 @@ return {
   {
     choice = "cpu_level", words = "CPU level",
     value = function(saved) return CpuLevels[saved.cpu_level].name end,
-    change = function(saved, by) saved.cpu_level = (saved.cpu_level - 1 + by) % #CpuLevels + 1 end,
+    change = Saved.change_cpu_level,
   },
 
   { choice = "help", words = "Help", scene = "help" },
