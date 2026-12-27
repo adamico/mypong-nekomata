@@ -87,6 +87,37 @@ The oldest supported engine version is in `.nekomata-version`, and nowhere else.
 `nekomata refresh` with that version, so that the manual and the API stubs describe what the
 game can use.
 
+### Release
+
+The author tags and publishes. For each release:
+
+1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. The first release is
+   1 and `1.0.0`, already set.
+2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
+   that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
+3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
+4. On `main`, tag it with a `v`: `git tag -a v1.0.0 -m "mypong 1.0.0"`, then `git push origin v1.0.0`.
+5. Android builds are signed with Nekomata's public debug key unless `./export.sh --target android --android-keystore
+   <file.p12>` gives another. Choose before sharing the first one: changing keys makes players uninstall, which deletes
+   their saved data.
+6. Offer the version to Nekomata's community page with
+   [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
+
+| The form asks | Answer |
+| --- | --- |
+| What is it? | A new game (later: a new version of a game on the site) |
+| Title | mypong |
+| Repository | https://github.com/adamico/mypong-nekomata |
+| Folder | leave it empty |
+| Commit or tag to publish | v1.0.0 |
+| Nekomata version it runs on | 4.0.0 |
+| What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
+| Name to credit | kc00l |
+| Your link | https://github.com/adamico |
+| Tags | pong, arcade, two players, gamepad |
+| License | MIT |
+| Rights | for the author to tick |
+
 ### Skills
 
 The engineering skills rely on `docs/agents/`: `issue-tracker.md` (GitHub issues),

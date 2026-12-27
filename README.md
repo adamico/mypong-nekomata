@@ -1,16 +1,86 @@
 # mypong
 
-Pong with Twists, Smashes and Blocks, made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua.
+Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing back into the Ball, and set the Ball on fire. Play against the CPU opponent or a friend.
 
-It's being built: so far one player can play a whole Match against the CPU opponent, at four CPU levels or an Adaptive one that keeps Matches close, or two players on one keyboard or with gamepads, or practise in the Playground. Leave the title alone for 10 seconds and Attract mode plays a silent Match of two Adaptive CPU opponents: 1, 2 or 3 starts a game, and anything else goes back to the title. A lone player moves with W S or ↑ ↓ and Fires with Space or either Shift. With two, cyan has W S and Space, and orange ↑ ↓ and Right Shift. Hold Fire with a direction to Twist, and let go to Swing. 0 on the title gives the mouse to a player: the Paddle goes to the pointer, and holding the button and flicking Twists. H on the title shows every control, and Enter pauses. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
+![A Rally against the CPU opponent: cyan winds up, Smashes the Ball and wins the Serve](docs/play.gif)
 
-## Play
+Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua. It plays by the same rules as the [Omarchy version](https://github.com/adamico/omarchy-mypong-game), itself a version of the Commodore 64 game mypong.
 
-Install the Nekomata version in [.nekomata-version](.nekomata-version) or a later one with the same major version, then run `nekomata run` in this folder.
+## How to play
 
-`nekomata run sounds` opens the soundboard, which plays the versions of each Sound effect to choose between. Put the ones you pick in [sounds/picks.lua](sounds/picks.lua).
+- **Make long Rallies.** When the Ball gets past a Paddle, both players earn Points for their Returns in that Rally: 10 each if the other player missed, 5 if you did.
+- **A Match lasts 9 Serves**, and the most Points wins. If they're level, there are Extra Serves until they aren't.
+- **Touch every Serve.** One that no one touches is an Ace: it gives the other player 50 Points, and the Serve is taken again.
+- **Aim** with the part of the Paddle that meets the Ball, and by moving as you hit it.
+- **Twist**: hold Fire with up or down, and the Paddle winds up on the spot. Let go just before the Ball arrives to Swing.
+- **Smash** with the lit half of the turned Paddle: the Rally speeds up for good, by more the longer you wound up. A fast enough Smash Staggers whoever can't Smash or Block it.
+- **Block** with the dark half: the Ball leaves slowly.
 
-The game's words are in [GLOSSARY.md](GLOSSARY.md) and its design decisions in [docs/adr/](docs/adr).
+The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
+
+## Controls
+
+The help, H on the title, shows them too.
+
+| | Move | Fire |
+| --- | --- | --- |
+| One player | W S or ↑ ↓ | Space or Shift |
+| Two players: cyan | W S | Space |
+| Two players: orange | ↑ ↓ | Right Shift (either Shift in a browser) |
+| Gamepad | d-pad or left stick | A or right trigger |
+| Mouse | the Paddle goes to the pointer | hold the button and flick up or down |
+
+- **Gamepads**: with two players, the first gamepad pressed is orange and the second cyan. A side with no gamepad keeps its keys. A and B are the buttons of an Xbox gamepad: the bottom one and the right one.
+- **Mouse**: the easy way to steer. Press 0 on the title to give it to player 1, player 2 or no one.
+
+| On the title | |
+| --- | --- |
+| 1, 2 or 3 | One player, two players or the Playground |
+| D | CPU level |
+| 0 | Who has the mouse |
+| H | Help |
+| ↑ ↓ and Space, or a gamepad and A | Move through the menu and choose; left and right change a setting |
+
+| During play | |
+| --- | --- |
+| Enter, Esc or P, or Start | Pause: volumes, back to title |
+| Shift + M | Sound on or off, anywhere |
+| Space or X, or A or B | When a Match is over: play again, or back to title |
+
+| In the Playground | |
+| --- | --- |
+| 1 or 2 | Player, CPU or empty, for each side |
+| D | CPU level |
+| R | Serve again, at a Serve's speed |
+| − + | The Rally's speed |
+| H | Show where the Ball can touch |
+| X, or B | Back to title |
+
+Leave the title alone for 10 seconds and two CPU opponents play a silent Match.
+
+### On Android
+
+**You need a gamepad or a keyboard for now: there are no touch controls.** The Playground's own controls, except going back to the title, need a keyboard. The game needs Android 9 or newer.
+
+## Run it from source
+
+Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.0.0 or a later 4.x, then in this folder:
+
+```bash
+nekomata run          # play
+nekomata dev          # play with live reload
+nekomata run sounds   # the soundboard: every version of each Sound effect
+./run_tests.sh        # the tests, without a window or sound
+./export.sh           # desktop, web and Android builds, in export/
+```
+
+`export.sh` needs a Unix shell and a git clone. The web build has to be served, for instance with `python3 -m http.server` in its unzipped folder: it doesn't run from a file.
+
+[AGENTS.md](AGENTS.md) explains how the code is laid out and how to release a version, [GLOSSARY.md](GLOSSARY.md) defines the game's words, and [docs/adr/](docs/adr) keeps the design decisions.
+
+## Credits
+
+By [kc00l](https://github.com/adamico), with help from AI coding agents. The code makes all the art and sound.
 
 ## License
 

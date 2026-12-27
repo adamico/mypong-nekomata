@@ -13,7 +13,15 @@ local View = require("src.view")
 
 function _config()
   ---@type Nekomata.Config
-  return { name = "mypong", game_id = "com.kc00l.mypong", game_width = View.WIDTH, game_height = View.HEIGHT }
+  return {
+    name = "mypong",
+    game_id = "com.kc00l.mypong", -- never change it: saved data goes by it
+    game_width = View.WIDTH,
+    game_height = View.HEIGHT,
+    -- Android installs a build over the last one only when the code has gone up.
+    android_version_code = 1,
+    android_version_name = "1.0.0",
+  }
 end
 
 function _init()
