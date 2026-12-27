@@ -23,9 +23,12 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   change to a step exactly once.
 - **Devices**: `src/controls.lua` alone reads them.
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
-  steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (behind everything),
-  `view` (the Net, Walls, Paddles and Ball), `impact` (under and over those pieces), `feedback`
-  (what shows over the Court for a moment) and `hud` (the Points, Serves left, Rally length and tags).
+  steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
+  floor and the Backdrop), `view` (the Net, Walls, Paddles and Ball), `impact` (under and over
+  those pieces), `feedback` (what shows over the Court for a moment) and `hud` (the Points, Serves
+  left, Rally length and tags).
+- **Backdrop patterns**: `python3 tools/make_backdrop.py` draws their tiles into
+  `images/backdrop.png`. Change the shapes there, never in the picture (ADR-0018).
 - **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its notice.
 - **Impact**: `src/impact.lua` turns each event into its weight: screen shake, how a Paddle squashes
   or gives way, `sparks` and `ripples`. `trail` is what the Ball leaves behind it. They use

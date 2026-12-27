@@ -19,6 +19,7 @@ local RULES = {
 }
 local GAME = {
   "impact",
+  "backdrop",
   "sound_effects",
 }
 

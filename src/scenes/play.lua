@@ -18,6 +18,7 @@ function Play.enter(state)
   state.session = Session.new({ kind = state.setup.kind, sides = state.setup.sides, random = random })
   state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
   state.impact = Impact.new()
+  state.backdrop = Backdrop.new()
   state.result = nil
 end
 
@@ -33,6 +34,7 @@ function Play.update(state, dt)
   end)
   Feedback.update(state.feedback, dt)
   Impact.update(state.impact, dt)
+  Backdrop.update(state.backdrop, session, dt)
   Hud.update(state.hud, session, dt)
   if state.result then return "match_end" end
 end
@@ -40,7 +42,7 @@ end
 -- From the back to the front. The end screen draws over it too.
 function Play.draw(state)
   local session, blend = state.session, state.clock:blend()
-  Backdrop.draw()
+  Backdrop.draw(state.backdrop, state.time)
   View.draw_net(session)
   Hud.draw_on_floor(session)
   Impact.draw_under(state.impact, state.time)
