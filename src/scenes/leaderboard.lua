@@ -3,6 +3,7 @@
 
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Effects = require("sounds.effects")
 local EmptyCourt = require("src.empty_court")
 local Identity = require("src.identity")
 local LetterPicker = require("src.letter_picker")
@@ -46,10 +47,19 @@ local function update_picker(state, asked)
   local screen, identity = state.leaderboard, state.saved.identity
   if asked.choice == "title" then
     screen.picker = nil
+    Effects.play("menu_back")
     return
   end
-  local letters = LetterPicker.step(screen.picker, asked)
-  if not letters or letters == identity.refused then return end
+  local picker = screen.picker
+  local was_at, was_word = picker.at, LetterPicker.word(picker)
+  local letters = LetterPicker.step(picker, asked)
+  if letters and letters == identity.refused then return end
+  if asked.confirm then
+    Effects.play("menu_confirm")
+  elseif picker.at ~= was_at or LetterPicker.word(picker) ~= was_word then
+    Effects.play("menu_move")
+  end
+  if not letters then return end
   screen.picker, screen.at = nil, #rows_of({ posting = true })
   Online.sign(state.online, state.saved, letters)
 end
@@ -59,10 +69,17 @@ function Leaderboard.update(state, dt)
   Online.want_list(state.online)
   local screen, asked = state.leaderboard, Controls.menu(state.devices)
   if screen.picker then return update_picker(state, asked) end
-  if asked.choice == "title" or asked.choice == "leaderboard" then return screen.back_to end
+  if asked.choice == "title" or asked.choice == "leaderboard" then
+    Effects.play("menu_back")
+    return screen.back_to
+  end
   local rows = rows_of(state.saved.identity)
   screen.at = util.wrap(math.min(screen.at, #rows) + asked.move, 1, #rows + 1)
-  if not asked.confirm then return nil end
+  if not asked.confirm then
+    if asked.move ~= 0 then Effects.play("menu_move") end
+    return nil
+  end
+  Effects.play(rows[screen.at] == BACK and "menu_back" or "menu_confirm")
   local scene = rows[screen.at].act(state)
   if rows[screen.at] == LEAVE then screen.at = 1 end
   return scene

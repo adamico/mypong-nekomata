@@ -3,6 +3,7 @@
 
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Effects = require("sounds.effects")
 local Feedback = require("src.feedback")
 local Play = require("src.scenes.play")
 local PLAYER_NAMES = require("src.player_names")
@@ -37,6 +38,7 @@ end
 function Attract.update(state, dt)
   local setup = TitleMenu.setup_of(Controls.menu(state.devices).choice)
   if setup then
+    Effects.play("menu_confirm")
     state.setup = setup
     return "play"
   end

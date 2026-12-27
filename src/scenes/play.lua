@@ -7,6 +7,7 @@ local Controls = require("src.controls")
 local CpuLabel = require("src.cpu_label")
 local CpuProgress = require("src.cpu_progress")
 local CpuSides = require("src.cpu_sides")
+local Effects = require("sounds.effects")
 local Feedback = require("src.feedback")
 local Flick = require("src.flick")
 local Hud = require("src.hud")
@@ -52,7 +53,10 @@ local function use_playground_controls(state)
     local outcome = Playground.control(state, control)
     if outcome.notice then Feedback.notice(state.feedback, outcome.notice) end
     if outcome.changed then Saved.store(state.saved) end
-    if outcome.scene then return outcome.scene end
+    if outcome.scene then
+      Effects.play("menu_back")
+      return outcome.scene
+    end
   end
 end
 

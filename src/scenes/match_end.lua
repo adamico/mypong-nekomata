@@ -5,6 +5,7 @@
 local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Effects = require("sounds.effects")
 local Feedback = require("src.feedback")
 local OnlineWords = require("src.online_words")
 local Play = require("src.scenes.play")
@@ -23,6 +24,12 @@ function MatchEnd.enter(state)
   state.shown = 0
 end
 
+-- Plays the Sound effect of leaving for `scene`, and returns it.
+local function go(scene)
+  Effects.play(scene == "title" and "menu_back" or "menu_confirm")
+  return scene
+end
+
 function MatchEnd.update(state, dt)
   state.shown = state.shown + dt
   Feedback.update(state.feedback, dt) -- a notice of the last Rally has yet to fade
@@ -31,10 +38,10 @@ function MatchEnd.update(state, dt)
   local setup = TitleMenu.setup_of(choice)
   if setup then
     state.setup = setup
-    return "play"
+    return go("play")
   end
-  if choice == "title" or choice == "leaderboard" then return choice end
-  if state.shown >= PAUSE and Controls.fire_pressed(state.devices, state.session.sides, state.mouse) then return "play" end
+  if choice == "title" or choice == "leaderboard" then return go(choice) end
+  if state.shown >= PAUSE and Controls.fire_pressed(state.devices, state.session.sides, state.mouse) then return go("play") end
 end
 
 -- A lone player reads the result as their own.

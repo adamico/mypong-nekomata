@@ -2,6 +2,7 @@
 
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Effects = require("sounds.effects")
 local EmptyCourt = require("src.empty_court")
 local Logo = require("src.logo")
 local Match = require("src.match")
@@ -37,6 +38,7 @@ function Title.update(state, dt)
   EmptyCourt.update(state, dt)
   local outcome = TitleMenu.step(menu, Controls.menu(state.devices), state.saved)
   title.cursor = util.lerp(menu.at, title.cursor, math.exp(-CURSOR_SPEED * dt))
+  if outcome.sound then Effects.play(outcome.sound) end
   if outcome.changed then Saved.store(state.saved) end
   if outcome.setup then state.setup = outcome.setup end
   title.alone = state.activity.touched and 0 or title.alone + dt

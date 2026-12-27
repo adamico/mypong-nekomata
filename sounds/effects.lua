@@ -38,6 +38,9 @@ Effects.LIST = {
   { key = "points", title = "Points", versions = { "tick", "coin" } },
   { key = "opening", title = "Opening", versions = { "beep", "pop" }, by = "arrival", values = { 1, 2, 3 } },
   { key = "match_end", title = "End of a Match", versions = { "anthem", "whistle" } },
+  { key = "menu_move", title = "Menu: move", versions = { "blip", "knock", "puck" } },
+  { key = "menu_confirm", title = "Menu: confirm", versions = { "blip", "knock", "puck" } },
+  { key = "menu_back", title = "Menu: back", versions = { "blip", "knock", "puck" } },
 }
 
 -- A Plain Return goes up a tone for each Speed step, as in the Omarchy version, for so many steps.

@@ -1,5 +1,5 @@
 -- A short made-up Match for the soundboard, to hear the chosen Sound effects together: an Opening,
--- a Rally that two hard Smashes speed up until one Staggers, a Miss, then an Ace. Each cue has
+-- a Rally that two hard Smashes speed up until one Staggers, a Miss, an Ace, then the menus. Each cue has
 -- when it plays, in seconds, the Sound effect and its options. Later cues come later.
 
 local CYAN, ORANGE = -0.88, 0.88 -- where the Paddles are
@@ -46,4 +46,9 @@ return {
   { at = 14.1, effect = "points", pan = -0.4 },
   { at = 15.0, effect = "rally_won", pan = 1 },
   { at = 16.0, effect = "match_end", pan = 0 },
+
+  { at = 18.5, effect = "menu_back", pan = 0 },
+  { at = 19.2, effect = "menu_move", pan = 0 },
+  { at = 19.4, effect = "menu_move", pan = 0 },
+  { at = 19.8, effect = "menu_confirm", pan = 0 },
 }
