@@ -31,7 +31,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
   `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
   the Court's collisions use. The rules are the Session's.
-- **Attract mode**: `src/scenes/attract.lua` plays it on the `play` scene, with a `silent` Feedback. The title goes
+- **Attract mode**: `src/scenes/attract.lua` plays it on the `play` scene, with a `silent` Feedback, under the title theme. The title goes
   there when it's left alone. `src/activity.lua` says whether anyone pressed or moved anything this frame, or came
   back from a pause: it's `State.activity`, and `Controls.update` tells it.
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is

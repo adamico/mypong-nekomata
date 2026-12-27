@@ -1,4 +1,4 @@
--- Attract mode on screen: when the title goes to it, what its keys do, and that it's silent and saves nothing.
+-- Attract mode on screen: when the title goes to it, what its keys do, and that it has no Sound effects and saves nothing.
 
 local Activity = require("src.activity")
 local Adaptive = require("src.adaptive")
@@ -112,11 +112,11 @@ tests["anything else in Attract mode goes back to the title, where it does nothi
   end)
 end
 
-tests["its whole Match is silent and saves nothing, and its result shows for 2 seconds before the title"] = function()
+tests["its whole Match has no Sound effects and saves nothing, and its result shows for 2 seconds before the title"] = function()
   with_game(function(game)
     local before = Adaptive.new(game.state.saved.adaptive):kept()
     wait_for_attract(game)
-    game.sounds = 0 -- the title's own Music came before
+    game.sounds = 0 -- the title theme started before, and plays on
     for _ = 1, LONGEST / DT do
       if game.state.session.finished then break end
       T.equal(game.run(DT), "attract")
@@ -128,8 +128,8 @@ tests["its whole Match is silent and saves nothing, and its result shows for 2 s
     T.equal(game.state.feedback.notice.text, ("%s WINS  %d - %d"):format(winner, points[1], points[2]))
     T.equal(game.run(1.9), "attract", "while the result shows")
     T.ok(game.state.feedback.notice, "the result went early")
-    T.equal(game.sounds, 0, "sounds")
     T.equal(game.run(0.2), "title", "after it")
+    T.equal(game.sounds, 0, "sounds")
     T.equal(game.stored, 0, "times something was saved")
     T.equal(game.state.saved.highscore, 40)
     T.equal(game.state.saved.adaptive.skill, before.skill)

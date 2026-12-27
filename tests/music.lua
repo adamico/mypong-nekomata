@@ -48,9 +48,9 @@ tests["the title theme plays on through the help and the leaderboard, and gives 
   T.equal(asked_for({ { "play", "match" }, { "title" } }), "match stop title", "going back to it during a Match")
 end
 
-tests["Attract mode is silent"] = function()
-  T.equal(asked_for({ { "attract", "attract" } }), "", "on its own")
-  T.equal(asked_for({ { "title" }, { "attract", "attract" }, { "title", "attract" } }), "title stop title", "from the title and back")
+tests["the title theme plays on through Attract mode, and gives way to a Match started there"] = function()
+  T.equal(asked_for({ { "title" }, { "attract", "attract" }, { "title", "attract" } }), "title", "from the title and back")
+  T.equal(asked_for({ { "attract", "attract" }, { "play", "match" } }), "title stop match", "to a Match")
 end
 
 tests["the Playground has no Music"] = function()

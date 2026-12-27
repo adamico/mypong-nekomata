@@ -1,6 +1,6 @@
--- The Music, and the one place that decides what plays when: the title theme on the title screen and
--- the screens it opens, and the Match's from its Opening until it finishes. The Playground, the end
--- screen and Attract mode have none. Both are on Nekomata's Music bus, so the pause menu's Music
+-- The Music, and the one place that decides what plays when: the title theme on the title screen, the
+-- screens it opens and Attract mode, and the Match's from its Opening until it finishes. The
+-- Playground and the end screen have none. Both are on Nekomata's Music bus, so the pause menu's Music
 -- slider sets their volume and pausing pauses them.
 
 local MATCH = require("songs.rally")
@@ -8,7 +8,7 @@ local TITLE = require("songs.title")
 
 local Music = {}
 
-local TITLE_SCENES = { title = true, help = true, leaderboard = true } -- by scene
+local TITLE_SCENES = { title = true, help = true, leaderboard = true, attract = true } -- by scene
 
 -- The song that plays and its handle, or nil. Stopping a song ends its handle, so each start
 -- compiles anew. They aren't in `State`, because a live reload or a reset stops every song too: this
