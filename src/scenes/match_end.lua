@@ -1,6 +1,7 @@
 -- The end screen: who won the Match and both players' Points, over the Court as it was left. Fire
 -- plays another one like it.
 
+local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
 local Play = require("src.scenes.play")
@@ -19,6 +20,7 @@ end
 
 function MatchEnd.update(state, dt)
   state.shown = state.shown + dt
+  Backdrop.update(state.backdrop, state.session, dt)
   if state.shown >= PAUSE and Controls.fire_pressed() then return "play" end
 end
 
