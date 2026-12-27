@@ -13,9 +13,11 @@ local Feedback = {}
 local NOTICE_TIME, NOTICE_FADE, NOTICE_Z = 1.1, 0.33, -3.5
 -- The Points sound after the Miss or the Ace has been heard, cyan's then orange's.
 local POINTS_DELAY, POINTS_GAP = 0.45, 0.12
+-- The least time between two knocks of a Ball staying against a Paddle, as in the Omarchy version.
+local KNOCK_GAP = 0.1
 
 function Feedback.new()
-  return { waiting = {} }
+  return { waiting = {}, knock_wait = { 0, 0 } }
 end
 
 -- Where on the Court a sound comes from, for `Effects.play`.
@@ -46,6 +48,14 @@ local function play_points(feedback, event)
   end
 end
 
+-- The knock of a Side touch, again and again while the Ball stays against the Paddle.
+local function knock(feedback, event)
+  local player = event.paddle.player
+  if feedback.knock_wait[player] > 0 then return end
+  feedback.knock_wait[player] = KNOCK_GAP
+  Effects.play("side_touch", { pan = pan(event.x) })
+end
+
 -- What each event does, by its `type`.
 local REACTIONS = {
   serves_in = function() Effects.play("opening", { arrival = 1 }) end,
@@ -63,9 +73,7 @@ local REACTIONS = {
       pan = pan(event.x), speed_steps = session.rally.steps, wind_up = event.kind == "smash" and event.wound or nil,
     })
   end,
-  side_touch = function(_, event)
-    if event.first then Effects.play("side_touch", { pan = pan(event.x) }) end
-  end,
+  side_touch = knock,
   stagger = function(_, event) Effects.play("stagger", { pan = paddle_pan(event.paddle) }) end,
   ace = function(feedback, event)
     Effects.play("ace", { pan = event.side })
@@ -95,6 +103,7 @@ function Feedback.update(feedback, dt)
     if sound.left <= 0 then Effects.play(sound.effect, sound.options) else table.insert(still_waiting, sound) end
   end
   feedback.waiting = still_waiting
+  for player, wait in ipairs(feedback.knock_wait) do feedback.knock_wait[player] = wait - dt end
   local notice = feedback.notice
   if notice then
     notice.left = notice.left - dt

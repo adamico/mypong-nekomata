@@ -1,0 +1,86 @@
+local Effects = require("sounds.effects")
+local Feedback = require("src.feedback")
+local Paddle = require("src.paddle")
+local T = require("tests.support")
+
+local DT = T.DT
+local CYAN, ORANGE = Paddle.new(T.LEFT), Paddle.new(T.RIGHT)
+
+-- Runs `steps` rules steps through a fresh Feedback, one a frame. `events_at` gives each step's
+-- events. Returns the Sound effects asked for: each one's key, options and time.
+local function heard(steps, events_at, session)
+  local played, now, real = {}, 0, Effects.play
+  Effects.play = function(key, options)
+    table.insert(played, { key = key, options = options or {}, at = now })
+  end
+  local ok, message = pcall(function()
+    local feedback = Feedback.new()
+    for step = 1, steps do
+      now = step * DT
+      Feedback.react(feedback, events_at(step) or {}, session)
+      Feedback.update(feedback, DT)
+    end
+  end)
+  Effects.play = real
+  if not ok then error(message, 0) end
+  return played
+end
+
+-- The one Sound effect `event` plays at once, in a Rally of so many Speed steps.
+local function sound_of(event, speed_steps)
+  local played = heard(1, function() return { event } end, { rally = { steps = speed_steps or 0 } })
+  T.equal(#played, 1, "Sound effects of a " .. event.type)
+  return played[1]
+end
+
+local function touch(paddle, first)
+  return { type = "side_touch", paddle = paddle, first = first, x = paddle.side * 13.6, z = 0 }
+end
+
+local tests = {}
+
+tests["a Ball resting against a Paddle knocks on, but never faster than ten times a second"] = function()
+  local played = heard(120, function(step) return { touch(CYAN, step == 1) } end)
+  T.ok(#played >= 5 and #played <= 10, #played .. " knocks in a second")
+  for i = 2, #played do T.ok(played[i].at - played[i - 1].at >= 0.1 - 1e-9, "a tenth of a second between knocks") end
+end
+
+tests["a Ball that keeps leaving a Paddle and touching it again knocks no faster"] = function()
+  local played = heard(120, function(step) if step % 3 == 0 then return { touch(CYAN, true) } end end)
+  T.ok(#played >= 5 and #played <= 10, #played .. " knocks in a second")
+end
+
+tests["one Paddle's knock doesn't hush the other's"] = function()
+  local played = heard(2, function(step) return { touch(step == 1 and CYAN or ORANGE, true) } end)
+  T.equal(#played, 2, "knocks")
+end
+
+tests["each sound comes from its place on the Court"] = function()
+  local at_cyan, at_orange = -14 / 16, 14 / 16
+  for _, case in ipairs({
+    { { type = "wall", x = -8, z = 9.6 }, -0.5 },
+    { { type = "return", kind = "plain", paddle = ORANGE, x = 12, z = 0 }, 0.75 },
+    { { type = "return", kind = "smash", wound = 2, paddle = CYAN, x = -12, z = 0 }, -0.75 },
+    { { type = "return", kind = "block", paddle = CYAN, x = -12, z = 0 }, -0.75 },
+    { touch(ORANGE, true), 0.85 },
+    { { type = "twist", paddle = CYAN }, at_cyan },
+    { { type = "wind_up", paddle = ORANGE, step = 2 }, at_orange },
+    { { type = "swing", paddle = CYAN }, at_cyan },
+    { { type = "stagger", paddle = ORANGE }, at_orange },
+    { { type = "miss", side = 1, earned = { 0, 0 } }, 1 },
+    { { type = "ace", side = -1, earned = { 0, 0 } }, -1 },
+  }) do
+    T.near(sound_of(case[1]).options.pan, case[2], 1e-9, case[1].kind or case[1].type)
+  end
+end
+
+tests["a Plain Return is played at the Rally's Speed steps, a Smash at its wind-up"] = function()
+  local plain = sound_of({ type = "return", kind = "plain", paddle = CYAN, wound = 0, x = 0, z = 0 }, 2.5)
+  T.equal(plain.key, "plain_return")
+  T.equal(plain.options.speed_steps, 2.5, "Speed steps")
+  local smash = sound_of({ type = "return", kind = "smash", paddle = CYAN, wound = 3, x = 0, z = 0 }, 2.5)
+  T.equal(smash.key, "smash")
+  T.equal(smash.options.wind_up, 3, "wind-up")
+end
+
+return tests
