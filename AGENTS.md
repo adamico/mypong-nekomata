@@ -21,6 +21,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Devices**: `src/controls.lua` alone reads them.
 - **Drawing**: `src/view.lua`, on a 480x270 screen at 12 pixels to a Court unit, blended between
   the last two steps.
+- **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
+  plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
+  which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.
 - **Colours**: the slots are named in `src/colours.lua`, never `gfx.COLOR_*` (ADR-0009). After
   changing a hex code there, run `python3 tools/make_palette.py` to write `palette.png`.
 
@@ -30,9 +33,11 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 nekomata dev                    # plays the game, with live reload
 ./run_tests.sh                  # the tests, inside the engine without a window or sound
 nekomata check --frames 900 .   # starts the game without a window, long enough for a Serve
+nekomata check sounds           # the same for the soundboard
+nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
 ```
 
-CI runs the last two on every pull request.
+CI runs the tests and both checks on every pull request.
 
 The oldest supported engine version is in `.nekomata-version`, and nowhere else. Run
 `nekomata refresh` with that version, so that the manual and the API stubs describe what the

@@ -21,3 +21,5 @@ jobs:
         run: ./run_tests.sh
       - name: Start the game without a window
         run: nekomata check --frames 900 .
+      - name: Start the soundboard without a window
+        run: nekomata check sounds

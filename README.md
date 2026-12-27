@@ -8,6 +8,8 @@ It's being built: so far two players on one keyboard can knock the Ball back and
 
 Install the Nekomata version in [.nekomata-version](.nekomata-version) or a later one with the same major version, then run `nekomata run` in this folder.
 
+`nekomata run sounds` opens the soundboard, which plays the versions of each Sound effect to choose between. Put the ones you pick in [sounds/picks.lua](sounds/picks.lua).
+
 The game's words are in [GLOSSARY.md](GLOSSARY.md) and its design decisions in [docs/adr/](docs/adr).
 
 ## License

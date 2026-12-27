@@ -7,7 +7,7 @@
 -- a rule that calls them fails.
 
 local RULES = { "clock", "court", "paddle", "rally", "session" }
-local GAME = {}
+local GAME = { "sound_effects" }
 
 local OUT_OF_BOUNDS = { "gfx", "input", "synth", "song", "music", "effect", "neko" }
 
