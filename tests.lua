@@ -18,6 +18,7 @@ local RULES = {
   "stroke",
 }
 local GAME = {
+  "impact",
   "sound_effects",
 }
 

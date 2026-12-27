@@ -6,6 +6,7 @@ local Clock = require("src.clock")
 local Controls = require("src.controls")
 local Feedback = require("src.feedback")
 local Hud = require("src.hud")
+local Impact = require("src.impact")
 local Random = require("src.random")
 local Session = require("src.session")
 local View = require("src.view")
@@ -16,6 +17,7 @@ function Play.enter(state)
   local random = Random.new(math.random(0, 0xffffffff))
   state.session = Session.new({ kind = state.setup.kind, sides = state.setup.sides, random = random })
   state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
+  state.impact = Impact.new()
   state.result = nil
 end
 
@@ -24,11 +26,13 @@ function Play.update(state, dt)
   state.clock:advance(dt, Controls.read(), function(inputs, step)
     local events = session:step(inputs, step)
     Feedback.react(state.feedback, events, session)
+    Impact.react(state.impact, events, session)
     for _, event in ipairs(events) do
       if event.type == "finished" then state.result = event end
     end
   end)
   Feedback.update(state.feedback, dt)
+  Impact.update(state.impact, dt)
   Hud.update(state.hud, session, dt)
   if state.result then return "match_end" end
 end
@@ -39,7 +43,9 @@ function Play.draw(state)
   Backdrop.draw()
   View.draw_net(session)
   Hud.draw_on_floor(session)
-  View.draw_pieces(session, blend, state.time)
+  Impact.draw_under(state.impact, state.time)
+  View.draw_pieces(session, state.impact.paddles, blend, state.time)
+  Impact.draw_over(state.impact)
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
 end

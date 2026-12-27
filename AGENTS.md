@@ -24,9 +24,12 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Devices**: `src/controls.lua` alone reads them.
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
   steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (behind everything),
-  `view` (the Net, Walls, Paddles and Ball), `feedback` (what shows over the Court for a moment)
-  and `hud` (the Points, Serves left, Rally length and tags).
-- **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its look.
+  `view` (the Net, Walls, Paddles and Ball), `impact` (under and over those pieces), `feedback`
+  (what shows over the Court for a moment) and `hud` (the Points, Serves left, Rally length and tags).
+- **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its notice.
+- **Impact**: `src/impact.lua` turns each event into its weight: screen shake, how a Paddle squashes
+  or gives way, `sparks` and `ripples`. `trail` is what the Ball leaves behind it. They use
+  `math.random`, which the rules never do.
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
   which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.

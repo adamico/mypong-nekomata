@@ -11,9 +11,11 @@ View.WIDTH, View.HEIGHT = 480, 270
 View.WALL_H = 10 -- how thick a Wall is
 View.PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE }
 
-local SCALE = 12 -- pixels to a Court unit
+View.SCALE = 12 -- pixels to a Court unit
+
+local SCALE = View.SCALE
 local CENTRE_X, CENTRE_Y = View.WIDTH / 2, View.HEIGHT / 2
-local WALL_H, WALL_EDGE = View.WALL_H, 3 -- how much of a Wall is its side
+local WALL_H, WALL_EDGE = View.WALL_H, 4 -- how much of a Wall is its side
 local SHADOW_X, SHADOW_Y = 2, 4 -- how far a piece's shadow falls from it
 local SHADOW_ALPHA = 0.6
 local NET_GAP, NET_DASH, NET_W = 1, 0.5, 0.3 -- in Court units
@@ -22,7 +24,9 @@ local POP_PAST = 1.9 -- how far past its size a piece pops as it arrives
 local STRIPE_W = 4 -- the stripe along a turned Paddle, in pixels
 local TREMBLE, TREMBLE_RATE = 1.5, 90 -- a Staggered Paddle's, in pixels and radians a second
 local FLASH_HZ, FLICKER_HZ = 12, 20
-local TRAIL, TRAIL_GAP = 5, 0.014 -- a Smashed Ball's: how many flames, and the seconds between them
+local STAGGER_RIM = 2 -- how much of a Staggered Paddle keeps its colour, in pixels
+local SQUASH_THIN, SQUASH_LONG = 0.35, 0.12 -- how much of its size a squashed Paddle loses and gains
+local SQUASH_BACK, GIVE_BACK = 2, 6 -- how far a hit and a Block push a Paddle back, in pixels
 
 local PADDLE_DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
 
@@ -59,10 +63,12 @@ function View.draw_net(session)
   end
 end
 
--- A Wall seen from above, `y` its top edge: its top, its side below that, and its shadow.
+-- A Wall seen from above, `y` its top edge: its top, lit along the far edge, its side below that,
+-- and its shadow.
 local function draw_wall(y)
   gfx.rect_fill(LEFT, y + WALL_H, RIGHT - LEFT, SHADOW_Y, Colours.SHADOW, SHADOW_ALPHA)
   gfx.rect_fill(LEFT, y, RIGHT - LEFT, WALL_H - WALL_EDGE, Colours.WALL)
+  gfx.rect_fill(LEFT, y, RIGHT - LEFT, 1, Colours.WHITE)
   gfx.rect_fill(LEFT, y + WALL_H - WALL_EDGE, RIGHT - LEFT, WALL_EDGE, Colours.WALL_DARK)
 end
 
@@ -83,8 +89,9 @@ local function draw_halves(paddle, x, y, along, r, rot)
   gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
 end
 
--- In the Opening a Paddle pops up as a ball, then grows to its length.
-local function draw_paddle(paddle, opening, blend, time)
+-- In the Opening a Paddle pops up as a ball, then grows to its length. A hit squashes it against
+-- its end of the Court, and a Block makes it give way: `look` says how much of each is left (0 to 1).
+local function draw_paddle(paddle, look, opening, blend, time)
   local since = opening:since_paddles()
   if since <= 0 then return end
   local z = util.lerp(paddle.prev_z, paddle.z, blend)
@@ -92,25 +99,20 @@ local function draw_paddle(paddle, opening, blend, time)
   local x, y = View.to_screen(paddle.side * Measures.PADDLE_X, z)
   local along = Measures.CAPSULE_HALF * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
   local r = Measures.CAPSULE_R * SCALE * View.pop(since, Opening.PADDLE_POP)
+  x = x + paddle.side * (look.squash * SQUASH_BACK + look.give * GIVE_BACK)
+  along, r = along * (1 + look.squash * SQUASH_LONG), r * (1 - look.squash * SQUASH_THIN)
   local colour = View.PADDLE_COLOURS[paddle.player]
   if paddle.stroke:is_staggered() then
     x = x + math.sin(time * TREMBLE_RATE) * TREMBLE
-    colour = util.flash(time, FLASH_HZ) and Colours.RED or Colours.WHITE
   end
   draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
   draw_capsule(x, y, along, r, rot, PADDLE_DARK[paddle.player])
   draw_capsule(x, y, along, r - 1, rot, colour)
-  if paddle.stroke:is_turned() then draw_halves(paddle, x, y, along, r, rot) end
-end
-
--- A Smashed Ball's flames, strung out behind it the way it came and kept inside the Walls.
-local function draw_flames(ball, x, y, r)
-  for i = TRAIL, 1, -1 do
-    local back = i * TRAIL_GAP * SCALE
-    local size = r * (1 - i / (TRAIL + 1))
-    local flame_y = util.clamp(y - ball.vz * back, TOP + size, BOTTOM - size)
-    gfx.circ_fill(x - ball.vx * back, flame_y, size, i > 2 and Colours.RED or Colours.ORANGE, 1 - i * 0.12)
+  -- A Stagger flashes inside the Paddle's own colour, so it's still clear whose it is.
+  if paddle.stroke:is_staggered() and not util.flash(time, FLASH_HZ) then
+    draw_capsule(x, y, along, r - STAGGER_RIM, rot, Colours.WHITE)
   end
+  if paddle.stroke:is_turned() then draw_halves(paddle, x, y, along, r, rot) end
 end
 
 -- The Ball, once it arrives: burning when Smashed (the Fire look), dull when Blocked, white otherwise.
@@ -121,10 +123,9 @@ local function draw_ball(session, blend, time)
   if r <= 0 then return end
   gfx.circ_fill(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
   if rally.smashed then
-    draw_flames(ball, x, y, r)
     local flicker = util.flash(time, FLICKER_HZ)
     gfx.circ_fill(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
-    gfx.circ_fill(x, y, r - (flicker and 1 or 2), Colours.YELLOW)
+    gfx.circ_fill(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
   elseif rally.blocked then
     gfx.circ_fill(x, y, r, Colours.WALL_DARK)
     gfx.circ_fill(x, y, r - 1, Colours.GREY)
@@ -134,10 +135,11 @@ local function draw_ball(session, blend, time)
 end
 
 -- Draws the Walls and the pieces in play, `blend` (0 to 1) of the way from the Session's last step
--- but one to its last. `time` is how long the game has run, for what flickers.
-function View.draw_pieces(session, blend, time)
+-- but one to its last. `looks` is each Paddle's `squash` and `give`, and `time` how long the game has
+-- run, for what flickers.
+function View.draw_pieces(session, looks, blend, time)
   draw_wall(TOP - WALL_H)
-  for _, paddle in ipairs(session.paddles) do draw_paddle(paddle, session.opening, blend, time) end
+  for i, paddle in ipairs(session.paddles) do draw_paddle(paddle, looks[i], session.opening, blend, time) end
   if session.phase ~= "out" then draw_ball(session, blend, time) end
   draw_wall(BOTTOM)
 end

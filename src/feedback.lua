@@ -1,4 +1,5 @@
--- Turns the Session's events into Sound effects and into what shows over the Court for a moment.
+-- Turns the Session's events into Sound effects and notices over the Court. How a hit looks is in
+-- src/impact.lua.
 -- Its state is the `feedback` table from `Feedback.new`, kept in `State`.
 
 local Colours = require("src.colours")
