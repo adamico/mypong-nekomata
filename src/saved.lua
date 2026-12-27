@@ -1,11 +1,12 @@
 -- What's kept from one visit to the next, in one table: `State.saved`. An entry that's missing or
 -- damaged falls back to its default, and the rest is kept. To keep something more, add it to ENTRIES.
 
-local CpuLevels = require("src.cpu_levels")
+local Adaptive = require("src.adaptive")
 
 ---@class Saved
 ---@field highscore integer 0 until there is one
----@field cpu_level integer in src/cpu_levels.lua
+---@field cpu_level integer in src/cpu_levels.lua, or Adaptive.LEVEL
+---@field adaptive Adaptive.Kept what the Adaptive CPU level has learnt
 ---@field mouse_player integer who has the mouse, 0 for no one
 
 local Saved = {}
@@ -18,7 +19,8 @@ end
 -- Each entry's default, and `read`, which returns the value saved, or nil if it's damaged.
 local ENTRIES = {
   highscore = { default = 0, read = function(value) return whole_number(value, 0, math.maxinteger) end },
-  cpu_level = { default = 2, read = function(value) return whole_number(value, 1, #CpuLevels) end }, -- Club
+  cpu_level = { default = 2, read = function(value) return whole_number(value, 1, Adaptive.LEVEL) end }, -- Club
+  adaptive = { read = function(value) return Adaptive.new(value):kept() end }, -- piece by piece, with its own defaults
   mouse_player = { default = 0, read = function(value) return whole_number(value, 0, 2) end },
 }
 
@@ -46,11 +48,11 @@ function Saved.store(saved)
   neko.save(saved)
 end
 
--- The CPU level `by` further on, round from the strongest to the weakest. It's still to be stored.
+-- The CPU level `by` further on, round from Adaptive to the weakest. It's still to be stored.
 ---@param saved Saved
 ---@param by integer
 function Saved.change_cpu_level(saved, by)
-  saved.cpu_level = util.wrap(saved.cpu_level + by, 1, #CpuLevels + 1)
+  saved.cpu_level = util.wrap(saved.cpu_level + by, 1, Adaptive.LEVEL + 1)
 end
 
 -- Takes a finished Match's `highscore`, nil unless it was a one-player Match. Returns whether it's a

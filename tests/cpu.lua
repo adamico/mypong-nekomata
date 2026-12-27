@@ -1,3 +1,4 @@
+local Adaptive = require("src.adaptive")
 local Court = require("src.court")
 local Cpu = require("src.cpu")
 local CpuLevels = require("src.cpu_levels")
@@ -37,7 +38,10 @@ local function play_approach(cpu, approach)
     shot = cpu.plan and cpu.plan.shot
     for _, event in ipairs(court:step(ball, { me }, DT)) do
       if event.type == "left" then return events, back_at, shot end
-      if event.paddle == me then table.insert(events, event) end
+      if event.paddle == me then
+        table.insert(events, event)
+        cpu:touched(event)
+      end
     end
     if ball.vx < 0 and ball.x <= -FACE_X then
       back_at = ball.z
@@ -142,11 +146,129 @@ tests["a Ricochet touches the Ball with the Paddle's end, not its face"] = funct
   T.ok(ricochets >= 12, "only " .. ricochets .. " Side touches")
 end
 
+-- One approach told through the interface: the Ball comes at the right Paddle, which touches it as
+-- `touches` say, and goes back; then the Rally ends past the left Paddle.
+local function told_approach(cpu, touches)
+  local me, opponent, rally = Paddle.new(T.RIGHT), Paddle.new(T.LEFT), Rally.new()
+  local ball = { x = 0, z = 0, vx = rally.speed, vz = 0 }
+  local view = { ball = ball, me = me, opponent = opponent, rally = rally, in_rally = true }
+  cpu:think(view, DT)
+  for _, touch in ipairs(touches) do cpu:touched(touch) end
+  ball.vx = -ball.vx
+  cpu:think(view, DT)
+  return cpu:rally_over(false, false)
+end
+
+local function learner(adaptive, seed)
+  return Cpu.new({ adaptive = adaptive, learns = true, random = Random.new(seed) })
+end
+
+-- The Shots an Adaptive state has counted, such as "smash 1/1": Misses, then tries.
+local function counted(adaptive)
+  local shots = {}
+  for shot, count in pairs(adaptive:kept().book.shot) do
+    if count.tries > 0 then table.insert(shots, ("%s %d/%d"):format(shot, count.misses, count.tries)) end
+  end
+  table.sort(shots)
+  return table.concat(shots, ", ")
+end
+
+tests["the end of a Rally tells an Adaptive opponent's level when its name changes, and nothing otherwise"] = function()
+  local function told(skill, lost) return learner(Adaptive.new({ skill = skill }), 1):rally_over(lost, false) end
+  T.equal(told(1.4, true), "PRO")
+  T.equal(told(1.6, false), "CLUB")
+  T.equal(told(1.1, true), nil)
+  T.equal(Cpu.new({ level = 3, random = Random.new(1) }):rally_over(true, true), nil, "a fixed CPU level's news")
+end
+
+tests["a Side touch and then a Return off the face in one approach count one try, for the Return"] = function()
+  local adaptive = Adaptive.new()
+  told_approach(learner(adaptive, 2), { { type = "side_touch", first = true }, { type = "return", kind = "smash" } })
+  T.equal(counted(adaptive), "smash 1/1")
+end
+
+tests["a Block counts as a Plain Return, whatever Shot it planned"] = function()
+  for seed = 1, 30 do
+    local adaptive = Adaptive.new({ skill = 3 })
+    told_approach(learner(adaptive, seed), { { type = "return", kind = "block" } })
+    T.equal(counted(adaptive), "plain 1/1", "seed " .. seed)
+  end
+end
+
+tests["a Ball that something else turned back, as an end Wall does, counts as no Shot"] = function()
+  local adaptive = Adaptive.new()
+  told_approach(learner(adaptive, 1), {})
+  T.equal(counted(adaptive), "")
+end
+
+tests["one that doesn't learn leaves the Adaptive state it follows as it was"] = function()
+  local adaptive = Adaptive.new({ skill = 1.4 })
+  local cpu = Cpu.new({ adaptive = adaptive, learns = false, random = Random.new(3) })
+  T.equal(told_approach(cpu, { { type = "return", kind = "smash" } }), nil)
+  T.equal(cpu:rally_over(true, true), nil)
+  T.equal(adaptive.skill, 1.4)
+  T.equal(counted(adaptive), "")
+end
+
+tests["it counts the Shot as it met the Ball: a Smash wound up too late is a Plain Return"] = function()
+  local plain = 0
+  for x = 4, 6 do
+    for seed = 1, 30 do
+      local adaptive, rally = Adaptive.new({ skill = 3 }), staggering_rally()
+      local ball = { x = x, z = (seed % 7 - 3) * 1.5, vx = rally.speed, vz = 0 }
+      local hit = first_of(play_approach(learner(adaptive, seed), { ball = ball, rally = rally }), "return")
+      if hit then
+        T.equal(counted(adaptive), hit.kind .. " 0/1")
+        if hit.kind == "plain" then plain = plain + 1 end
+      end
+    end
+  end
+  T.ok(plain >= 10, "only " .. plain)
+end
+
+-- How many Balls sliding across the Court met the end of a Champion's Paddle, with a book of its own.
+local function ricochets_of(book)
+  local ricochets = 0
+  for seed = 1, 60 do
+    local adaptive = Adaptive.new({ skill = 3, book = book })
+    local before = adaptive:kept().book.shot.ricochet.tries
+    local ball = { x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 }
+    local events = play_approach(learner(adaptive, seed), { ball = ball })
+    if first_of(events, "side_touch") then
+      ricochets = ricochets + 1
+      T.equal(first_of(events, "return"), nil)
+      T.equal(adaptive:kept().book.shot.ricochet.tries, before + 1, "Ricochets counted")
+    end
+  end
+  return ricochets
+end
+
+tests["it plays more Ricochets once they've made its opponent Miss, and counts each as one"] = function()
+  local worked = { shot = { ricochet = { tries = 20, misses = 20 } } }
+  local leaning = ricochets_of(worked)
+  T.ok(leaning >= 12, "only " .. leaning .. " Side touches")
+  T.ok(leaning > ricochets_of(nil), "no more than before it learnt")
+end
+
+tests["it sends more Placed shots to the side its opponent Misses on"] = function()
+  local function sent_down(side)
+    local down = 0
+    for seed = 1, 60 do
+      local adaptive = Adaptive.new({ skill = 3, book = { side = { [side] = { tries = 20, misses = 20 } } } })
+      local _, back_at, shot = play_approach(learner(adaptive, seed), { ball = { x = -4, z = 0, vx = Rally.SERVE_DX, vz = 0 } })
+      if shot == "place" and back_at and back_at > 0 then down = down + 1 end
+    end
+    return down
+  end
+  local when_down, when_up = sent_down("down"), sent_down("up")
+  T.ok(when_down > when_up + 5, ("%d down, and %d when up works"):format(when_down, when_up))
+end
+
 -- A Session with the CPU on both sides, and its CpuSides.
 local function cpu_match(level, seed)
   local sides, random = { "cpu", "cpu" }, Random.new(seed)
   return Session.new({ kind = "match", sides = sides, random = random }),
-    CpuSides.new({ sides = sides, level = level, random = random })
+    CpuSides.new({ kind = "match", sides = sides, level = level, random = random })
 end
 
 local NOTHING = { { dir = 0, fire = false }, { dir = 0, fire = false } }
@@ -190,11 +312,69 @@ end
 tests["a player's own side keeps their input"] = function()
   local sides, random = { "player", "cpu" }, Random.new(1)
   local session = Session.new({ kind = "match", sides = sides, random = random })
-  local cpu_sides = CpuSides.new({ sides = sides, level = 1, random = random })
+  local cpu_sides = CpuSides.new({ kind = "match", sides = sides, level = 1, random = random })
   local mine = { dir = -1, fire = true }
   local inputs = cpu_sides:inputs(session, { mine, NOTHING[2] }, DT)
   T.equal(inputs[T.CYAN], mine)
   T.ok(inputs[T.ORANGE] ~= NOTHING[2], "orange's comes from the CPU opponent")
+end
+
+-- A Session of a kind at the Adaptive CPU level, with the CPU opponents of its sides.
+local function adaptive_session(kind, sides, seed)
+  local random, adaptive = Random.new(seed), Adaptive.new()
+  local session = Session.new({ kind = "match", sides = sides, random = random })
+  return session, CpuSides.new({ kind = kind, sides = sides, level = Adaptive.LEVEL, adaptive = adaptive, random = random })
+end
+
+-- Plays it for so many seconds, with a player who stands still. Returns the news of CPU levels.
+local function play_on(session, cpu_sides, seconds)
+  local news = {}
+  for _ = 1, seconds / DT do
+    local events = session:step(cpu_sides:inputs(session, NOTHING, DT), DT)
+    for _, change in ipairs(cpu_sides:react(events)) do table.insert(news, change) end
+  end
+  return news
+end
+
+tests["in a one-player Match the Adaptive level eases off as the player Misses, and tells of each new level"] = function()
+  local session, cpu_sides = adaptive_session("match", { "player", "cpu" }, 1)
+  local news = play_on(session, cpu_sides, 60)
+  T.equal(#news, 1)
+  T.equal(news[1].level, "ROOKIE")
+  T.equal(news[1].player, T.ORANGE)
+  T.equal(news[1].steps_up, false)
+  local learnt = cpu_sides:learnt()
+  T.ok(learnt and learnt.skill < 1, "it hasn't eased off")
+  T.ok(learnt and learnt.book.side.up.tries + learnt.book.side.down.tries > 0, "it has counted no Shot")
+end
+
+tests["it steps up when it's the one who Misses, whichever side it plays"] = function()
+  for player, sides in ipairs({ { "cpu", "player" }, { "player", "cpu" } }) do
+    local _, cpu_sides = adaptive_session("match", sides, 1)
+    local miss, all = { type = "miss", player = player }, {}
+    for _ = 1, 3 do
+      for _, change in ipairs(cpu_sides:react({ miss })) do table.insert(all, change) end
+    end
+    T.equal(#all, 1)
+    T.equal(all[1].level, "PRO")
+    T.equal(all[1].steps_up, true)
+    T.equal(cpu_sides:learnt().skill, 1.75)
+  end
+end
+
+tests["outside a one-player Match it plays at its level and learns nothing"] = function()
+  for _, case in ipairs({ { "playground", { "player", "cpu" } }, { "match", { "cpu", "cpu" } } }) do
+    local session, cpu_sides = adaptive_session(case[1], case[2], 1)
+    T.equal(#play_on(session, cpu_sides, 60), 0, case[1] .. "'s news")
+    T.equal(cpu_sides:learnt(), nil)
+    T.equal(cpu_sides.cpus[T.ORANGE].adaptive.skill, 1)
+  end
+end
+
+tests["at a fixed CPU level nothing is learnt"] = function()
+  local session, cpu_sides = cpu_match(CHAMPION, 1)
+  T.equal(#play_on(session, cpu_sides, 30), 0)
+  T.equal(cpu_sides:learnt(), nil)
 end
 
 tests["a Champion beats a Rookie"] = function()
@@ -202,8 +382,8 @@ tests["a Champion beats a Rookie"] = function()
   for seed = 1, 3 do
     local sides, random = { "cpu", "cpu" }, Random.new(seed)
     local session = Session.new({ kind = "match", sides = sides, random = random })
-    local rookie = CpuSides.new({ sides = { "cpu", "player" }, level = 1, random = random })
-    local champion = CpuSides.new({ sides = { "player", "cpu" }, level = CHAMPION, random = random })
+    local rookie = CpuSides.new({ kind = "match", sides = { "cpu", "player" }, level = 1, random = random })
+    local champion = CpuSides.new({ kind = "match", sides = { "player", "cpu" }, level = CHAMPION, random = random })
     for _ = 1, 600 / DT do
       if session.finished then break end
       session:step(champion:inputs(session, rookie:inputs(session, NOTHING, DT), DT), DT)

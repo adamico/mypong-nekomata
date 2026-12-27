@@ -8,7 +8,9 @@
 //   sides  who plays cyan's and orange's: a scripted player from players.js, or 'cpu' for the CPU opponent
 //   starts who starts on each side, if not them: a scripted player plays only while the side is a player's
 //   controls  the Playground's own controls pressed, each a step and a name from record.js
-//   level  the CPU level, from 0 (Rookie), when there's a CPU opponent: its decisions are replayed from the seed
+//   level  the CPU level, from 0 (Rookie) to 4 (Adaptive), when there's a CPU opponent: its decisions are replayed
+//          from the seed
+//   adaptive  what an Adaptive CPU opponent knows at the start: its `skill`, and its `book` of [tries, Misses]
 //   seed   of the rules' random numbers
 //   steps  how long to record, at 120 a second, unless the Match ends first
 //
@@ -53,4 +55,9 @@ module.exports = [
   { name: 'cpu_pro', kind: 'match', level: 2, seed: 23, steps: 4800, sides: [shots('smash3', 'plain', 'english'), 'cpu'] },
   { name: 'cpu_champion', kind: 'match', level: 3, seed: 24, steps: 4800, sides: [shots('smash3', 'smash3', 'english'), 'cpu'] },
   { name: 'cpu_on_both_sides', kind: 'match', level: 2, seed: 25, steps: 4800, sides: ['cpu', 'cpu'] },
+  { name: 'cpu_adaptive', kind: 'match', level: 4, seed: 42, steps: 7200,
+    adaptive: { skill: 1.4, book: {
+      shot: { plain: [12, 1], smash: [6, 3], place: [5, 1], ricochet: [4, 3] }, side: { up: [16, 6], down: [11, 2] },
+    } },
+    sides: [shots('miss', 'smash3', 'english'), 'cpu'] },
 ];

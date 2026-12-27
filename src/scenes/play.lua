@@ -1,9 +1,12 @@
 -- A Session being played: `State.setup` says its kind and who plays each side. Entering starts
 -- a new one, and a Match that finishes goes to its end screen.
 
+local Adaptive = require("src.adaptive")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
 local Controls = require("src.controls")
+local CpuLabel = require("src.cpu_label")
+local CpuProgress = require("src.cpu_progress")
 local CpuSides = require("src.cpu_sides")
 local Feedback = require("src.feedback")
 local Flick = require("src.flick")
@@ -23,7 +26,10 @@ local Play = {}
 function Play.enter(state)
   local setup, random = state.setup, Random.new(math.random(0, 0xffffffff))
   state.session = Session.new({ kind = setup.kind, sides = setup.sides, random = random })
-  state.cpu_sides = CpuSides.new({ sides = setup.sides, level = state.saved.cpu_level, random = random })
+  state.cpu_sides = CpuSides.new({
+    kind = setup.kind, sides = setup.sides, level = state.saved.cpu_level, adaptive = Adaptive.new(state.saved.adaptive),
+    random = random,
+  })
   state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
   state.impact = Impact.new()
@@ -57,6 +63,7 @@ function Play.update(state, dt)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
     Impact.react(state.impact, events, session)
+    CpuProgress.react(state, events)
     for _, event in ipairs(events) do
       if event.type == "finished" then finish(state, event) end
     end
@@ -83,7 +90,7 @@ function Play.draw(state)
   if playground and state.show_hitboxes then Hitboxes.draw(session) end
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
-  if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level) end
+  if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level) else CpuLabel.draw(state.cpu_sides) end
 end
 
 return Play

@@ -1,3 +1,5 @@
+local Adaptive = require("src.adaptive")
+local CpuLevels = require("src.cpu_levels")
 local CpuSides = require("src.cpu_sides")
 local Playground = require("src.playground")
 local Random = require("src.random")
@@ -17,7 +19,7 @@ local function new_run(cpu_level)
   local saved = { highscore = 120, cpu_level = cpu_level or 2 }
   return {
     session = session, saved = saved,
-    cpu_sides = CpuSides.new({ sides = session.sides, level = saved.cpu_level, random = random }),
+    cpu_sides = CpuSides.new({ kind = session.kind, sides = session.sides, level = saved.cpu_level, random = random }),
   }
 end
 
@@ -112,6 +114,24 @@ tests["nothing done in the Playground changes the Highscore"] = function()
   T.ok(seen["return"], "a Rally was played")
   T.equal(seen.finished, nil)
   T.equal(run.saved.highscore, 120)
+end
+
+tests["the CPU level goes on to Adaptive, which plays there as well as it had learnt to but learns nothing"] = function()
+  local run = new_run(#CpuLevels)
+  run.saved.adaptive = Adaptive.new({ skill = 3 }):kept()
+  T.equal(Playground.control(run, "cpu_level").notice, "CPU: ADAPTIVE")
+  T.equal(run.cpu_sides.cpus[ORANGE]:strength().name, CpuLevels[#CpuLevels].name)
+  Playground.control(run, "cyan_side")
+  T.equal(run.cpu_sides.cpus[CYAN]:strength().name, CpuLevels[#CpuLevels].name, "on a side given to it later")
+  local adaptive = run.cpu_sides.cpus[ORANGE].adaptive
+  local before = adaptive:kept()
+  for _ = 1, 20 / DT do run.cpu_sides:react(run.session:step(run.cpu_sides:inputs(run.session, { IDLE, IDLE }, DT), DT)) end
+  T.ok(run.session.rally.length > 0, "they play")
+  T.equal(run.cpu_sides:learnt(), nil)
+  local after = adaptive:kept()
+  T.equal(after.skill, before.skill)
+  for shot, count in pairs(after.book.shot) do T.equal(count.tries, before.book.shot[shot].tries, shot) end
+  T.equal(Playground.control(run, "cpu_level").notice, "CPU: " .. CpuLevels[1].name)
 end
 
 return tests

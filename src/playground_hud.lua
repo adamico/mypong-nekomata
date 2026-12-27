@@ -3,7 +3,7 @@
 
 local Colours = require("src.colours")
 local Controls = require("src.controls")
-local CpuLevels = require("src.cpu_levels")
+local CpuLabel = require("src.cpu_label")
 local Prompt = require("src.prompt")
 local Rally = require("src.rally")
 local Text = require("src.text")
@@ -78,8 +78,8 @@ function PlaygroundHud.draw_around(session, cpu_level)
   gfx.rect_fill(0, CONTROLS_Y - 1, View.WIDTH, View.HEIGHT - CONTROLS_Y + 1, Colours.BLACK)
   centred_prompt({
     Controls.prompt_or_key("serve_again"), "serve again ", Controls.prompt_or_key("speed"), "speed ",
-    Controls.prompt_or_key("cpu_level"), "CPU: " .. CpuLevels[cpu_level].name .. " ", Controls.prompt_or_key("hitboxes"), "hitboxes ",
-    Controls.prompt_or_key("title"), "title",
+    Controls.prompt_or_key("cpu_level"), "CPU: " .. CpuLabel.name(cpu_level) .. " ",
+    Controls.prompt_or_key("hitboxes"), "hitboxes ", Controls.prompt_or_key("title"), "title",
   }, View.WIDTH / 2, CONTROLS_Y, Colours.WALL)
 end
 

@@ -25,7 +25,7 @@ function nothing() {
   return self;
 }
 
-function browser(seed) {
+function browser(seed, saved) {
   const listeners = {};
   const THREE = nothing();
   THREE.MathUtils.clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -33,7 +33,7 @@ function browser(seed) {
   document.pointerLockElement = null;
   const globals = {
     THREE, document, URLSearchParams, location: { hash: `#seed=${seed}` }, navigator: {}, history: { length: 1 },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: key => JSON.stringify(saved[key.split(':').pop()] ?? null), setItem() {}, removeItem() {} },
     devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720, setTimeout() {}, clearTimeout() {}, console,
     addEventListener(type, listener) { (listeners[type] ??= []).push(listener); },
   };
@@ -42,9 +42,9 @@ function browser(seed) {
   return { globals, fire };
 }
 
-// Opens the page in `folder`. Returns `run(code)`, which runs code among its scripts, and `key(code, down)`.
-function openPage(folder, seed) {
-  const { globals, fire } = browser(seed);
+// Opens the page in `folder`, for someone whose visits have `saved` these values. Returns `run(code)`, which runs code among its scripts, and `key(code, down)`.
+function openPage(folder, seed, saved = {}) {
+  const { globals, fire } = browser(seed, saved);
   const context = vm.createContext(globals);
   const html = fs.readFileSync(path.join(folder, 'index.html'), 'utf8');
   for (const [, file] of html.matchAll(/<script src="(src\/[^"]+)">/g)) {

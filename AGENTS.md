@@ -19,7 +19,10 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   times the Opening, and `measures` holds the sizes they and the drawing share.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
-  of a Session, on its random numbers and never in a hitstop (ADR-0015).
+  of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
+- **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
+  only the CPU opponent of a one-player Match. `cpu_progress` tells the player of its new levels and saves
+  what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
 - **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
   `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
   the Court's collisions use. The rules are the Session's.

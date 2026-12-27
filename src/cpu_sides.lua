@@ -1,32 +1,57 @@
--- The CPU opponents of a Session, one for each side the CPU plays: it asks each for its input. It
--- shares the Session's random numbers, so a seed gives the same Match again (ADR-0017).
+-- The CPU opponents of a Session, one for each side the CPU plays: it asks each for its input, and
+-- tells it what happened. It shares the Session's random numbers, so a seed gives the same Match again
+-- (ADR-0017).
+--
+-- At the Adaptive CPU level they follow the `adaptive` state given, and only the CPU opponent of a
+-- one-player Match learns into it. Saving it is up to the caller: `learnt` is what to save.
 
+local Adaptive = require("src.adaptive")
 local Cpu = require("src.cpu")
 
 ---@class CpuSides
 ---@field cpus table<integer, Cpu> by the player whose Paddle it plays
 ---@field private level? integer
+---@field private adaptive? Adaptive  at the Adaptive CPU level
 ---@field private random fun(): number
+---@field private learner? Cpu     the one that learns, if there is one
 local CpuSides = {}
 CpuSides.__index = CpuSides
 
 ---@class CpuSides.Options
+---@field kind string          the Session's kind
 ---@field sides Session.Side[]
----@field level? integer       the CPU level, when the CPU plays a side
+---@field level? integer       the CPU level, when the CPU plays a side: a fixed one, or Adaptive.LEVEL
+---@field adaptive? Adaptive   for the Adaptive CPU level
 ---@field random fun(): number the Session's
 
 ---@param options CpuSides.Options
 function CpuSides.new(options)
-  local cpu_sides = setmetatable({ cpus = {}, level = options.level, random = options.random }, CpuSides)
-  for player, who in ipairs(options.sides) do cpu_sides:change_hands(player, who) end
+  local sides, is_adaptive = options.sides, options.level == Adaptive.LEVEL
+  local cpu_sides = setmetatable({
+    cpus = {}, level = options.level, adaptive = is_adaptive and options.adaptive or nil, random = options.random,
+  }, CpuSides)
+  for player, who in ipairs(sides) do
+    local learns = is_adaptive and options.kind == "match" and sides[3 - player] == "player"
+    if who == "cpu" then cpu_sides:seat(player, learns) end
+  end
   return cpu_sides
 end
 
--- `who` plays `player`'s side from now on: a new CPU opponent if it's the CPU, else none.
+-- Has a new CPU opponent play `player`'s side.
+---@private
+function CpuSides:seat(player, learns)
+  local cpu = Cpu.new({ level = self.level, adaptive = self.adaptive, learns = learns, random = self.random })
+  self.cpus[player] = cpu
+  if learns then self.learner = cpu end
+end
+
+-- `who` plays `player`'s side of the Playground from now on: a new CPU opponent, which never learns
+-- there, if it's the CPU, else none.
 ---@param player integer
 ---@param who Session.Side
 function CpuSides:change_hands(player, who)
-  self.cpus[player] = who == "cpu" and Cpu.new({ level = self.level, random = self.random }) or nil
+  self.cpus[player] = nil
+  if who == "cpu" then self:seat(player, false) end
 end
 
 -- The inputs for `session`'s next step: `inputs`, with each CPU side's its CPU opponent's own. In a
@@ -44,6 +69,35 @@ function CpuSides:inputs(session, inputs, dt)
     }, dt) or input
   end
   return all
+end
+
+---@class CpuSides.Change a CPU opponent that now plays nearest to another CPU level
+---@field player integer
+---@field level string     its new level's name
+---@field steps_up boolean or it eases off
+
+-- Tells each CPU opponent what happened in the Session's last step. Returns the changes of level.
+---@return CpuSides.Change[]
+function CpuSides:react(events)
+  local changes = {}
+  for _, event in ipairs(events) do
+    local touched = event.paddle and self.cpus[event.paddle.player]
+    if touched then touched:touched(event) end
+    if event.type == "miss" or event.type == "ace" then
+      for player = 1, 2 do
+        local cpu, lost = self.cpus[player], event.player == player
+        local level = cpu and cpu:rally_over(lost, event.type == "ace")
+        if level then table.insert(changes, { player = player, level = level, steps_up = lost }) end
+      end
+    end
+  end
+  return changes
+end
+
+-- What the CPU opponent of a one-player Match knows by now, to keep between visits; nil if none learns.
+---@return Adaptive.Kept?
+function CpuSides:learnt()
+  return self.learner and self.learner.adaptive:kept()
 end
 
 return CpuSides

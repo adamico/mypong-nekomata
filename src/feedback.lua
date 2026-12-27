@@ -11,6 +11,7 @@ local View = require("src.view")
 local Feedback = {}
 
 local NOTICE_TIME, NOTICE_FADE, NOTICE_Z = 1.1, 0.33, -3.5
+local NOTICE_SCALE, LONG_NOTICE_SCALE, LONG = 3, 2, View.COURT.w * 0.8 -- the widest at full size
 -- The Points sound after the Miss or the Ace has been heard, cyan's then orange's.
 local POINTS_DELAY, POINTS_GAP = 0.45, 0.12
 -- The least time between two knocks of a Ball staying against a Paddle, as in the Omarchy version.
@@ -29,9 +30,9 @@ local function paddle_pan(paddle)
   return pan(paddle.side * Measures.PADDLE_X)
 end
 
--- Shows a line of text over the Court for a moment.
-function Feedback.notice(feedback, text)
-  feedback.notice = { text = text, left = NOTICE_TIME }
+-- Shows a line of text over the Court for a moment, `delay` seconds from now if it's given.
+function Feedback.notice(feedback, text, delay)
+  feedback.notice = { text = text, left = NOTICE_TIME, wait = delay or 0 }
 end
 
 local function play_later(feedback, delay, effect, options)
@@ -105,7 +106,9 @@ function Feedback.update(feedback, dt)
   feedback.waiting = still_waiting
   for player, wait in ipairs(feedback.knock_wait) do feedback.knock_wait[player] = wait - dt end
   local notice = feedback.notice
-  if notice then
+  if notice and notice.wait > 0 then
+    notice.wait = notice.wait - dt
+  elseif notice then
     notice.left = notice.left - dt
     if notice.left <= 0 then feedback.notice = nil end
   end
@@ -114,9 +117,10 @@ end
 -- What shows over the Court.
 function Feedback.draw(feedback)
   local notice = feedback.notice
-  if not notice then return end
+  if not notice or notice.wait > 0 then return end
   local x, y = View.to_screen(0, NOTICE_Z)
-  Text.centred(notice.text, x, y, Colours.YELLOW, 3, math.min(1, notice.left / NOTICE_FADE))
+  local scale = neko.measure_text(notice.text, NOTICE_SCALE) > LONG and LONG_NOTICE_SCALE or NOTICE_SCALE
+  Text.centred(notice.text, x, y, Colours.YELLOW, scale, math.min(1, notice.left / NOTICE_FADE))
 end
 
 return Feedback

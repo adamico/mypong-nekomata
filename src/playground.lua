@@ -2,7 +2,8 @@
 -- `session`, `cpu_sides` and `saved`, and keeps `show_hitboxes` there. The rules behind them are the
 -- Session's.
 
-local CpuLevels = require("src.cpu_levels")
+local Adaptive = require("src.adaptive")
+local CpuLabel = require("src.cpu_label")
 local CpuSides = require("src.cpu_sides")
 local Saved = require("src.saved")
 
@@ -46,8 +47,11 @@ local CONTROLS = {
   cpu_level = function(run)
     local session = run.session
     Saved.change_cpu_level(run.saved, 1)
-    run.cpu_sides = CpuSides.new({ sides = session.sides, level = run.saved.cpu_level, random = session.random })
-    return { notice = "CPU: " .. CpuLevels[run.saved.cpu_level].name, changed = true }
+    run.cpu_sides = CpuSides.new({
+      kind = session.kind, sides = session.sides, level = run.saved.cpu_level, adaptive = Adaptive.new(run.saved.adaptive),
+      random = session.random,
+    })
+    return { notice = "CPU: " .. CpuLabel.name(run.saved.cpu_level), changed = true }
   end,
   hitboxes = function(run)
     run.show_hitboxes = not run.show_hitboxes

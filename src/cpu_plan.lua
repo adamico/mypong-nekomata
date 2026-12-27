@@ -67,10 +67,18 @@ function CpuPlan.ricochet_spot(way, z, face_z)
   return line - way * (PADDLE_HALF_H + BALL_R + CpuPlan.RICOCHET_GAP)
 end
 
+-- Which side of the opponent's Paddle the Ball reaches its face on: -1 above it, 1 below.
+function CpuPlan.side_reached(opponent, ball)
+  local flight = 2 * (FACE - BALL_R) / math.abs(ball.vx)
+  local side = JsMath.sign(fold_z(ball.z + ball.vz * flight) - opponent.z)
+  return side ~= 0 and side or 1
+end
+
 -- What the planning of one Ball works on.
 ---@class CpuApproach
 ---@field view Cpu.View
 ---@field level CpuLevel
+---@field adaptive? Adaptive what it has learnt, at the Adaptive CPU level
 ---@field random fun(): number
 ---@field dt number
 ---@field face_z number    where the Ball reaches the face, as read
@@ -78,9 +86,10 @@ end
 
 -- Every segment, with the Paddle still or driving up or down through the Ball, that it has the time
 -- to reach. Each is scored by how far it would send the Ball from the opponent, for the time they
--- have, and a little less for the face's end segments, the easiest to miss with.
+-- have, towards the side an Adaptive one has seen them Miss on more, and a little less for the
+-- face's end segments, the easiest to miss with.
 local function placed_shots(approach)
-  local view, face_z = approach.view, approach.face_z
+  local view, face_z, adaptive = approach.view, approach.face_z, approach.adaptive
   local speed, options = view.rally.speed, {}
   local flight, drive = 2 * (FACE - BALL_R) / speed, Paddle.drive(CpuPlan.DRIVE_T, math.huge, approach.dt)
   local half = PADDLE_HALF_H + BALL_R
@@ -95,8 +104,9 @@ local function placed_shots(approach)
         local away = fold_z(face_z + vz * flight) - view.opponent.z
         local run = math.max(0, math.abs(away) - PADDLE_HALF_H * 0.8)
         local edge = (segment == 1 or segment == 8) and 0.1 or 0
+        local lean = adaptive and adaptive:side_lean(away < 0 and -1 or 1) or 0
         table.insert(options, {
-          rel = rel, drive = way, score = run / (Paddle.SPEED * flight) - edge, order = #options,
+          rel = rel, drive = way, score = run / (Paddle.SPEED * flight) + lean - edge, order = #options,
         })
       end
     end
@@ -152,10 +162,17 @@ end
 
 local MOST = 0.95 -- the chances together: even a Ball that would Stagger it isn't always Smashed
 
--- Each Shot's chance against this Ball, in the order they're picked from.
-local function chances_of(rally, level)
-  local chances = { { "smash", level.smash }, { "place", level.place }, { "ricochet", level.ricochet } }
-  if rally:staggers() then chances = { { "smash", level.counter } } end
+-- Each Shot's chance against this Ball, in the order they're picked from. An Adaptive one leans
+-- them by what it has learnt.
+local function chances_of(rally, level, adaptive)
+  local chances = {}
+  if rally:staggers() then
+    chances = { { "smash", level.counter } }
+  else
+    for i, shot in ipairs({ "smash", "place", "ricochet" }) do
+      chances[i] = { shot, level[shot] * (adaptive and adaptive:shot_lean(shot) or 1) }
+    end
+  end
   local total = 0
   for _, chance in ipairs(chances) do total = total + chance[2] end
   if total > MOST then
@@ -172,20 +189,21 @@ local function pick_shot(chances, roll)
   return "plain"
 end
 
--- A plan for the Ball now coming at `view.me`, at `level`.
+-- A plan for the Ball now coming at `view.me`, at `level`, leaning as an `adaptive` one has learnt.
 ---@param view Cpu.View
 ---@param level CpuLevel
 ---@param random fun(): number
-function CpuPlan.new(view, level, random, dt)
+---@param adaptive? Adaptive
+function CpuPlan.new(view, level, random, dt, adaptive)
   local plan = setmetatable({
     shot = "plain", tight = level.tight, hustle = level.hustle, react = level.react, rel = 0, drive = 0, struck = false,
   }, CpuPlan)
   plan.foresees = random() < level.foresee
   plan.misread = (random() * 2 - 1) * level.misread
   local t, face_z = plan:arrival_at_face(view.ball, view.me.side)
-  local shot = pick_shot(chances_of(view.rally, level), random())
+  local shot = pick_shot(chances_of(view.rally, level, adaptive), random())
   PLANS[shot](plan, {
-    view = view, level = level, random = random, dt = dt, face_z = face_z, time_left = t - level.react,
+    view = view, level = level, adaptive = adaptive, random = random, dt = dt, face_z = face_z, time_left = t - level.react,
   })
   return plan
 end

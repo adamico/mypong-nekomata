@@ -1,5 +1,6 @@
 -- A CPU opponent for one side. Each step it's shown the Court and returns an input like a
--- player's: the Session doesn't know who made it (ADR-0015).
+-- player's: the Session doesn't know who made it (ADR-0015). At the Adaptive CPU level it's also
+-- told what became of each Ball, and learns from it.
 
 local CpuLevels = require("src.cpu_levels")
 local CpuPlan = require("src.cpu_plan")
@@ -24,7 +25,10 @@ local RICOCHET_TOUCH = PADDLE_HALF_H - PADDLE_W / 2
 ---@field in_rally boolean
 
 ---@class Cpu
----@field level integer      in src/cpu_levels.lua
+---@field level? integer     in src/cpu_levels.lua, at a fixed CPU level
+---@field adaptive? Adaptive  or the state it follows, at the Adaptive one
+---@field private learns boolean   what happens to it feeds that state
+---@field private touch? string    how the Ball coming at it last touched its Paddle: a Shot, or "block"
 ---@field plan? CpuPlan      for the Ball coming at it, or the last one that did
 ---@field private coming boolean   the Ball is coming at it
 ---@field private recovers? boolean it heads back to the middle until the Ball comes
@@ -32,9 +36,18 @@ local RICOCHET_TOUCH = PADDLE_HALF_H - PADDLE_W / 2
 local Cpu = {}
 Cpu.__index = Cpu
 
----@param options { level: integer, random: fun(): number }
+---@param options { level?: integer, adaptive?: Adaptive, learns?: boolean, random: fun(): number }
 function Cpu.new(options)
-  return setmetatable({ level = options.level, random = options.random, coming = false }, Cpu)
+  return setmetatable({
+    level = options.level, adaptive = options.adaptive, learns = options.adaptive ~= nil and options.learns == true,
+    random = options.random, coming = false,
+  }, Cpu)
+end
+
+-- How well it plays now.
+---@return CpuLevel
+function Cpu:strength()
+  return self.adaptive and self.adaptive:strength() or CpuLevels[self.level]
 end
 
 -- Up or down for the Paddle towards a spot, or still once within `tight` of it.
@@ -91,9 +104,20 @@ function PLAYS.smash(plan, view, t, z)
   return dir, false
 end
 
+-- Counts the Shot it just played as it met the Ball, not as planned: a Block, or a Smash wound up too
+-- late, is a Plain Return. With no touch, something else turned the Ball, such as an end Wall.
+local function count_shot(cpu, view)
+  if not cpu.touch or not cpu.learns then return end
+  local shot = cpu.touch
+  if shot == "plain" and cpu.plan.shot == "place" then shot = "place" end
+  if shot == "block" then shot = "plain" end
+  cpu.adaptive:sent(shot, CpuPlan.side_reached(view.opponent, view.ball))
+end
+
 -- Between Returns, it may head back to the middle.
 local function wait_for_ball(cpu, view)
-  if cpu.coming or cpu.recovers == nil then cpu.recovers = cpu.random() < CpuLevels[cpu.level].recover end
+  if cpu.coming and view.in_rally then count_shot(cpu, view) end
+  if cpu.coming or cpu.recovers == nil then cpu.recovers = cpu.random() < cpu:strength().recover end
   cpu.coming = false
   local heads_back = cpu.recovers and view.in_rally and view.me.stroke:is_upright()
   return heads_back and steer(view.me, 0, 0.6) or 0, false
@@ -101,7 +125,8 @@ end
 
 local function meet_ball(cpu, view, dt)
   if not cpu.coming then
-    cpu.coming, cpu.plan = true, CpuPlan.new(view, CpuLevels[cpu.level], cpu.random, dt)
+    cpu.coming, cpu.touch = true, nil
+    cpu.plan = CpuPlan.new(view, cpu:strength(), cpu.random, dt, cpu.adaptive)
   end
   local plan = cpu.plan
   if plan.react > 0 then
@@ -121,6 +146,26 @@ function Cpu:think(view, dt)
   local comes = view.in_rally and view.ball.vx * view.me.side > 0
   local dir, fire, hustle = (comes and meet_ball or wait_for_ball)(self, view, dt)
   return { dir = dir, fire = fire, hustle = hustle or self.plan and self.plan.hustle or 1 }
+end
+
+-- Told of a Court event of its own Paddle: a `return`, or a `side_touch`, of which only the first counts.
+function Cpu:touched(event)
+  if event.type == "return" then
+    self.touch = event.kind
+  elseif event.type == "side_touch" and event.first then
+    self.touch = "ricochet"
+  end
+end
+
+-- Told that a Rally of a Match ended: `lost` if past its Paddle, `ace` if by an Ace. One that learns
+-- steps up or eases off. Returns the name of the CPU level it now plays nearest to, if that changed.
+---@return string?
+function Cpu:rally_over(lost, ace)
+  if not self.learns then return nil end
+  local was = self:strength().name
+  self.adaptive:rally_ended(lost, ace)
+  local now = self:strength().name
+  return now ~= was and now or nil
 end
 
 return Cpu

@@ -42,14 +42,14 @@ tests["moving up from the first row goes to the last, and down again to the firs
   T.equal(menu.at, 1)
 end
 
-tests["the CPU level goes both ways, round from the strongest to the weakest"] = function()
+tests["the CPU level goes both ways, round from Adaptive to the weakest"] = function()
   local menu, saved = TitleMenu.new(), saved_at(1)
   step(menu, saved, { choice = "cpu_level" })
   T.equal(saved.cpu_level, 2)
   T.ok(step(menu, saved, { change = -1 }).changed, "it's to be saved")
   T.equal(saved.cpu_level, 1)
   step(menu, saved, { change = -1 })
-  T.equal(saved.cpu_level, #require("src.cpu_levels"))
+  T.equal(saved.cpu_level, 5)
   step(menu, saved, { change = 1 })
   T.equal(saved.cpu_level, 1)
 end

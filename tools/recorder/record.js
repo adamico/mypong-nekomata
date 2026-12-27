@@ -20,6 +20,8 @@ const PROBE = `({
   get court() { return court; }, get inputs() { return inputs; }, get serveTo() { return serveTo; },
   get pattern() { return backdropStage + 1; }, get frozen() { return hitstop > 0; }, get score() { return score; },
   get who() { return ctrl; },
+  // The CPU opponent that learns, if there is one: at the Adaptive level, in a one-player Match.
+  get learner() { return cpuLevel === CPU_ADAPTIVE && players === 1 && ctrl[0] === 'player' ? cpuSavedAdaptive : null; },
   get inPlay() { return inPlay(); }, get introT() { return introT; },
   // Serving again in the Playground cuts the Opening's wait for the first Serve short.
   get phase() {
@@ -86,6 +88,15 @@ function noticed(game, before, onePlayer) {
   return events;
 }
 
+// What an Adaptive CPU opponent knows: its skill, then each Shot's and each side's tries and Misses.
+function learnt({ skill, book }) {
+  const state = { 'cpu.skill': skill };
+  for (const [what, [tries, misses]] of Object.entries({ ...book.shot, ...book.side })) {
+    Object.assign(state, { [`cpu.${what}.tries`]: tries, [`cpu.${what}.misses`]: misses });
+  }
+  return state;
+}
+
 function stateOf(game) {
   const { ball, rally, match } = game;
   const state = {
@@ -94,6 +105,7 @@ function stateOf(game) {
     'rally.steps': rally.steps, 'rally.length': rally.length, 'rally.smashed': rally.smashed, 'rally.blocked': rally.blocked,
   };
   if (match) state.serves_left = match.servesLeft;
+  if (game.learner) Object.assign(state, learnt(game.learner));
   COLOURS.forEach((colour, i) => {
     const paddle = game.paddles[i], input = game.inputs[i];
     Object.assign(state, {
@@ -132,7 +144,8 @@ function press(page, side, { dir, fire }) {
 }
 
 function record(folder, recipe, madeFrom) {
-  const page = openPage(folder, recipe.seed);
+  const { skill: cpuSkill, book: cpuBook } = recipe.adaptive ?? {};
+  const page = openPage(folder, recipe.seed, { cpuSkill, cpuBook });
   const { game, who, onePlayer } = start(page, recipe);
   const heard = [], counts = {};
   listen(game, heard);
