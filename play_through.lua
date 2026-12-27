@@ -3,7 +3,7 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title and the help, then a one-player Match at the Adaptive CPU level, then the Playground with each of
+-- It shows the title, the help and the online leaderboard, then a one-player Match at the Adaptive CPU level, then the Playground with each of
 -- its controls, then a whole Match between two CPU opponents up to its end screen, the title again, and Attract
 -- mode until it goes back to the title by itself. It fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
 
@@ -22,6 +22,7 @@ local PLAYER, CPU = "player", "cpu"
 local STAGES = {
   { scene = "title", updates = 60 },
   { scene = "help", updates = 60 },
+  { scene = "leaderboard", updates = 60 },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
   { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = 3000 },
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },

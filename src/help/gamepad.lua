@@ -24,7 +24,7 @@ return {
   { keys = { { "Start" } }, words = "Pause: volumes, back to title" },
   { heading = "In the menus" },
   { keys = buttons("menu_move"), words = "Move, and left or right to change" },
-  { keys = buttons("confirm", "title"), words = "Choose, or back to title" },
+  { keys = buttons("confirm", "title", "leaderboard"), words = "Choose, back, or online top 10" },
   { heading = "Two players", colour = Colours.YELLOW },
   { words = "The first gamepad pressed is orange, the second cyan." },
   { words = "A side with no gamepad keeps its keys." },

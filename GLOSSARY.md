@@ -114,6 +114,18 @@ _Avoid_: Side shot, bank shot, edge hit
 The most Points the player has finished a one-player Match with, won or lost, kept from one visit to the next. Two-player Matches, abandoned Matches, the Playground and Attract mode never change it.
 _Avoid_: Best, record, hi-score
 
+**Online leaderboard**:
+The best Points in a one-player Match of every player who posts, kept by a server and shown as a top 10. Each player has one entry, under their Letters. What counts for the Highscore counts there.
+_Avoid_: High scores, ranking, online Highscore
+
+**Letters**:
+The three letters, A to Z, a player signs their online entry with. Two players can have the same ones.
+_Avoid_: Name, initials, tag
+
+**Posting**:
+Sending the Points of every one-player Match to the Online leaderboard. It starts when the player signs, and stopping removes their entry.
+_Avoid_: Uploading, submitting, sharing
+
 **Attract mode**:
 A Match the CPU opponent plays against itself, both sides Adaptive, shown while no one is playing; it changes no Highscore and teaches nothing to the CPU opponent a player faces.
 _Avoid_: Demo, screensaver, autoplay

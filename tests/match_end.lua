@@ -2,6 +2,7 @@
 
 local Activity = require("src.activity")
 local Devices = require("src.devices")
+local Online = require("src.online")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 local T = require("tests.support")
@@ -14,7 +15,7 @@ local TWO_PLAYERS = { kind = "match", sides = { "player", "player" } }
 -- Returns the state after it.
 local function press(key, shown)
   local real = input
-  local state = { time = 0, saved = Saved.from(nil), devices = Devices.new(), activity = Activity.new(), setup = TWO_PLAYERS }
+  local state = { time = 0, saved = Saved.from(nil), devices = Devices.new(), activity = Activity.new(), online = Online.new(), setup = TWO_PLAYERS }
   Scenes:change(state, "play")
   state.result = { winner = T.CYAN, points = { 30, 20 } }
   Scenes:change(state, "match_end")
@@ -46,8 +47,9 @@ tests["Fire plays the same again, once the result has been seen"] = function()
   T.equal(table.concat(state.session.sides, " "), "player player")
 end
 
-tests["X goes back to the title, and the menus' other keys do nothing"] = function()
+tests["X goes back to the title and L to the online leaderboard, and the menus' other keys do nothing"] = function()
   T.equal(press("KEY_X", 0).scene, "title")
+  T.equal(press("KEY_L", 0).scene, "leaderboard")
   for _, key in ipairs({ "KEY_D", "KEY_0", "KEY_H", "KEY_LEFT" }) do T.equal(press(key, 1).scene, "match_end", key) end
 end
 

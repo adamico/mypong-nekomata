@@ -1,4 +1,4 @@
--- The Court behind the title and the help: a Backdrop pattern going by, and no pieces in play.
+-- The Court behind the title, the help and the leaderboard: a Backdrop pattern going by, and no pieces in play.
 
 local Backdrop = require("src.backdrop")
 local Session = require("src.session")
@@ -6,9 +6,11 @@ local View = require("src.view")
 
 local EmptyCourt = {}
 
--- Picks another pattern, unless the title and the help are handing it to each other.
+local SHOWN_IN = { title = true, help = true, leaderboard = true } -- by scene
+
+-- Picks another pattern, unless those scenes are handing it to each other.
 function EmptyCourt.enter(state, from)
-  if from == "title" or from == "help" then return end
+  if SHOWN_IN[from] then return end
   state.backdrop = Backdrop.new()
   state.title_pattern = math.random(Session.BACKDROP_PATTERNS)
 end

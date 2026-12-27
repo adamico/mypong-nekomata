@@ -18,6 +18,12 @@ Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game eng
 
 The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
 
+## Online top 10
+
+Press L on the title or after a Match to see the most Points anyone has posted in a one-player Match. To post yours, choose "Post my Points" there and sign with three letters: from then on the game posts every one-player Match, and the list keeps your best.
+
+Nothing is sent before you sign. Then the game sends your letters, your Points, how long the Match took, and a random number that stands for you, and everyone can see the letters and the Points. "Stop posting" removes your entry. Do that before you clear the save data, or the entry stays. Without a network, your best Points wait and go out later.
+
 ## Controls
 
 The help, H on the title, shows them too.
@@ -31,13 +37,14 @@ The help, H on the title, shows them too.
 | Mouse | the Paddle goes to the pointer | hold the button and flick up or down |
 
 - **Gamepads**: with two players, the first gamepad pressed is orange and the second cyan. A side with no gamepad keeps its keys. A and B are the buttons of an Xbox gamepad: the bottom one and the right one.
-- **Mouse**: the easy way to steer. Press 0 on the title to give it to player 1, player 2 or no one.
+- **Mouse**: the easy way to steer. Press 0 on the title to give it to player 1, player 2 or no one. The pointer stays inside the game while you play: pause to free it.
 
 | On the title | |
 | --- | --- |
 | 1, 2 or 3 | One player, two players or the Playground |
 | D | CPU level |
 | 0 | Who has the mouse |
+| L | Online top 10, or Y on a gamepad |
 | H | Help |
 | ↑ ↓ or W S and Space, or a gamepad and A | Move through the menu and choose; ← → change a setting |
 
@@ -46,6 +53,7 @@ The help, H on the title, shows them too.
 | Enter, Esc or P, or Start | Pause: volumes, back to title |
 | Shift + M | Sound on or off, anywhere |
 | Space or X, or A or B | When a Match is over: play again, or back to title |
+| L, or Y | When a Match is over: online top 10 |
 | 1, 2 or 3 | When a Match is over: one player, two players or the Playground |
 
 | In the Playground | |
@@ -65,7 +73,7 @@ Leave the title alone for 10 seconds and two CPU opponents play a silent Match.
 
 ## Run it from source
 
-Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.0.0 or a later 4.x, then in this folder:
+Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.2.0 or a later 4.x, then in this folder:
 
 ```bash
 nekomata run          # play

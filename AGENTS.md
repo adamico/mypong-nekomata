@@ -23,6 +23,11 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
   only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. `cpu_progress` tells the player of its new levels and saves
   what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
+- **Online leaderboard**: `src/online.lua` alone opens a connection, and what it posts and when is in ADR-0022.
+  `identity` is who the player is there, `scenes/leaderboard` the screen, with `letter_picker`, and `online_words`
+  what the end screen says of it. `State.online` is its state, and what has yet to be sent is in `State.saved`.
+  To try it, run the server on your machine (its README says how) and point `Online.SERVER` at it: `nekomata check`
+  never connects.
 - **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
   `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
   the Court's collisions use. The rules are the Session's.
@@ -32,7 +37,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
   the current one's name. `State.setup` is the kind of Session to play and who plays each side.
 - **Title**: `src/title_rows.lua` holds its menu's rows, `title_menu` how moving and choosing work, and
-  `logo` draws the name. A row's `choice` names its key in `src/controls.lua`. Six rows fit.
+  `logo` draws the name. A row's `choice` names its key in `src/controls.lua`. Seven rows fit.
 - **Help**: `src/help_pages.lua` lists its pages, each a file in `src/help/`. List a control there only
   once it exists, and take the rules' numbers from the rules.
 - **Prompts**: `src/prompt.lua` draws keys among words. Ask `Controls.prompt` which keys to show.
@@ -92,12 +97,12 @@ game can use.
 
 The author tags and publishes. For each release:
 
-1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. The first release is
-   1 and `1.0.0`, already set.
+1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. 1.1.0 is 2,
+   already set.
 2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
    that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
 3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
-4. On `main`, tag it with a `v`: `git tag -a v1.0.0 -m "mypong 1.0.0"`, then `git push origin v1.0.0`.
+4. On `main`, tag it with a `v`: `git tag -a v1.1.0 -m "mypong 1.1.0"`, then `git push origin v1.1.0`.
 5. Android builds are signed with Nekomata's public debug key unless `./export.sh --target android --android-keystore
    <file.p12>` gives another. Choose before sharing the first one: changing keys makes players uninstall, which deletes
    their saved data.
@@ -110,8 +115,8 @@ The author tags and publishes. For each release:
 | Title | mypong |
 | Repository | https://github.com/adamico/mypong-nekomata |
 | Folder | leave it empty |
-| Commit or tag to publish | v1.0.0 |
-| Nekomata version it runs on | 4.0.0 |
+| Commit or tag to publish | v1.1.0 |
+| Nekomata version it runs on | 4.2.0 |
 | What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
 | Name to credit | kc00l |
 | Your link | https://github.com/adamico |

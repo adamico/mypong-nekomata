@@ -13,6 +13,7 @@ local Hud = require("src.hud")
 local Hitboxes = require("src.hitboxes")
 local Impact = require("src.impact")
 local Mouse = require("src.mouse")
+local Online = require("src.online")
 local Playground = require("src.playground")
 local PlaygroundHud = require("src.playground_hud")
 local Random = require("src.random")
@@ -32,14 +33,17 @@ function Play.enter(state)
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
   state.impact = Impact.new()
   state.backdrop, state.playground_hud = Backdrop.new(), PlaygroundHud.new()
-  state.result, state.new_highscore = nil, false
+  state.result, state.new_highscore, state.seconds_played = nil, false, 0
 end
 
--- The Match is over: its result, and the Highscore if it's a new one.
+-- The Match is over: its result, the Highscore if it's a new one, and the Points to post online.
 local function finish(state, event)
   state.result = event
   state.new_highscore = Saved.beat_highscore(state.saved, event.highscore)
   if state.new_highscore then Saved.store(state.saved) end
+  if event.highscore then
+    Online.match_finished(state.online, state.saved, event.highscore, math.floor(state.seconds_played))
+  end
 end
 
 -- The Playground's own controls. Returns the scene to go to, if any.
@@ -57,6 +61,7 @@ function Play.update(state, dt)
   local left_for = playground and use_playground_controls(state)
   if left_for then return left_for end
   state.clock:advance(dt, Controls.read(state.devices, session.sides, state.mouse), function(inputs, step)
+    state.seconds_played = state.seconds_played + step
     inputs = state.flick:inputs(session, inputs)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)

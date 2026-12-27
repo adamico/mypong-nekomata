@@ -17,6 +17,8 @@ local RULES = {
   "cpu_sides",
   "devices",
   "flick",
+  "identity",
+  "letter_picker",
   "match",
   "opening",
   "paddle",
@@ -39,14 +41,16 @@ local GAME = {
   "feedback",
   "help_pages",
   "hitboxes",
+  "leaderboard",
   "music",
+  "online",
   "pause_menu",
   "save_clearing",
   "saved",
   "sound_effects",
 }
 
-local OUT_OF_BOUNDS = { "gfx", "input", "synth", "song", "music", "effect", "neko" }
+local OUT_OF_BOUNDS = { "gfx", "input", "synth", "song", "music", "effect", "net", "neko" }
 
 local function trap(name)
   return setmetatable({}, {

@@ -12,7 +12,7 @@ local ACTIONS = {
 }
 
 local FIRE = { input.BTN1, input.R2 }
-local CONFIRM, BACK = { input.BTN1 }, { input.BTN2 }
+local CONFIRM, BACK, LEADERBOARD = { input.BTN1 }, { input.BTN2 }, { input.BTN3 }
 
 -- What to show in a prompt for each control: a direction, or the action whose button to name, with
 -- the label it has on an Xbox gamepad.
@@ -20,6 +20,7 @@ local PROMPTS = {
   move = { "up", "down" }, menu_move = { "up", "down" }, menu_change = { "left", "right" },
   fire = { { input.BTN1, "A" } }, trigger = { { input.R2, "RT" } },
   confirm = { { input.BTN1, "A" } }, title = { { input.BTN2, "B" } },
+  leaderboard = { { input.BTN3, "Y" } },
 }
 
 local function any(gamepads, actions, is_down)
@@ -75,7 +76,7 @@ function Gamepads.menu(gamepads)
     move = way(gamepads, input.UP, input.DOWN, input.pressed),
     change = way(gamepads, input.LEFT, input.RIGHT, input.pressed),
     confirm = any(gamepads, CONFIRM, input.pressed),
-    choice = any(gamepads, BACK, input.pressed) and "title" or nil,
+    choice = any(gamepads, BACK, input.pressed) and "title" or any(gamepads, LEADERBOARD, input.pressed) and "leaderboard" or nil,
   }
 end
 

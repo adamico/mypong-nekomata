@@ -8,7 +8,7 @@ local tests = {}
 local IDLE = { move = 0, change = 0, confirm = false }
 
 local function saved_at(cpu_level)
-  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0 }
+  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0, identity = {} }
 end
 
 local function step(menu, saved, input)
@@ -31,7 +31,7 @@ tests["moving and confirming alone reaches everything that its keys do"] = funct
     T.equal(saved.cpu_level, other_saved.cpu_level, "the CPU level after " .. entry.choice)
     reached[outcome] = true
   end
-  for _, wanted in ipairs({ "play player against cpu", "play player against player", "stays changed", "help " }) do
+  for _, wanted in ipairs({ "play player against cpu", "play player against player", "stays changed", "leaderboard ", "help " }) do
     T.ok(reached[wanted], "nothing leads to: " .. wanted)
   end
 end

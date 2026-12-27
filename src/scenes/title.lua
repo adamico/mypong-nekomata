@@ -16,7 +16,7 @@ local Title = {}
 local X = View.WIDTH / 2
 local LOGO_Y = 61
 local RULES_Y, CONTROLS_Y = 96, 110 -- both the top of a line
-local MENU_W, ROW_H = 236, 15
+local MENU_W, ROW_H = 236, 13
 local MENU_LEFT, MENU_Y = X - MENU_W / 2, 177 -- its left edge and its middle
 local WORDS_X = MENU_LEFT + 34
 local PROMPT_Y = 233
@@ -62,9 +62,9 @@ end
 local function draw_cursor(y)
   gfx.rect_fill(MENU_LEFT, y - 1, MENU_W, ROW_H, Colours.WHITE, 0.08)
   for player, x in ipairs({ MENU_LEFT + 3, MENU_LEFT + MENU_W - 4 }) do
-    gfx.line_ex(x, y + 2, x, y + 11, 4, View.PADDLE_COLOURS[player])
+    gfx.line_ex(x, y + 2, x, y + 10, 4, View.PADDLE_COLOURS[player])
     gfx.circ_fill(x, y + 2, 2, View.PADDLE_COLOURS[player])
-    gfx.circ_fill(x, y + 11, 2, View.PADDLE_COLOURS[player])
+    gfx.circ_fill(x, y + 10, 2, View.PADDLE_COLOURS[player])
   end
 end
 
