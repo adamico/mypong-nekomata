@@ -17,8 +17,13 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   players' inputs and returns events, listed at its top. `court`, `match`, `paddle`, `stroke` and
   `rally` are the Omarchy version's files of the same name, `random` is its generator, `opening`
   times the Opening, and `measures` holds the sizes they and the drawing share.
+- **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
+  `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
+  of a Session, on its random numbers and never in a hitstop (ADR-0015).
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
   the current one's name. `State.setup` is the kind of Session to play and who plays each side.
+- **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
+  its check. It's `State.saved` while the game runs.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once.
 - **Devices**: `src/controls.lua` alone reads them.
@@ -51,12 +56,13 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 ```bash
 nekomata dev                    # plays the game, with live reload
 ./run_tests.sh                  # the tests, inside the engine without a window or sound
-nekomata check --frames 900 .   # starts the game without a window, long enough for a Serve
+nekomata check .                # starts the game without a window, on the title screen
+nekomata check --frames 1500 play_through.lua   # goes through every scene and a whole Match, without a window
 nekomata check sounds           # the same for the soundboard
 nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
 ```
 
-CI runs the tests and both checks on every pull request.
+CI runs the tests and the checks on every pull request.
 
 The oldest supported engine version is in `.nekomata-version`, and nowhere else. Run
 `nekomata refresh` with that version, so that the manual and the API stubs describe what the

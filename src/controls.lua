@@ -8,31 +8,73 @@ local ORANGE_FIRE = neko.PLATFORM == "web" and input.KEY_LSHIFT or input.KEY_RSH
 
 -- Two players on one keyboard (ADR-0019), read key by key: cyan, then orange.
 local SHARED_KEYBOARD = {
-  { up = input.KEY_W, down = input.KEY_S, fire = input.KEY_SPACE },
-  { up = input.KEY_UP, down = input.KEY_DOWN, fire = ORANGE_FIRE },
+  { up = { input.KEY_W }, down = { input.KEY_S }, fire = { input.KEY_SPACE } },
+  { up = { input.KEY_UP }, down = { input.KEY_DOWN }, fire = { ORANGE_FIRE } },
 }
 
-local function read_keys(keys)
-  local up, down = input.key_held(keys.up), input.key_held(keys.down)
-  return { dir = (down and 1 or 0) - (up and 1 or 0), fire = input.key_held(keys.fire) }
+-- The whole keyboard, for a lone player to use with either hand.
+local WHOLE_KEYBOARD = {
+  up = { input.KEY_W, input.KEY_UP }, down = { input.KEY_S, input.KEY_DOWN },
+  fire = { input.KEY_SPACE, input.KEY_LSHIFT, input.KEY_RSHIFT },
+}
+
+-- What the keys around a Session choose.
+local CHOICES = {
+  one_player = input.KEY_1, two_players = input.KEY_2, cpu_level = input.KEY_D, title = input.KEY_X,
+}
+
+---@param sides Session.Side[]
+local function has_lone_player(sides)
+  return (sides[1] == "player") ~= (sides[2] == "player")
 end
 
--- What to call Fire in a prompt.
-Controls.FIRE_NAME = "Space or Right Shift"
-
--- Did either player just press Fire? For the screens around a Session.
-function Controls.fire_pressed()
-  for _, keys in ipairs(SHARED_KEYBOARD) do
-    if input.key_pressed(keys.fire) then return true end
+local function any(keys, is_down)
+  for _, key in ipairs(keys) do
+    if is_down(key) then return true end
   end
   return false
 end
 
--- Each player's input now: cyan's, then orange's. A new table every time, which the caller may keep.
+local function read_keys(keys)
+  local up, down = any(keys.up, input.key_held), any(keys.down, input.key_held)
+  return { dir = (down and 1 or 0) - (up and 1 or 0), fire = any(keys.fire, input.key_held) }
+end
+
+-- What to call Fire in a prompt, with these sides.
+function Controls.fire_name(sides)
+  return has_lone_player(sides) and "Space or Shift" or "Space or Right Shift"
+end
+
+-- Did a player of these sides just press Fire? For the screens around a Session.
+function Controls.fire_pressed(sides)
+  if has_lone_player(sides) then return any(WHOLE_KEYBOARD.fire, input.key_pressed) end
+  for _, keys in ipairs(SHARED_KEYBOARD) do
+    if any(keys.fire, input.key_pressed) then return true end
+  end
+  return false
+end
+
+-- What was just chosen on a screen around a Session, or nil.
+---@return "one_player"|"two_players"|"cpu_level"|"title"|nil
+function Controls.chosen()
+  for choice, key in pairs(CHOICES) do
+    if input.key_pressed(key) then return choice end
+  end
+end
+
+-- Each player's input now: cyan's, then orange's, idle for a side no player plays. A new table
+-- every time, which the caller may keep.
+---@param sides Session.Side[]
 ---@return Paddle.Input[]
-function Controls.read()
-  local inputs = {}
-  for player, keys in ipairs(SHARED_KEYBOARD) do inputs[player] = read_keys(keys) end
+function Controls.read(sides)
+  local inputs, lone = {}, has_lone_player(sides)
+  for player, who in ipairs(sides) do
+    if who == "player" then
+      inputs[player] = read_keys(lone and WHOLE_KEYBOARD or SHARED_KEYBOARD[player])
+    else
+      inputs[player] = { dir = 0, fire = false }
+    end
+  end
   return inputs
 end
 

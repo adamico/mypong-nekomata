@@ -6,7 +6,7 @@
 //   name   what it shows
 //   kind   'match' or 'playground'
 //   sides  who plays cyan's and orange's: a scripted player from players.js, or 'cpu' for the CPU opponent
-//   level  the CPU level, from 0 (Rookie), when there's a CPU opponent
+//   level  the CPU level, from 0 (Rookie), when there's a CPU opponent: its decisions are replayed from the seed
 //   seed   of the rules' random numbers
 //   steps  how long to record, at 120 a second, unless the Match ends first
 //
@@ -33,4 +33,9 @@ module.exports = [
     sides: [rallies(2, 2, 1, 2, 2, 1, 2, 2, 1, 0), rallies(2, 2, 1, 2, 2, 1, 2, 2, 1, 0)] },
   { name: 'playground_end_walls', kind: 'playground', seed: 6, steps: 4800,
     sides: [shots('miss', 'smash3', 'plain', 'block1', 'miss'), shots('miss', 'plain', 'smash2')] },
+  { name: 'cpu_rookie', kind: 'match', level: 0, seed: 21, steps: 4800, sides: [shots('plain', 'english', 'smash2'), 'cpu'] },
+  { name: 'cpu_club', kind: 'match', level: 1, seed: 22, steps: 4800, sides: [shots('plain', 'english', 'smash3'), 'cpu'] },
+  { name: 'cpu_pro', kind: 'match', level: 2, seed: 23, steps: 4800, sides: [shots('smash3', 'plain', 'english'), 'cpu'] },
+  { name: 'cpu_champion', kind: 'match', level: 3, seed: 24, steps: 4800, sides: [shots('smash3', 'smash3', 'english'), 'cpu'] },
+  { name: 'cpu_on_both_sides', kind: 'match', level: 2, seed: 25, steps: 4800, sides: ['cpu', 'cpu'] },
 ];

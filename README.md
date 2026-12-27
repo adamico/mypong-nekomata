@@ -2,7 +2,7 @@
 
 Pong with Twists, Smashes and Blocks, made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua.
 
-It's being built: so far two players on one keyboard can play a whole Match. Cyan moves with W and S, orange with ↑ and ↓. Hold Fire (Space, or Right Shift for orange) with a direction to Twist, and let go to Swing. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
+It's being built: so far one player can play a whole Match against the CPU opponent, at four CPU levels, or two players on one keyboard. A lone player moves with W S or ↑ ↓ and Fires with Space or either Shift. With two, cyan has W S and Space, and orange ↑ ↓ and Right Shift. Hold Fire with a direction to Twist, and let go to Swing. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
 
 ## Play
 

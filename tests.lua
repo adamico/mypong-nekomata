@@ -9,6 +9,7 @@
 local RULES = {
   "clock",
   "court",
+  "cpu",
   "match",
   "paddle",
   "random",
@@ -21,6 +22,7 @@ local GAME = {
   "impact",
   "backdrop",
   "music",
+  "saved",
   "sound_effects",
 }
 

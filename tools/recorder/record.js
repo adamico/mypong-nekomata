@@ -19,7 +19,8 @@ const PROBE = `({
   arrivals: [
     ['serves_in', INTRO_DOT_AT + (MATCH_SERVES - 1) * INTRO_DOT_GAP + INTRO_DOT_POP],
     ['paddles_in', INTRO_PADDLE_AT + INTRO_PADDLE_POP + INTRO_PADDLE_GROW], ['ball_in', INTRO_T]],
-  start(count, sides, level) { players = count; ctrl = sides; cpuLevel = level; startRound(); },
+  // A new one-player or two-player Match says itself who plays each side, so they're set again after it starts.
+  start(count, sides, level) { players = count; ctrl = [...sides]; cpuLevel = level; startRound(); ctrl = [...sides]; },
   step() { _runSteps(STEP); },
 })`;
 
@@ -28,7 +29,7 @@ function start(page, { kind, sides, level = 0 }) {
   const players = kind === 'playground' ? 3 : who.includes('cpu') ? 1 : 2;
   const game = page.run(PROBE);
   game.start(players, who, level);
-  return { game, who, onePlayer: players === 1 };
+  return { game, who, onePlayer: players === 1 && who.includes('player') };
 }
 
 // Notes everything the page's rules report, in order, by listening to its own calls.

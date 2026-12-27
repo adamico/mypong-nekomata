@@ -20,6 +20,8 @@ jobs:
       - name: Test the rules
         run: ./run_tests.sh
       - name: Start the game without a window
-        run: nekomata check --frames 900 .
+        run: nekomata check .
+      - name: Play through every scene without a window
+        run: nekomata check --frames 1500 play_through.lua
       - name: Start the soundboard without a window
         run: nekomata check sounds

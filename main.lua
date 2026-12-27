@@ -2,6 +2,7 @@
 -- requires, and the scenes that play and show them in src/scenes/.
 
 local Music = require("src.music")
+local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 local View = require("src.view")
 
@@ -11,8 +12,8 @@ function _config()
 end
 
 function _init()
-  State = { time = 0, setup = { kind = "match", sides = { "player", "player" } } }
-  Scenes:change(State, "play")
+  State = { time = 0, saved = Saved.load() }
+  Scenes:change(State, "title")
 end
 
 function _update(dt)

@@ -1,0 +1,50 @@
+-- Plays the game with no one at the keys, so that `nekomata check` finds script errors in every
+-- scene. The title screen waits for a key, so on its own the game would get no further:
+--
+--   nekomata check --frames 1500 play_through.lua
+--
+-- It shows the title, then a one-player Match, then a whole Match between two CPU opponents up to
+-- its end screen, and the title again. It fails if it doesn't get there.
+
+require("main")
+local Scenes = require("src.scenes")
+
+local update_game = _update
+local SPEED = 40 -- updates a frame
+
+local PLAYER, CPU = "player", "cpu"
+local STAGES = {
+  { scene = "title", updates = 60 },
+  { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
+  { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
+  { scene = "match_end", updates = 120 },
+  { scene = "title", updates = 60 },
+}
+local at, updates = 1, 0
+
+local function go_on()
+  at, updates = at + 1, 0
+  local stage = STAGES[at]
+  if not stage then
+    print("PLAYED THROUGH")
+    neko.quit()
+  elseif State.scene ~= stage.scene or stage.sides then
+    State.setup = stage.sides and { kind = "match", sides = stage.sides } or State.setup
+    Scenes:change(State, stage.scene)
+  end
+end
+
+function _update(dt)
+  for _ = 1, SPEED do
+    local stage = STAGES[at]
+    if not stage then return end
+    update_game(dt)
+    updates = updates + 1
+    if stage.until_scene then
+      if State.scene == stage.until_scene then go_on() end
+    elseif updates >= stage.updates then
+      go_on()
+    end
+    if updates > 60 * 600 then error("stuck in the " .. State.scene .. " scene") end
+  end
+end

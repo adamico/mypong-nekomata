@@ -1,0 +1,57 @@
+-- What's kept from one visit to the next, in one table: `State.saved`. An entry that's missing or
+-- damaged falls back to its default, and the rest is kept. To keep something more, add it to ENTRIES.
+
+local CpuLevels = require("src.cpu_levels")
+
+---@class Saved
+---@field highscore integer 0 until there is one
+---@field cpu_level integer in src/cpu_levels.lua
+
+local Saved = {}
+
+local function whole_number(value, lowest, highest)
+  local whole = type(value) == "number" and math.tointeger(value)
+  return whole and whole >= lowest and whole <= highest and whole or nil
+end
+
+-- Each entry's default, and `read`, which returns the value saved, or nil if it's damaged.
+local ENTRIES = {
+  highscore = { default = 0, read = function(value) return whole_number(value, 0, math.maxinteger) end },
+  cpu_level = { default = 2, read = function(value) return whole_number(value, 1, #CpuLevels) end }, -- Club
+}
+
+-- The entries of `raw`, whatever it is.
+---@return Saved
+function Saved.from(raw)
+  local saved, found = {}, type(raw) == "table" and raw or {}
+  for name, entry in pairs(ENTRIES) do
+    local value = entry.read(found[name])
+    if value == nil then value = entry.default end
+    saved[name] = value
+  end
+  return saved
+end
+
+-- `neko.load` raises on a file that isn't JSON: that's as good as none.
+---@return Saved
+function Saved.load()
+  local ok, raw = pcall(neko.load)
+  return Saved.from(ok and raw)
+end
+
+---@param saved Saved
+function Saved.store(saved)
+  neko.save(saved)
+end
+
+-- Takes a finished Match's `highscore`, nil unless it was a one-player Match. Returns whether it's a
+-- new Highscore, which is still to be stored.
+---@param saved Saved
+---@param points integer?
+function Saved.beat_highscore(saved, points)
+  if not points or points <= saved.highscore then return false end
+  saved.highscore = points
+  return true
+end
+
+return Saved

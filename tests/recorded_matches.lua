@@ -3,6 +3,7 @@
 -- describe it in tools/recorder/matches.js: see there.
 
 local CourtReplay = require("tests.court_replay")
+local CpuSides = require("src.cpu_sides")
 local Paddle = require("src.paddle")
 local Random = require("src.random")
 local Recording = require("tests.recording")
@@ -45,29 +46,6 @@ local function session_state(session)
   return state
 end
 
-local function session_replay(recording)
-  local setup = recording.setup
-  local session = Session.new({
-    kind = setup.kind, sides = { setup.cyan, setup.orange }, random = Random.new(setup.seed),
-  })
-  return {
-    step = function(_, inputs) return session:step(inputs, T.DT) end,
-    state = function() return session_state(session) end,
-    expected_state = function() return recording.state end,
-    expected_events = function() return recording.events end,
-  }
-end
-
--- Until the Session can run a Playground (#8).
-local function playground_replay(recording)
-  local run = CourtReplay.new(recording)
-  run.state = pieces_state
-  return run
-end
-
--- What replays each kind of Session.
-local REPLAYS = { match = session_replay, playground = playground_replay }
-
 local function differ(name, actual, expected)
   if not MEASURES[name:match("[^.]+$")] or type(actual) ~= "number" or type(expected) ~= "number" then
     return actual ~= expected
@@ -86,6 +64,45 @@ local function compare(actual, expected, where)
   if not first then return end
   error(("%s%s: expected %s, got %s"):format(where, first, tostring(expected[first]), tostring(actual[first])), 0)
 end
+
+-- Fails if a CPU opponent's input isn't the recorded one. In a Smash's hitstop there's none.
+local function compare_decisions(session, inputs, recording)
+  for player, colour in ipairs(COLOURS) do
+    if session.sides[player] == "cpu" and session.hitstop <= 0 then
+      local where = ("%s, step %d: %s CPU opponent's "):format(recording.name, recording.at, colour)
+      compare(inputs[player], recording.inputs[player], where)
+    end
+  end
+end
+
+-- A CPU side's inputs aren't taken from the recording: its CPU opponent decides them again, on the
+-- random numbers it shares with the Session.
+local function session_replay(recording)
+  local setup = recording.setup
+  local sides, random = { setup.cyan, setup.orange }, Random.new(setup.seed)
+  local session = Session.new({ kind = setup.kind, sides = sides, random = random })
+  local cpu_sides = CpuSides.new({ sides = sides, level = setup.level and setup.level + 1, random = random })
+  return {
+    step = function(_, recorded)
+      local inputs = cpu_sides:inputs(session, recorded, T.DT)
+      compare_decisions(session, inputs, recording)
+      return session:step(inputs, T.DT)
+    end,
+    state = function() return session_state(session) end,
+    expected_state = function() return recording.state end,
+    expected_events = function() return recording.events end,
+  }
+end
+
+-- Until the Session can run a Playground (#8).
+local function playground_replay(recording)
+  local run = CourtReplay.new(recording)
+  run.state = pieces_state
+  return run
+end
+
+-- What replays each kind of Session.
+local REPLAYS = { match = session_replay, playground = playground_replay }
 
 -- An event's fields, under the recordings' names: a Paddle is its player's number, and what each
 -- player has goes by their colour.
@@ -148,6 +165,22 @@ tests["between them, the recordings show every kind of Return, a Stagger, an Ace
   }) do
     T.ok(seen[what], "no recording shows " .. what)
   end
+end
+
+tests["between them, the recordings show CPU opponents play every Shot, at every fixed CPU level"] = function()
+  local shots, levels = {}, {}
+  for _, name in ipairs(Recording.names()) do
+    local recording = Recording.open(name)
+    local setup = recording.setup
+    if setup.level then levels[setup.level] = true end
+    while recording:next() do
+      for _, event in ipairs(recording.events) do
+        if event.paddle and setup[COLOURS[event.paddle]] == "cpu" then shots[event.kind or event.type] = true end
+      end
+    end
+  end
+  for _, what in ipairs({ "plain", "smash", "side_touch", "stagger" }) do T.ok(shots[what], "no CPU " .. what) end
+  for level = 0, 3 do T.ok(levels[level], "no recording at level " .. level) end
 end
 
 tests["a changed rule fails, naming the recording, the step and the first value that differs"] = function()
