@@ -33,6 +33,7 @@ Effects.LIST = {
   { key = "stagger", title = "Stagger", versions = { "rattle", "buzz", "dizzy" } },
   { key = "serve", title = "Serve", versions = { "launch", "toss" } },
   { key = "miss", title = "Miss", versions = { "goal", "drain", "buzzer" } },
+  { key = "rally_won", title = "Rally won", versions = { "horn", "leap", "chime" } },
   { key = "ace", title = "Ace", versions = { "double", "climb", "bell" } },
   { key = "points", title = "Points", versions = { "tick", "coin" } },
   { key = "opening", title = "Opening", versions = { "beep", "pop" }, by = "arrival", values = { 1, 2, 3 } },

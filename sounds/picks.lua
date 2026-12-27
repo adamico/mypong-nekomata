@@ -13,6 +13,7 @@ return {
   stagger = "buzz",
   serve = "toss",
   miss = "buzzer",
+  rally_won = "horn",
   ace = "climb",
   points = "coin",
   opening = "beep",

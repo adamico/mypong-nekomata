@@ -59,6 +59,11 @@ local function play_points(feedback, event)
   end
 end
 
+-- Whether a Miss is bad news to whoever listens: a lone player's own. When two play, one of them scored.
+local function is_lost(event, sides)
+  return sides[event.player] == "player" and sides[3 - event.player] ~= "player"
+end
+
 -- The sound of a Side touch, again and again while the Ball stays against the Paddle.
 local function play_side_touch(feedback, event)
   local player = event.paddle.player
@@ -92,8 +97,8 @@ local REACTIONS = {
     play(feedback, "ace", { pan = event.side })
     play_points(feedback, event)
   end,
-  miss = function(feedback, event)
-    play(feedback, "miss", { pan = event.side })
+  miss = function(feedback, event, session)
+    play(feedback, is_lost(event, session.sides) and "miss" or "rally_won", { pan = event.side })
     play_points(feedback, event)
   end,
   extra_serve = function(feedback)
