@@ -5,5 +5,5 @@ This version lives here, and the Omarchy version stays in `adamico/omarchy-mypon
 ## Consequences
 
 - ADRs 0002 to 0014 came from there with their numbers, so the gaps are records that only concerned that version. 0009 and 0014 were rewritten for Nekomata.
-- 0015 is kept free for the Session's record, which that repository's issue 7 cites but never had on GitHub.
+- 0015, the Session's record, was written here: that repository's issue 7 cites it but never had it on GitHub.
 - Highscores and what the Adaptive CPU level learnt don't carry over: Game Vibes' browser holds them.

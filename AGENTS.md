@@ -1,0 +1,125 @@
+# Agent notes
+
+Read `NEKOMATA_AGENTS.md` first: how this engine's API, live reload and project
+files work. `nekomata refresh` keeps it current, so this file holds what is
+particular to this game.
+
+## Notes for this game
+
+Mode: code
+
+mypong is a Pong with Twists, Smashes and Blocks: a port of the Omarchy version
+(`adamico/omarchy-mypong-game`) whose rules must play exactly the same (ADR-0017). Use the
+words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
+`CODING_STANDARDS.md` before writing or reviewing code.
+
+- **Rules**: `src/session.lua` is the one module that runs them (ADR-0015). Each step takes both
+  players' inputs and returns events, listed at its top. `court`, `match`, `paddle`, `stroke` and
+  `rally` are the Omarchy version's files of the same name, `random` is its generator, `opening`
+  times the Opening, and `measures` holds the sizes they and the drawing share.
+- **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
+  `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
+  of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
+- **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
+  only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. `cpu_progress` tells the player of its new levels and saves
+  what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
+- **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
+  `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
+  the Court's collisions use. The rules are the Session's.
+- **Attract mode**: `src/scenes/attract.lua` plays it on the `play` scene, with a `silent` Feedback. The title goes
+  there when it's left alone. `src/activity.lua` says whether anyone pressed or moved anything this frame, or came
+  back from a pause: it's `State.activity`, and `Controls.update` tells it.
+- **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
+  the current one's name. `State.setup` is the kind of Session to play and who plays each side.
+- **Title**: `src/title_rows.lua` holds its menu's rows, `title_menu` how moving and choosing work, and
+  `logo` draws the name. A row's `choice` names its key in `src/controls.lua`. Six rows fit.
+- **Help**: `src/help_pages.lua` lists its pages, each a file in `src/help/`. List a control there only
+  once it exists, and take the rules' numbers from the rules.
+- **Prompts**: `src/prompt.lua` draws keys among words. Ask `Controls.prompt` which keys to show.
+- **Pause menu**: it's Nekomata's, and `src/pause_menu.lua` alone puts items in it. Enter opens it, so
+  Enter can't do anything else.
+- **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
+  its check. It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
+  "Clear Save Data", which Nekomata does without telling the game.
+- **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
+  change to a step exactly once.
+- **Devices**: `src/controls.lua` alone reads them, the mouse through `src/mouse.lua` and gamepads through
+  `src/gamepads.lua`. `State.mouse` is the Session's, and `src/flick.lua` is the rule that points a Twist
+  from its moves (ADR-0014). `src/devices.lua` decides which keys and gamepads play which side (ADR-0019) and
+  which is in use, for prompts. It's `State.devices` while the game runs.
+- **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
+  steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
+  floor and the Backdrop), `view` (the Net, Walls, Paddles and Ball), `impact` (under and over
+  those pieces), `feedback` (what shows over the Court for a moment) and `hud` (the Points, Serves
+  left, Rally length and tags).
+- **Backdrop patterns**: `python3 tools/make_backdrop.py` draws their tiles into
+  `images/backdrop.png`. Change the shapes there, never in the picture (ADR-0018).
+- **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its notice.
+- **Impact**: `src/impact.lua` turns each event into its weight: screen shake, how a Paddle squashes
+  or gives way, `sparks` and `ripples`. `trail` is what the Ball leaves behind it. They use
+  `math.random`, which the rules never do.
+- **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
+  plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
+  which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.
+- **Recorded Matches**: `tests/recordings/` holds what the Omarchy version's own code did at every
+  step, and `tests/recorded_matches.lua` replays it (ADR-0017). Never edit them. To add or change one,
+  edit `tools/recorder/matches.js`, then run `node tools/record_matches.js <clone of omarchy-mypong-game>`.
+- **Music**: `src/music.lua` alone decides when it plays. The song is `songs/rally.lua`, on the
+  instruments in `instruments/`; `nekomata tools` edits both. It keeps out of the way of the Sound
+  effects: its bass and drums sit mostly under them, its hats above, and its tunes are quiet and
+  full of rests.
+- **Colours**: the slots are named in `src/colours.lua`, never `gfx.COLOR_*` (ADR-0009). After
+  changing a hex code there, run `python3 tools/make_palette.py` to write `palette.png`.
+
+### Run and test
+
+```bash
+nekomata dev                    # plays the game, with live reload
+./run_tests.sh                  # the tests, inside the engine without a window or sound
+nekomata check .                # starts the game without a window, on the title screen
+nekomata check --frames 1500 play_through.lua   # goes through every scene, the Playground, a whole Match and Attract mode, without a window
+nekomata check sounds           # the same for the soundboard
+nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
+```
+
+CI runs the tests and the checks on every pull request.
+
+The oldest supported engine version is in `.nekomata-version`, and nowhere else. Run
+`nekomata refresh` with that version, so that the manual and the API stubs describe what the
+game can use.
+
+### Release
+
+The author tags and publishes. For each release:
+
+1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. The first release is
+   1 and `1.0.0`, already set.
+2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
+   that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
+3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
+4. On `main`, tag it with a `v`: `git tag -a v1.0.0 -m "mypong 1.0.0"`, then `git push origin v1.0.0`.
+5. Android builds are signed with Nekomata's public debug key unless `./export.sh --target android --android-keystore
+   <file.p12>` gives another. Choose before sharing the first one: changing keys makes players uninstall, which deletes
+   their saved data.
+6. Offer the version to Nekomata's community page with
+   [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
+
+| The form asks | Answer |
+| --- | --- |
+| What is it? | A new game (later: a new version of a game on the site) |
+| Title | mypong |
+| Repository | https://github.com/adamico/mypong-nekomata |
+| Folder | leave it empty |
+| Commit or tag to publish | v1.0.0 |
+| Nekomata version it runs on | 4.0.0 |
+| What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
+| Name to credit | kc00l |
+| Your link | https://github.com/adamico |
+| Tags | pong, arcade, two players, gamepad |
+| License | MIT |
+| Rights | for the author to tick |
+
+### Skills
+
+The engineering skills rely on `docs/agents/`: `issue-tracker.md` (GitHub issues),
+`triage-labels.md`, and `domain.md` (how to use `GLOSSARY.md` and the ADRs).

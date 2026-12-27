@@ -1,0 +1,9 @@
+export/
+captures/
+*.neko
+/mypong-*.zip
+/mypong-*.apk
+*.p12
+.vscode/
+.DS_Store
+__pycache__/

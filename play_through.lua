@@ -1,0 +1,68 @@
+-- Plays the game with no one at the keys, so that `nekomata check` finds script errors in every
+-- scene. The title screen waits for a key, so on its own the game would get no further:
+--
+--   nekomata check --frames 1500 play_through.lua
+--
+-- It shows the title and the help, then a one-player Match at the Adaptive CPU level, then the Playground with each of
+-- its controls, then a whole Match between two CPU opponents up to its end screen, the title again, and Attract
+-- mode until it goes back to the title by itself. It fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
+
+require("main")
+local Adaptive = require("src.adaptive")
+local Controls = require("src.controls")
+local Saved = require("src.saved")
+local Scenes = require("src.scenes")
+
+Saved.store = function() end
+
+local update_game = _update
+local SPEED = 40 -- updates a frame
+
+local PLAYER, CPU = "player", "cpu"
+local STAGES = {
+  { scene = "title", updates = 60 },
+  { scene = "help", updates = 60 },
+  { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
+  { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = 3000 },
+  { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
+  { scene = "match_end", updates = 120 },
+  { scene = "title", updates = 60 },
+  { scene = "attract", until_scene = "title" },
+}
+local at, updates = 1, 0
+
+-- What the Playground is asked for, one every PRESS_EVERY updates.
+local PRESSES, PRESS_EVERY = {
+  "hitboxes", "faster", "cyan_side", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
+}, 250
+function Controls.playground()
+  return { updates % PRESS_EVERY == 0 and PRESSES[updates // PRESS_EVERY] or nil }
+end
+
+local function go_on()
+  at, updates = at + 1, 0
+  local stage = STAGES[at]
+  if not stage then
+    print("PLAYED THROUGH")
+    neko.quit()
+  elseif State.scene ~= stage.scene or stage.sides then
+    State.setup = stage.sides and { kind = stage.kind or "match", sides = stage.sides } or State.setup
+    Scenes:change(State, stage.scene)
+  end
+end
+
+function _update(dt)
+  for _ = 1, SPEED do
+    local stage = STAGES[at]
+    if not stage then return end
+    State.saved.cpu_level = Adaptive.LEVEL
+    update_game(dt)
+    updates = updates + 1
+    if stage.until_scene then
+      if State.scene == stage.until_scene then go_on() end
+    elseif updates >= stage.updates then
+      go_on()
+    end
+    if updates > 60 * 600 then error("stuck in the " .. State.scene .. " scene") end
+  end
+end

@@ -1,0 +1,81 @@
+-- How the title's menu moves, chooses and changes settings.
+
+local TitleMenu = require("src.title_menu")
+local T = require("tests.support")
+
+local tests = {}
+
+local IDLE = { move = 0, change = 0, confirm = false }
+
+local function saved_at(cpu_level)
+  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0 }
+end
+
+local function step(menu, saved, input)
+  return TitleMenu.step(menu, setmetatable(input, { __index = IDLE }), saved)
+end
+
+local function described(outcome)
+  local sides = outcome.setup and table.concat(outcome.setup.sides, " against ")
+  return ("%s %s%s"):format(outcome.scene or "stays", sides or "", outcome.changed and "changed" or "")
+end
+
+tests["moving and confirming alone reaches everything that its keys do"] = function()
+  local reached = {}
+  for row, entry in ipairs(TitleMenu.ROWS) do
+    local by_moving, by_key = TitleMenu.new(), TitleMenu.new()
+    local saved, other_saved = saved_at(), saved_at()
+    for _ = 2, row do step(by_moving, saved, { move = 1 }) end
+    local outcome = described(step(by_moving, saved, { confirm = true }))
+    T.equal(outcome, described(step(by_key, other_saved, { choice = entry.choice })), entry.choice)
+    T.equal(saved.cpu_level, other_saved.cpu_level, "the CPU level after " .. entry.choice)
+    reached[outcome] = true
+  end
+  for _, wanted in ipairs({ "play player against cpu", "play player against player", "stays changed", "help " }) do
+    T.ok(reached[wanted], "nothing leads to: " .. wanted)
+  end
+end
+
+tests["moving up from the first row goes to the last, and down again to the first"] = function()
+  local menu = TitleMenu.new()
+  step(menu, saved_at(), { move = -1 })
+  T.equal(menu.at, #TitleMenu.ROWS)
+  step(menu, saved_at(), { move = 1 })
+  T.equal(menu.at, 1)
+end
+
+tests["the CPU level goes both ways, round from Adaptive to the weakest"] = function()
+  local menu, saved = TitleMenu.new(), saved_at(1)
+  step(menu, saved, { choice = "cpu_level" })
+  T.equal(saved.cpu_level, 2)
+  T.ok(step(menu, saved, { change = -1 }).changed, "it's to be saved")
+  T.equal(saved.cpu_level, 1)
+  step(menu, saved, { change = -1 })
+  T.equal(saved.cpu_level, 5)
+  step(menu, saved, { change = 1 })
+  T.equal(saved.cpu_level, 1)
+end
+
+tests["the mouse goes to player 1, then player 2, then no one, and it's to be saved"] = function()
+  local menu, saved = TitleMenu.new(), saved_at()
+  for _, player in ipairs({ 1, 2, 0 }) do
+    T.ok(step(menu, saved, { choice = "mouse" }).changed)
+    T.equal(saved.mouse_player, player)
+  end
+  step(menu, saved, { change = -1 })
+  T.equal(saved.mouse_player, 2)
+end
+
+tests["left and right do nothing on a row that has nothing to change"] = function()
+  local saved = saved_at()
+  T.equal(described(step(TitleMenu.new(), saved, { change = 1 })), "stays ")
+  T.equal(saved.cpu_level, 2)
+end
+
+tests["a key that isn't the title's does nothing"] = function()
+  local menu = TitleMenu.new()
+  T.equal(described(step(menu, saved_at(), { choice = "title" })), "stays ")
+  T.equal(menu.at, 1)
+end
+
+return tests
