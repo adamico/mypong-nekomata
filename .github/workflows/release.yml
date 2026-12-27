@@ -57,14 +57,14 @@ jobs:
         run: |
           ./run_tests.sh
           nekomata check --frames 1500 play_through.lua
-      # One at a time, because exporting them all skips a build it can't make. There's no Android build until
-      # its signing key is chosen (AGENTS.md, Release).
+      # One at a time, because exporting them all skips a build it can't make.
       - name: Make the builds
         run: |
           mkdir builds
           for target in linux linux-aarch64 macos windows web; do
             ./export.sh --target "$target" -o "$PWD/builds/mypong-$target.zip"
           done
+          ./export.sh --target android -o "$PWD/builds/mypong-android.apk"
           ./export.sh --target bundle -o "$PWD/builds/mypong.neko"
           ls -l builds
       - uses: actions/upload-artifact@v4

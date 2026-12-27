@@ -104,11 +104,11 @@ the version and publishes them. So merging the notes is what releases, and only 
    that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
 3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
 4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it.
-5. The workflow makes no Android build. `./export.sh` signs it with Nekomata's public debug key unless
-   `--target android --android-keystore <file.p12>` gives another. Choose before sharing the first one: changing keys makes
-   players uninstall, which deletes their saved data.
-6. Offer the version to Nekomata's community page with
+5. Offer the version to Nekomata's community page with
    [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
+
+The Android build is signed with Nekomata's debug key, which is all it needs outside the Play Store. Keep to it: a build
+signed with another key can't update the game, so players would have to uninstall it and lose their saved data.
 
 | The form asks | Answer |
 | --- | --- |
