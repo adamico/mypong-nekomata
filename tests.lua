@@ -10,6 +10,7 @@ local RULES = {
   "clock",
   "court",
   "cpu",
+  "devices",
   "match",
   "paddle",
   "random",

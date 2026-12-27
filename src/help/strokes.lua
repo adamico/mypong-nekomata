@@ -1,6 +1,7 @@
 -- The help's page on the Stroke, with a picture of a Twist, a Smash and a Block.
 
 local Colours = require("src.colours")
+local Controls = require("src.controls")
 local Paddle = require("src.paddle")
 local Prompt = require("src.prompt")
 local Stroke = require("src.stroke")
@@ -20,7 +21,7 @@ end
 local function draw_twist(x, y)
   local at_x, at_y = x + PADDLE_X, y + PADDLE_Y
   View.draw_turned_paddle(CYAN, DOWN, at_x, at_y, turned(Stroke.MAX_WIND))
-  Prompt.draw({ { "Space" } }, at_x + 18, at_y - 14)
+  Prompt.draw({ Controls.prompt("fire") }, at_x + 18, at_y - 14)
   Prompt.draw({ "+", { "down" } }, at_x + 18, at_y + 1)
 end
 
