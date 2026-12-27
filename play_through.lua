@@ -3,11 +3,16 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title and the help, then a one-player Match, then a whole Match between two CPU opponents up to
--- its end screen, and the title again. It fails if it doesn't get there.
+-- It shows the title and the help, then a one-player Match at the Adaptive CPU level, then a whole Match between two CPU opponents up to
+-- its end screen, and the title again. It fails if it doesn't get there. It saves nothing, so it can't
+-- change a Highscore or teach the CPU opponent you play against.
 
 require("main")
+local Adaptive = require("src.adaptive")
+local Saved = require("src.saved")
 local Scenes = require("src.scenes")
+
+Saved.store = function() end
 
 local update_game = _update
 local SPEED = 40 -- updates a frame
@@ -39,6 +44,7 @@ function _update(dt)
   for _ = 1, SPEED do
     local stage = STAGES[at]
     if not stage then return end
+    State.saved.cpu_level = Adaptive.LEVEL
     update_game(dt)
     updates = updates + 1
     if stage.until_scene then

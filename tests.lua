@@ -7,6 +7,7 @@
 -- a rule that calls them fails.
 
 local RULES = {
+  "adaptive",
   "clock",
   "court",
   "cpu",

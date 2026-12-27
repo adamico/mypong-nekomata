@@ -1,7 +1,8 @@
 -- The title's menu, a row for each thing it offers, in order. Add a row here, and its key to
 -- CHOICES and PROMPTS in src/controls.lua: it's then reached by moving to it and by its key.
 
-local CpuLevels = require("src.cpu_levels")
+local Adaptive = require("src.adaptive")
+local CpuLabel = require("src.cpu_label")
 
 ---@class TitleRow
 ---@field choice string the choice of src/controls.lua that goes straight to it
@@ -22,8 +23,8 @@ return {
 
   {
     choice = "cpu_level", words = "CPU level",
-    value = function(saved) return CpuLevels[saved.cpu_level].name end,
-    change = function(saved, by) saved.cpu_level = (saved.cpu_level - 1 + by) % #CpuLevels + 1 end,
+    value = function(saved) return CpuLabel.name(saved.cpu_level) end,
+    change = function(saved, by) saved.cpu_level = (saved.cpu_level - 1 + by) % Adaptive.LEVEL + 1 end,
   },
 
   { choice = "help", words = "Help", scene = "help" },

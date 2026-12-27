@@ -14,6 +14,8 @@ const PROBE = `({
   get ball() { return ball; }, get paddles() { return paddles; }, get rally() { return rally; }, get match() { return match; },
   get court() { return court; }, get inputs() { return inputs; }, get serveTo() { return serveTo; },
   get pattern() { return backdropStage + 1; }, get frozen() { return hitstop > 0; }, get score() { return score; },
+  // The CPU opponent that learns, if there is one: at the Adaptive level, in a one-player Match.
+  get learner() { return cpuLevel === CPU_ADAPTIVE && players === 1 && ctrl[0] === 'player' ? cpuSavedAdaptive : null; },
   get inPlay() { return inPlay(); }, get introT() { return introT; },
   get phase() { return introT < INTRO_T ? 'opening' : phase; },
   arrivals: [
@@ -76,6 +78,15 @@ function noticed(game, before, onePlayer) {
   return events;
 }
 
+// What an Adaptive CPU opponent knows: its skill, then each Shot's and each side's tries and Misses.
+function learnt({ skill, book }) {
+  const state = { 'cpu.skill': skill };
+  for (const [what, [tries, misses]] of Object.entries({ ...book.shot, ...book.side })) {
+    Object.assign(state, { [`cpu.${what}.tries`]: tries, [`cpu.${what}.misses`]: misses });
+  }
+  return state;
+}
+
 function stateOf(game) {
   const { ball, rally, match } = game;
   const state = {
@@ -84,6 +95,7 @@ function stateOf(game) {
     'rally.steps': rally.steps, 'rally.length': rally.length, 'rally.smashed': rally.smashed, 'rally.blocked': rally.blocked,
   };
   if (match) state.serves_left = match.servesLeft;
+  if (game.learner) Object.assign(state, learnt(game.learner));
   COLOURS.forEach((colour, i) => {
     const paddle = game.paddles[i], input = game.inputs[i];
     Object.assign(state, {
@@ -122,7 +134,8 @@ function press(page, side, { dir, fire }) {
 }
 
 function record(folder, recipe, madeFrom) {
-  const page = openPage(folder, recipe.seed);
+  const { skill: cpuSkill, book: cpuBook } = recipe.adaptive ?? {};
+  const page = openPage(folder, recipe.seed, { cpuSkill, cpuBook });
   const { game, who, onePlayer } = start(page, recipe);
   const heard = [], counts = {};
   listen(game, heard);

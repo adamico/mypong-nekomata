@@ -11,3 +11,4 @@ cpu_club
 cpu_pro
 cpu_champion
 cpu_on_both_sides
+cpu_adaptive

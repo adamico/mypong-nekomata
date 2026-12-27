@@ -4,6 +4,7 @@
 local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
+local Feedback = require("src.feedback")
 local Play = require("src.scenes.play")
 local Prompt = require("src.prompt")
 local Text = require("src.text")
@@ -21,6 +22,7 @@ end
 
 function MatchEnd.update(state, dt)
   state.shown = state.shown + dt
+  Feedback.update(state.feedback, dt) -- a notice of the last Rally has yet to fade
   Backdrop.update(state.backdrop, state.session, dt)
   if state.shown >= PAUSE and Controls.fire_pressed(state.session.sides) then return "play" end
   if Controls.chosen() == "title" then return "title" end

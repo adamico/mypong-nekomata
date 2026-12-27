@@ -1,9 +1,12 @@
 -- A Session being played: `State.setup` says its kind and who plays each side. Entering starts
 -- a new one, and a Match that finishes goes to its end screen.
 
+local Adaptive = require("src.adaptive")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
 local Controls = require("src.controls")
+local CpuLabel = require("src.cpu_label")
+local CpuProgress = require("src.cpu_progress")
 local CpuSides = require("src.cpu_sides")
 local Feedback = require("src.feedback")
 local Hud = require("src.hud")
@@ -18,7 +21,10 @@ local Play = {}
 function Play.enter(state)
   local setup, random = state.setup, Random.new(math.random(0, 0xffffffff))
   state.session = Session.new({ kind = setup.kind, sides = setup.sides, random = random })
-  state.cpu_sides = CpuSides.new({ sides = setup.sides, level = state.saved.cpu_level, random = random })
+  state.cpu_sides = CpuSides.new({
+    kind = setup.kind, sides = setup.sides, level = state.saved.cpu_level, adaptive = Adaptive.new(state.saved.adaptive),
+    random = random,
+  })
   state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
   state.impact = Impact.new()
   state.backdrop = Backdrop.new()
@@ -38,6 +44,7 @@ function Play.update(state, dt)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
     Impact.react(state.impact, events, session)
+    CpuProgress.react(state, events)
     for _, event in ipairs(events) do
       if event.type == "finished" then finish(state, event) end
     end
@@ -60,6 +67,7 @@ function Play.draw(state)
   Impact.draw_over(state.impact)
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
+  CpuLabel.draw(state.cpu_sides)
 end
 
 return Play

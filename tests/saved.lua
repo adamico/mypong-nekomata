@@ -3,6 +3,56 @@ local T = require("tests.support")
 
 local tests = {}
 
+local LEARNT = {
+  skill = 2.25,
+  book = {
+    shot = {
+      plain = { tries = 9, misses = 1 }, smash = { tries = 4, misses = 3 },
+      place = { tries = 2, misses = 0 }, ricochet = { tries = 0, misses = 0 },
+    },
+    side = { up = { tries = 8, misses = 1 }, down = { tries = 7, misses = 3 } },
+  },
+}
+
+local function copy(value)
+  if type(value) ~= "table" then return value end
+  local copied = {}
+  for key, field in pairs(value) do copied[key] = copy(field) end
+  return copied
+end
+
+tests["what the Adaptive CPU level has learnt comes back, with the rest"] = function()
+  local saved = Saved.from({ highscore = 5, cpu_level = 5, adaptive = LEARNT })
+  T.equal(saved.cpu_level, 5, "the CPU level")
+  T.equal(saved.adaptive.skill, 2.25)
+  for kind, counts in pairs(LEARNT.book) do
+    for what, count in pairs(counts) do
+      T.equal(saved.adaptive.book[kind][what].tries, count.tries, what .. "'s tries")
+      T.equal(saved.adaptive.book[kind][what].misses, count.misses, what .. "'s Misses")
+    end
+  end
+end
+
+tests["a damaged piece of what it has learnt is dropped, and the rest is kept"] = function()
+  local damaged = copy(LEARNT)
+  damaged.book.shot.smash.misses = "many"
+  damaged.skill = "PRO"
+  local saved = Saved.from({ highscore = 235, adaptive = damaged })
+  T.equal(saved.highscore, 235)
+  T.equal(saved.adaptive.skill, 1)
+  T.equal(saved.adaptive.book.shot.smash.tries, 0)
+  T.equal(saved.adaptive.book.shot.plain.tries, 9)
+  T.equal(saved.adaptive.book.side.down.misses, 3)
+  for _, nothing in ipairs({ "junk", 5, false }) do
+    T.equal(Saved.from({ highscore = 235, adaptive = nothing }).adaptive.skill, 1)
+  end
+end
+
+tests["each visit's Adaptive level starts from a state of its own"] = function()
+  Saved.from(nil).adaptive.book.shot.smash.tries = 50
+  T.equal(Saved.from(nil).adaptive.book.shot.smash.tries, 0)
+end
+
 tests["on a first visit there's no Highscore, and the CPU level is Club"] = function()
   for _, nothing in ipairs({ false, "a damaged file", 5, {} }) do
     local saved = Saved.from(nothing or nil)

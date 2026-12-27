@@ -2,6 +2,7 @@
 -- replayed, and every step is compared with what that version's own code did. To add a recording,
 -- describe it in tools/recorder/matches.js: see there.
 
+local Adaptive = require("src.adaptive")
 local CourtReplay = require("tests.court_replay")
 local CpuSides = require("src.cpu_sides")
 local Paddle = require("src.paddle")
@@ -35,6 +36,34 @@ local function pieces_state(rules)
     state[colour .. ".returns"] = rally.returns[player]
   end
   return state
+end
+
+-- What the CPU opponent that learns, if there is one, knows by now.
+local function learnt_state(cpu_sides, state)
+  local learnt = cpu_sides:learnt()
+  if not learnt then return state end
+  state["cpu.skill"] = learnt.skill
+  for _, counts in pairs(learnt.book) do
+    for what, count in pairs(counts) do
+      state["cpu." .. what .. ".tries"], state["cpu." .. what .. ".misses"] = count.tries, count.misses
+    end
+  end
+  return state
+end
+
+-- What an Adaptive CPU opponent knew when the recording began.
+local function known_at_start(recording)
+  local state = recording.state
+  local function counts(names)
+    local found = {}
+    for _, what in ipairs(names) do
+      found[what] = { tries = state["cpu." .. what .. ".tries"], misses = state["cpu." .. what .. ".misses"] }
+    end
+    return found
+  end
+  return Adaptive.new({ skill = state["cpu.skill"], book = {
+    shot = counts({ "plain", "smash", "place", "ricochet" }), side = counts({ "up", "down" }),
+  } })
 end
 
 local function session_state(session)
@@ -81,14 +110,18 @@ local function session_replay(recording)
   local setup = recording.setup
   local sides, random = { setup.cyan, setup.orange }, Random.new(setup.seed)
   local session = Session.new({ kind = setup.kind, sides = sides, random = random })
-  local cpu_sides = CpuSides.new({ sides = sides, level = setup.level and setup.level + 1, random = random })
+  local cpu_sides = CpuSides.new({
+    kind = setup.kind, sides = sides, level = setup.level and setup.level + 1, adaptive = known_at_start(recording), random = random,
+  })
   return {
     step = function(_, recorded)
       local inputs = cpu_sides:inputs(session, recorded, T.DT)
       compare_decisions(session, inputs, recording)
-      return session:step(inputs, T.DT)
+      local events = session:step(inputs, T.DT)
+      cpu_sides:react(events)
+      return events
     end,
-    state = function() return session_state(session) end,
+    state = function() return learnt_state(cpu_sides, session_state(session)) end,
     expected_state = function() return recording.state end,
     expected_events = function() return recording.events end,
   }
@@ -167,7 +200,7 @@ tests["between them, the recordings show every kind of Return, a Stagger, an Ace
   end
 end
 
-tests["between them, the recordings show CPU opponents play every Shot, at every fixed CPU level"] = function()
+tests["between them, the recordings show CPU opponents play every Shot, at every CPU level"] = function()
   local shots, levels = {}, {}
   for _, name in ipairs(Recording.names()) do
     local recording = Recording.open(name)
@@ -180,7 +213,21 @@ tests["between them, the recordings show CPU opponents play every Shot, at every
     end
   end
   for _, what in ipairs({ "plain", "smash", "side_touch", "stagger" }) do T.ok(shots[what], "no CPU " .. what) end
-  for level = 0, 3 do T.ok(levels[level], "no recording at level " .. level) end
+  for level = 0, 4 do T.ok(levels[level], "no recording at level " .. level) end
+end
+
+tests["the Adaptive recording shows it step up and ease off, and play every Shot"] = function()
+  local recording, seen = Recording.open("cpu_adaptive"), {}
+  local at_start = known_at_start(recording):kept()
+  while recording:next() do
+    for _, event in ipairs(recording.events) do
+      if event.player then seen[event.type .. " " .. event.player] = true end
+    end
+  end
+  for _, what in ipairs({ "miss 1", "miss 2", "ace 1" }) do T.ok(seen[what], "no " .. what) end
+  for shot, count in pairs(at_start.book.shot) do
+    T.ok(recording.state["cpu." .. shot .. ".tries"] > count.tries, "it never played: " .. shot)
+  end
 end
 
 tests["a changed rule fails, naming the recording, the step and the first value that differs"] = function()
