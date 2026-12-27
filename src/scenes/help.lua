@@ -25,22 +25,22 @@ end
 
 function Help.update(state, dt)
   EmptyCourt.update(state, dt)
-  local asked = Controls.menu()
+  local asked = Controls.menu(state.devices)
   state.help_page = (state.help_page - 1 + asked.change) % #PAGES + 1
   if asked.confirm or asked.choice == "title" or asked.choice == "help" then return "title" end
 end
 
 -- A line is a heading, a picture, words alone, or keys and what they do.
-local function draw_line(line, y, time)
+local function draw_line(line, y, state)
   if line.heading then
     gfx.text(line.heading, LEFT, y + HEADING_GAP, line.colour or Colours.YELLOW)
     return y + LINE_H + HEADING_GAP
   elseif line.picture then
-    line.picture(y, time)
+    line.picture(y, state.time, state.devices)
     return y + line.height
   end
   if line.keys then
-    Prompt.draw(type(line.keys) == "function" and line.keys() or line.keys, LEFT + 6, y)
+    Prompt.draw(type(line.keys) == "function" and line.keys(state.devices) or line.keys, LEFT + 6, y)
   end
   gfx.text(line.words, line.keys and WORDS_X or LEFT + 6, y, Colours.WHITE)
   return y + LINE_H
@@ -61,8 +61,9 @@ function Help.draw(state)
   Text.centred(page.title, X, TITLE_Y - 4, Colours.CYAN, 2)
   draw_dots(state.help_page)
   local y = TOP
-  for _, line in ipairs(page) do y = draw_line(line, y, state.time) end
-  local prompt = { Controls.prompt("menu_change"), "turn the page  ", Controls.prompt("confirm"), "back to title" }
+  for _, line in ipairs(page) do y = draw_line(line, y, state) end
+  local devices = state.devices
+  local prompt = { Controls.prompt(devices, "menu_change"), "turn the page  ", Controls.prompt(devices, "confirm"), "back to title" }
   Prompt.draw(prompt, X - Prompt.width(prompt) / 2, PROMPT_Y, Colours.WALL)
 end
 

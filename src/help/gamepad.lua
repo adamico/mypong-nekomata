@@ -6,11 +6,11 @@ local Controls = require("src.controls")
 
 local function buttons(...)
   local controls = { ... }
-  return function()
+  return function(devices)
     local keys = {}
     for i, control in ipairs(controls) do
       if i > 1 then table.insert(keys, "or") end
-      table.insert(keys, Controls.gamepad_prompt(control))
+      table.insert(keys, Controls.gamepad_prompt(devices, control))
     end
     return keys
   end

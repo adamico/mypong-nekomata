@@ -3,7 +3,6 @@
 -- bends where the Ball bounced.
 
 local Colours = require("src.colours")
-local Measures = require("src.measures")
 local View = require("src.view")
 
 local Trail = {}
@@ -11,7 +10,6 @@ local Trail = {}
 local LENGTH = 26 -- places, one for each step
 local COPY_EVERY, COPY_ALPHA = 3, 0.4
 local FULL_SPEED = 20 -- the Ball's speed at which its copies are at their clearest
-local BALL_R = Measures.BALL_R * View.SCALE
 
 -- A fire trail from the outside in: how much of its length each colour burns for, and how wide it
 -- is where it leaves the Ball, in Balls.
@@ -46,7 +44,7 @@ local function draw_flame(trail, flame, time)
     local place = trail[i]
     if place.look ~= "fire" then return end
     local along = i / (LENGTH * flame.length)
-    local size = BALL_R * flame.width * (1 - along)
+    local size = View.BALL_R * flame.width * (1 - along)
     local x, y = View.to_screen(place.x, place.z)
     y = util.clamp(y + math.sin(time * LICK_RATE + i * 1.3) * LICK * along * 2, top + size, bottom - size)
     if near_x then gfx.line_ex(near_x, near_y, x, y, math.max(1, size * 2), flame.colour) end
@@ -61,7 +59,7 @@ local function draw_copies(trail)
     if place.look ~= "fire" then
       local x, y = View.to_screen(place.x, place.z)
       local colour = place.look == "dull" and Colours.GREY or Colours.WHITE
-      gfx.circ_fill(x, y, BALL_R * (0.4 + 0.5 * left), colour, COPY_ALPHA * left * place.clear)
+      gfx.circ_fill(x, y, View.BALL_R * (0.4 + 0.5 * left), colour, COPY_ALPHA * left * place.clear)
     end
   end
 end

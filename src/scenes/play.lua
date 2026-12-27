@@ -1,7 +1,6 @@
 -- A Session being played: `State.setup` says its kind and who plays each side. Entering starts
 -- a new one, and a Match that finishes goes to its end screen.
 
-local Adaptive = require("src.adaptive")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
 local Controls = require("src.controls")
@@ -24,12 +23,10 @@ local View = require("src.view")
 local Play = {}
 
 function Play.enter(state)
-  local setup, random = state.setup, Random.new(math.random(0, 0xffffffff))
-  state.cpu_sides = CpuSides.new({
-    kind = setup.kind, sides = setup.sides, level = state.saved.cpu_level, adaptive = Adaptive.new(state.saved.adaptive),
-    random = random,
-  })
-  state.session = Session.new({ kind = setup.kind, sides = setup.sides, random = random })
+  local setup = state.setup
+  local options = { kind = setup.kind, sides = setup.sides, random = Random.new(math.random(0, 0xffffffff)) }
+  state.cpu_sides = CpuSides.from_saved(options, state.saved) -- before the Session: see there
+  state.session = Session.new(options)
   state.clock, state.hud = Clock.new(), Hud.new()
   state.feedback = Feedback.new({ silent = setup.kind == "attract" })
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
@@ -47,7 +44,7 @@ end
 
 -- The Playground's own controls. Returns the scene to go to, if any.
 local function use_playground_controls(state)
-  for _, control in ipairs(Controls.playground()) do
+  for _, control in ipairs(Controls.playground(state.devices)) do
     local outcome = Playground.control(state, control)
     if outcome.notice then Feedback.notice(state.feedback, outcome.notice) end
     if outcome.changed then Saved.store(state.saved) end
@@ -59,7 +56,7 @@ function Play.update(state, dt)
   local session, playground = state.session, state.session.kind == "playground"
   local left_for = playground and use_playground_controls(state)
   if left_for then return left_for end
-  state.clock:advance(dt, Controls.read(session.sides, state.mouse), function(inputs, step)
+  state.clock:advance(dt, Controls.read(state.devices, session.sides, state.mouse), function(inputs, step)
     inputs = state.flick:inputs(session, inputs)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
@@ -91,7 +88,7 @@ function Play.draw(state)
   if playground and state.show_hitboxes then Hitboxes.draw(session) end
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
-  if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level) else CpuLabel.draw(state.cpu_sides) end
+  if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level, state.devices) else CpuLabel.draw(state.cpu_sides) end
 end
 
 return Play

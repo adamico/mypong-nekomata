@@ -5,6 +5,7 @@ local Colours = require("src.colours")
 local Controls = require("src.controls")
 local Feedback = require("src.feedback")
 local Play = require("src.scenes.play")
+local PLAYER_NAMES = require("src.player_names")
 local Prompt = require("src.prompt")
 local TitleMenu = require("src.title_menu")
 local View = require("src.view")
@@ -26,7 +27,7 @@ local function show_result(state, dt)
   local attract, points = state.attract, state.result.points
   if not attract.shown then
     attract.shown = true
-    local text = ("%s WINS  %d - %d"):format(state.result.winner == 1 and "CYAN" or "ORANGE", points[1], points[2])
+    local text = ("%s WINS  %d - %d"):format(PLAYER_NAMES[state.result.winner], points[1], points[2])
     Feedback.notice(state.feedback, text, 0, RESULT_TIME)
   end
   attract.result_left = attract.result_left - dt
@@ -34,7 +35,7 @@ local function show_result(state, dt)
 end
 
 function Attract.update(state, dt)
-  local setup = TitleMenu.setup_of(Controls.menu().choice)
+  local setup = TitleMenu.setup_of(Controls.menu(state.devices).choice)
   if setup then
     state.setup = setup
     return "play"
@@ -46,8 +47,9 @@ end
 
 function Attract.draw(state)
   Play.draw(state)
+  local devices = state.devices
   local prompt = {
-    Controls.prompt_or_key("one_player"), Controls.prompt_or_key("two_players"), Controls.prompt_or_key("playground"),
+    Controls.prompt_or_key(devices, "one_player"), Controls.prompt_or_key(devices, "two_players"), Controls.prompt_or_key(devices, "playground"),
     "to play  ", "any other key for the title",
   }
   local width = Prompt.width(prompt)

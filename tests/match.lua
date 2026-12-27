@@ -1,3 +1,5 @@
+-- A Match's rules: Points, Serves left, Extra Serves and who wins.
+
 local Match = require("src.match")
 local T = require("tests.support")
 
@@ -18,11 +20,10 @@ local function to_extra_serve(match)
   match:ball_left(CYAN, { 2, 1 })
 end
 
-tests["a Match starts at zero, with nine Serves left, serving to cyan"] = function()
+tests["a Match starts at zero, with nine Serves left"] = function()
   local match = Match.new()
   T.same_list(match:points(), { 0, 0 })
   T.equal(match.serves_left, 9)
-  T.equal(match.serve_to, CYAN)
   T.equal(match.winner, nil)
   T.equal(match:is_extra_serve(), false)
 end
@@ -34,7 +35,6 @@ tests["a Miss pays the full rate to the opponent, half to the player who missed,
   T.same_list(outcome.earned, { 30, 10 })
   T.same_list(match:points(), { 30, 10 })
   T.equal(match.serves_left, 8)
-  T.equal(match.serve_to, ORANGE, "the next Serve goes towards the player who missed")
 end
 
 tests["an Ace pays the bonus to the server and uses no Serve"] = function()
@@ -43,7 +43,6 @@ tests["an Ace pays the bonus to the server and uses no Serve"] = function()
   T.equal(outcome.ace, true)
   T.same_list(outcome.earned, { 0, 50 })
   T.equal(match.serves_left, 9)
-  T.equal(match.serve_to, CYAN, "the Serve is taken again towards the same player")
 end
 
 tests["the last Serve ends the Match, and the player with more Points wins"] = function()

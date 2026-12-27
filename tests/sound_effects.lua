@@ -1,3 +1,5 @@
+-- That every Sound effect has its versions and its pick, and plays.
+
 local Effects = require("sounds.effects")
 local MadeUpRally = require("sounds.made_up_rally")
 local Picks = require("sounds.picks")

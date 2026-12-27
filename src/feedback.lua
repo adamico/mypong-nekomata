@@ -1,4 +1,4 @@
--- Turns the Session's events into Sound effects and notices over the Court. How a hit looks is in
+-- Turns the Session's events into Sound effects and notices over the Court. How it all looks is in
 -- src/impact.lua.
 -- Its state is the `feedback` table from `Feedback.new`, kept in `State`.
 
@@ -14,13 +14,13 @@ local NOTICE_TIME, NOTICE_FADE, NOTICE_Z = 1.1, 0.33, -3.5
 local NOTICE_SCALE, LONG_NOTICE_SCALE, LONG = 3, 2, View.COURT.w * 0.8 -- the widest at full size
 -- The Points sound after the Miss or the Ace has been heard, cyan's then orange's.
 local POINTS_DELAY, POINTS_GAP = 0.45, 0.12
--- The least time between two knocks of a Ball staying against a Paddle, as in the Omarchy version.
-local KNOCK_GAP = 0.1
+-- The least time between two sounds of a Ball staying against a Paddle, as in the Omarchy version.
+local SIDE_TOUCH_GAP = 0.1
 
 -- A `silent` one shows its notices but plays no Sound effect: Attract mode's.
 ---@param options? { silent?: boolean }
 function Feedback.new(options)
-  return { waiting = {}, knock_wait = { 0, 0 }, silent = options and options.silent or false }
+  return { waiting = {}, side_touch_wait = { 0, 0 }, silent = options and options.silent or false }
 end
 
 -- Every Sound effect of a Session goes through here.
@@ -59,11 +59,11 @@ local function play_points(feedback, event)
   end
 end
 
--- The knock of a Side touch, again and again while the Ball stays against the Paddle.
-local function knock(feedback, event)
+-- The sound of a Side touch, again and again while the Ball stays against the Paddle.
+local function play_side_touch(feedback, event)
   local player = event.paddle.player
-  if feedback.knock_wait[player] > 0 then return end
-  feedback.knock_wait[player] = KNOCK_GAP
+  if feedback.side_touch_wait[player] > 0 then return end
+  feedback.side_touch_wait[player] = SIDE_TOUCH_GAP
   play(feedback, "side_touch", { pan = pan(event.x) })
 end
 
@@ -86,7 +86,7 @@ local REACTIONS = {
       pan = pan(event.x), speed_steps = session.rally.steps, wind_up = event.kind == "smash" and event.wound or nil,
     })
   end,
-  side_touch = knock,
+  side_touch = play_side_touch,
   stagger = function(feedback, event) play(feedback, "stagger", { pan = paddle_pan(event.paddle) }) end,
   ace = function(feedback, event)
     play(feedback, "ace", { pan = event.side })
@@ -116,7 +116,7 @@ function Feedback.update(feedback, dt)
     if sound.left <= 0 then play(feedback, sound.effect, sound.options) else table.insert(still_waiting, sound) end
   end
   feedback.waiting = still_waiting
-  for player, wait in ipairs(feedback.knock_wait) do feedback.knock_wait[player] = wait - dt end
+  for player, wait in ipairs(feedback.side_touch_wait) do feedback.side_touch_wait[player] = wait - dt end
   local notice = feedback.notice
   if notice and notice.wait > 0 then
     notice.wait = notice.wait - dt

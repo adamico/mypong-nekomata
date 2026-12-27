@@ -44,6 +44,16 @@ function CpuSides.new(options)
   return cpu_sides
 end
 
+-- Those of a Session at the CPU level in `saved`, the Adaptive one as it had learnt to play.
+---@param session { kind: string, sides: Session.Side[], random: fun(): number } or what it will be made of
+---@param saved Saved
+function CpuSides.from_saved(session, saved)
+  return CpuSides.new({
+    kind = session.kind, sides = session.sides, level = saved.cpu_level, adaptive = Adaptive.new(saved.adaptive),
+    random = session.random,
+  })
+end
+
 -- Has a new CPU opponent play `player`'s side.
 ---@private
 function CpuSides:seat(player, learns)

@@ -1,4 +1,4 @@
--- The weight of a hit: turns the Session's events into sparks, ripples and shake, and into how a
+-- The weight of a Return, a Wall bounce or a Miss: turns the Session's events into sparks, ripples and shake, and into how a
 -- Paddle squashes and gives way. It only reads the Session. Its state is the `impact` table from
 -- `Impact.new`, kept in `State`.
 

@@ -18,10 +18,10 @@ local function turned(steps)
   return -Paddle.twist_angle(steps)
 end
 
-local function draw_twist(x, y)
+local function draw_twist(x, y, devices)
   local at_x, at_y = x + PADDLE_X, y + PADDLE_Y
   View.draw_turned_paddle(CYAN, DOWN, at_x, at_y, turned(Stroke.MAX_WIND))
-  Prompt.draw({ Controls.prompt("fire") }, at_x + 18, at_y - 14)
+  Prompt.draw({ Controls.prompt(devices, "fire") }, at_x + 18, at_y - 14)
   Prompt.draw({ "+", { "down" } }, at_x + 18, at_y + 1)
 end
 
@@ -39,9 +39,9 @@ local function draw_return(x, y, half, look, reach, colour, time)
   View.draw_ball_at(from_x + across_x * reach, from_y + across_y * reach, BALL_R, look, time)
 end
 
-local function draw_pictures(y, time)
+local function draw_pictures(y, time, devices)
   local middle = View.WIDTH / 2
-  draw_twist(middle - 112, y)
+  draw_twist(middle - 112, y, devices)
   draw_return(middle, y, 1, "smashed", 40, Colours.ORANGE, time)
   draw_return(middle + 112, y, -1, "blocked", 22, Colours.GREY, time)
   for i, caption in ipairs({ "TWIST", "SMASH", "BLOCK" }) do

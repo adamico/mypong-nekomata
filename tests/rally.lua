@@ -1,3 +1,5 @@
+-- A Rally's rules: its speed, each kind of Return, and the Rally length.
+
 local Rally = require("src.rally")
 local T = require("tests.support")
 

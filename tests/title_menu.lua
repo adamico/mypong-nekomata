@@ -1,3 +1,5 @@
+-- How the title's menu moves, chooses and changes settings.
+
 local TitleMenu = require("src.title_menu")
 local T = require("tests.support")
 

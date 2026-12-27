@@ -1,3 +1,5 @@
+-- How frames become rules steps, and that each press reaches exactly one of them.
+
 local Clock = require("src.clock")
 local T = require("tests.support")
 

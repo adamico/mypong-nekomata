@@ -56,7 +56,7 @@ function Hitboxes.draw(session)
   local opening, ball = session.opening, session.ball
   if opening:is_over() then
     local x, y = View.to_screen(ball.x, ball.z)
-    gfx.circ(x, y, Measures.BALL_R * View.SCALE, Colours.RED)
+    gfx.circ(x, y, View.BALL_R, Colours.RED)
   end
   if not opening:paddles_are_in() then return end
   for _, paddle in ipairs(session:paddles_in_play()) do

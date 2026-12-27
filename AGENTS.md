@@ -39,7 +39,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Pause menu**: it's Nekomata's, and `src/pause_menu.lua` alone puts items in it. Enter opens it, so
   Enter can't do anything else.
 - **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
-  its check. It's `State.saved` while the game runs.
+  its check. It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
+  "Clear Save Data", which Nekomata does without telling the game.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once.
 - **Devices**: `src/controls.lua` alone reads them, the mouse through `src/mouse.lua` and gamepads through

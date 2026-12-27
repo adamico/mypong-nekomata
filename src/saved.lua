@@ -43,6 +43,12 @@ function Saved.load()
   return Saved.from(ok and raw)
 end
 
+-- Whether anything is saved, damaged or not.
+function Saved.exists()
+  local ok, raw = pcall(neko.load)
+  return not ok or raw ~= nil
+end
+
 ---@param saved Saved
 function Saved.store(saved)
   neko.save(saved)

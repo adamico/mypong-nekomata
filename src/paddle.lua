@@ -116,10 +116,9 @@ function Paddle:hold()
   self.prev_z, self.prev_rot = self.z, self:rot()
 end
 
--- Locks the Paddle upright and still for `duration` seconds, STAGGER_T unless given, whatever its
--- Stroke was doing.
-function Paddle:stagger(duration)
-  self.stroke:stagger(duration or Paddle.STAGGER_T)
+-- Locks the Paddle upright and still for STAGGER_T seconds, whatever its Stroke was doing.
+function Paddle:stagger()
+  self.stroke:stagger(Paddle.STAGGER_T)
   self.vz = 0
 end
 
@@ -129,12 +128,6 @@ function Paddle:release()
   self.vz = 0
   self.stroke:reset()
   self:hold()
-end
-
--- Back in the middle of its end, as `release` leaves it: a new Session.
-function Paddle:reset()
-  self.z = 0
-  self:release()
 end
 
 -- A Paddle driven flat out from a standstill, in steps of `dt`, moved as `step` moves one on the

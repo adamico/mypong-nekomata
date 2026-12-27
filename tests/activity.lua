@@ -1,3 +1,5 @@
+-- Whether anyone's there: presses, mouse moves and coming back from a pause.
+
 local Activity = require("src.activity")
 local T = require("tests.support")
 

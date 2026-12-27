@@ -1,9 +1,9 @@
 -- Reads gamepads through Nekomata's actions. A gamepad goes by its player number there, which it
 -- gets on its first press (`input.joined`). src/devices.lua says which side each one plays.
 
-local Gamepads = {}
+local Devices = require("src.devices")
 
-local MAX_PLAYERS = 4
+local Gamepads = {}
 
 -- Every action a gamepad has. The sticks and the d-pad are the directions.
 local ACTIONS = {
@@ -35,7 +35,7 @@ end
 ---@return Devices.Gamepads
 function Gamepads.joined()
   local joined = {}
-  for number = 1, MAX_PLAYERS do
+  for number = 1, Devices.MAX_GAMEPADS do
     if input.last_source(number) == input.SOURCE_GAMEPAD then
       joined[number] = any({ number }, ACTIONS, input.pressed)
     end

@@ -1,3 +1,5 @@
+-- The Adaptive CPU level's rules: its skill, what it learns of its opponent, and what it keeps.
+
 local Adaptive = require("src.adaptive")
 local T = require("tests.support")
 

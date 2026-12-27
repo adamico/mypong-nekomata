@@ -1,3 +1,5 @@
+-- How a Paddle moves, turns, Staggers and changes hands.
+
 local Paddle = require("src.paddle")
 local T = require("tests.support")
 
@@ -92,7 +94,7 @@ tests["a Stagger stops a moving Paddle at once and holds it still until it ends"
   local paddle = Paddle.new(T.RIGHT)
   hold(paddle, { dir = DOWN }, 0.2)
   local z = paddle.z
-  paddle:stagger(0.5)
+  paddle:stagger()
   T.equal(paddle.vz, 0)
   T.ok(paddle.stroke:is_staggered())
   while paddle.stroke:is_staggered() do hold(paddle, { dir = DOWN }, DT) end
@@ -157,15 +159,6 @@ local function busy(side)
   hold(paddle, { fire = true, dir = UP }, 0.2)
   T.ok(paddle.stroke:is_twisting())
   return paddle
-end
-
-tests["reset puts a Paddle back in the middle, upright and still, waiting for a fresh press of Fire"] = function()
-  local paddle = busy(T.LEFT)
-  paddle:reset()
-  T.same_list({ paddle.z, paddle.vz, paddle.prev_z, paddle.prev_rot, paddle:rot() }, { 0, 0, 0, 0, 0 })
-  T.ok(paddle.stroke:is_upright())
-  hold(paddle, { fire = true, dir = UP }, 0.1)
-  T.ok(paddle.stroke:is_upright())
 end
 
 tests["release leaves a Paddle where it is, stopped, upright and waiting for a fresh press of Fire"] = function()

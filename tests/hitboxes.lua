@@ -1,3 +1,5 @@
+-- That the hitboxes drawn are the shapes the Court's collisions use.
+
 local Court = require("src.court")
 local Hitboxes = require("src.hitboxes")
 local Paddle = require("src.paddle")

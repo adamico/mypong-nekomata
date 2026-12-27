@@ -1,3 +1,5 @@
+-- What each event looks like: sparks, ripples, shake and Paddles that squash or give way.
+
 local Impact = require("src.impact")
 local Random = require("src.random")
 local Session = require("src.session")

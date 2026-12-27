@@ -1,3 +1,5 @@
+-- When the Music plays, on a stand-in for Nekomata's songs.
+
 local T = require("tests.support")
 
 local tests = {}

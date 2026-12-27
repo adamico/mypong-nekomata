@@ -19,8 +19,6 @@ local TAG_X = Measures.PADDLE_X - 2.2
 local TAG_HOLD, TAG_FADE = 1.4, 0.9 -- seconds
 local TAG_RISE = 8 -- pixels a second, as it fades
 
-local DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
-
 function Hud.new()
   return { tag_ages = { 0, 0 }, tags = {} }
 end
@@ -37,7 +35,7 @@ end
 function Hud.draw_on_floor(session)
   for player, points in ipairs(session.match and session.match:points() or {}) do
     local x, y = View.to_screen(session.paddles[player].side * POINTS_X, POINTS_Z)
-    Text.centred(points, x, y, DARK[player], POINTS_SCALE)
+    Text.centred(points, x, y, View.PADDLE_DARK[player], POINTS_SCALE)
   end
   if session.rally.length > 0 then
     local x, y = View.to_screen(0, RALLY_Z)

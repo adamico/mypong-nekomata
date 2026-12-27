@@ -1,5 +1,6 @@
 -- Turns devices into each player's input for a frame. Everything that reads a device is here, or in
--- src/mouse.lua and src/gamepads.lua for those, and everything else asks it.
+-- src/mouse.lua and src/gamepads.lua for those, and everything else asks it. The `devices` it's given are
+-- `State.devices`.
 
 local Activity = require("src.activity")
 local Devices = require("src.devices")
@@ -52,10 +53,6 @@ local PROMPTS = {
   cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, hitboxes = { "H" },
 }
 
--- `State.devices`, given each frame by `Controls.update`; until then, and just after a live reload,
--- no gamepad.
-local devices = Devices.new()
-
 local ALL_KEYS = {}
 for name, key in pairs(input) do
   if name:find("^KEY_") then table.insert(ALL_KEYS, key) end
@@ -81,27 +78,26 @@ end
 -- One frame, before anything asks: which gamepads there are, which device is in use, and whether
 -- anyone's there.
 function Controls.update(state)
-  devices = state.devices
   local gamepads, key_pressed = Gamepads.joined(), any(ALL_KEYS, input.key_pressed)
-  Devices.update(devices, gamepads, key_pressed)
+  Devices.update(state.devices, gamepads, key_pressed)
   local pressed = key_pressed or Mouse.used() or Gamepads.used(gamepads)
   Activity.update(state.activity, pressed, input.mouse())
 end
 
 -- What to press for a control on the device in use, for `Prompt.draw`. Nil when it's a gamepad and
 -- the control only has a key.
-function Controls.prompt(control)
+function Controls.prompt(devices, control)
   if devices.in_use == "keyboard" then return PROMPTS[control] end
-  return Controls.gamepad_prompt(control)
+  return Controls.gamepad_prompt(devices, control)
 end
 
 -- The same, with the control's key when the gamepad in use has nothing for it.
-function Controls.prompt_or_key(control)
-  return Controls.prompt(control) or PROMPTS[control]
+function Controls.prompt_or_key(devices, control)
+  return Controls.prompt(devices, control) or PROMPTS[control]
 end
 
 -- What to press for a control on the gamepad in use, or on any gamepad when none is.
-function Controls.gamepad_prompt(control)
+function Controls.gamepad_prompt(devices, control)
   local in_use = devices.in_use
   return Gamepads.prompt(control, in_use ~= "keyboard" and in_use or nil)
 end
@@ -109,7 +105,7 @@ end
 -- Did a player of these sides just press Fire? For the screens around a Session.
 ---@param sides Session.Side[]
 ---@param mouse Mouse
-function Controls.fire_pressed(sides, mouse)
+function Controls.fire_pressed(devices, sides, mouse)
   if mouse:fire_pressed(sides) or Gamepads.fire_pressed(devices.joined) then return true end
   if has_lone_player(sides) then return any(WHOLE_KEYBOARD.fire, input.key_pressed) end
   for _, keys in ipairs(SHARED_KEYBOARD) do
@@ -132,7 +128,7 @@ end
 
 -- What was just asked of a menu, by its keys or any gamepad. A gamepad's back button chooses "title".
 ---@return TitleMenu.Input
-function Controls.menu()
+function Controls.menu(devices)
   local asked = Gamepads.menu(devices.joined)
   return {
     move = util.clamp(asked.move + pressed_way(MENU.up, MENU.down), -1, 1),
@@ -144,12 +140,12 @@ end
 -- The Playground's own controls just pressed, for `Playground.control`. The way back to the title is
 -- the menus', so a gamepad has it too.
 ---@return string[]
-function Controls.playground()
+function Controls.playground(devices)
   local pressed = {}
   for _, control in ipairs(PLAYGROUND) do
     if input.key_pressed(control[2]) then table.insert(pressed, control[1]) end
   end
-  if Controls.menu().choice == "title" then table.insert(pressed, "title") end
+  if Controls.menu(devices).choice == "title" then table.insert(pressed, "title") end
   return pressed
 end
 
@@ -167,7 +163,7 @@ end
 ---@param sides Session.Side[]
 ---@param mouse Mouse
 ---@return Paddle.Input[]
-function Controls.read(sides, mouse)
+function Controls.read(devices, sides, mouse)
   local inputs = {}
   for player in ipairs(sides) do
     inputs[player] = read_devices(player, Devices.playing(devices, sides, player))

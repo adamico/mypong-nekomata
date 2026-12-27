@@ -1,6 +1,11 @@
+-- How the mouse steers and Fires, on a stand-in for Nekomata's input.
+
 local Controls = require("src.controls")
+local Devices = require("src.devices")
 local Mouse = require("src.mouse")
 local T = require("tests.support")
+
+local NO_GAMEPAD = Devices.new()
 
 local tests = {}
 
@@ -29,27 +34,27 @@ end
 tests["the mouse steers from the first time it moves, to where the pointer is"] = function()
   with_mouse(function(device)
     local mouse = Mouse.new(1)
-    T.equal(Controls.read(ONE_PLAYER, mouse)[1].aim, nil, "before it moves")
+    T.equal(Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1].aim, nil, "before it moves")
     device.y = MIDDLE_Y + 3 * UNIT
-    T.equal(Controls.read(ONE_PLAYER, mouse)[1].aim, 3)
-    T.equal(Controls.read(ONE_PLAYER, mouse)[1].aim, 3, "once it's still")
+    T.equal(Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1].aim, 3)
+    T.equal(Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1].aim, 3, "once it's still")
   end)
 end
 
 tests["a movement key takes over from the mouse until it moves again"] = function()
   with_mouse(function(device)
     local mouse = Mouse.new(1)
-    Controls.read(ONE_PLAYER, mouse)
+    Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)
     device.y = MIDDLE_Y + UNIT
-    Controls.read(ONE_PLAYER, mouse)
+    Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)
     device.keys[input.KEY_W], device.y = true, MIDDLE_Y + 2 * UNIT
-    local held = Controls.read(ONE_PLAYER, mouse)[1]
+    local held = Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1]
     T.equal(held.dir, -1)
     T.equal(held.aim, nil, "with the key held")
     device.keys[input.KEY_W] = nil
-    T.equal(Controls.read(ONE_PLAYER, mouse)[1].aim, nil, "with the key let go")
+    T.equal(Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1].aim, nil, "with the key let go")
     device.y = MIDDLE_Y - UNIT
-    T.equal(Controls.read(ONE_PLAYER, mouse)[1].aim, -1)
+    T.equal(Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)[1].aim, -1)
   end)
 end
 
@@ -61,9 +66,9 @@ tests["the mouse is only its player's, and no one's when no one has it or the CP
       { TWO_PLAYERS, 0, false, false }, { ONE_PLAYER, 2, false, false },
     }) do
       local mouse = Mouse.new(case[2])
-      Controls.read(case[1], mouse)
+      Controls.read(NO_GAMEPAD, case[1], mouse)
       device.y = device.y + 1
-      local inputs = Controls.read(case[1], mouse)
+      local inputs = Controls.read(NO_GAMEPAD, case[1], mouse)
       for player = 1, 2 do
         T.equal(inputs[player].fire, case[2 + player], "player " .. player .. "'s Fire with the mouse at " .. case[2])
         T.equal(inputs[player].aim ~= nil, case[2 + player], "player " .. player .. "'s aim")
@@ -75,10 +80,10 @@ end
 tests["a click plays again, for whoever has the mouse"] = function()
   with_mouse(function(device)
     device.clicked = true
-    T.equal(Controls.fire_pressed(ONE_PLAYER, Mouse.new(1)), true)
-    T.equal(Controls.fire_pressed(TWO_PLAYERS, Mouse.new(2)), true)
-    T.equal(Controls.fire_pressed(ONE_PLAYER, Mouse.new(2)), false)
-    T.equal(Controls.fire_pressed(TWO_PLAYERS, Mouse.new(0)), false)
+    T.equal(Controls.fire_pressed(NO_GAMEPAD, ONE_PLAYER, Mouse.new(1)), true)
+    T.equal(Controls.fire_pressed(NO_GAMEPAD, TWO_PLAYERS, Mouse.new(2)), true)
+    T.equal(Controls.fire_pressed(NO_GAMEPAD, ONE_PLAYER, Mouse.new(2)), false)
+    T.equal(Controls.fire_pressed(NO_GAMEPAD, TWO_PLAYERS, Mouse.new(0)), false)
   end)
 end
 
@@ -87,16 +92,16 @@ tests["the cursor hides while the mouse plays, and shows in the menus and the pa
     Mouse.show_cursor(nil)
     T.equal(device.cursor, true, "on the title of a fresh game")
     local mouse = Mouse.new(1)
-    Controls.read(ONE_PLAYER, mouse)
+    Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)
     Mouse.show_cursor(mouse)
     T.equal(device.cursor, false, "in play")
     Mouse.show_cursor(mouse) -- a frame drawn with nothing read
     T.equal(device.cursor, true, "when play stands still")
-    Controls.read(ONE_PLAYER, mouse)
+    Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)
     Mouse.show_cursor(mouse)
     T.equal(device.cursor, false, "back in play")
     local keys_only = Mouse.new(0)
-    Controls.read(ONE_PLAYER, keys_only)
+    Controls.read(NO_GAMEPAD, ONE_PLAYER, keys_only)
     Mouse.show_cursor(keys_only)
     T.equal(device.cursor, true, "in play with no one on the mouse")
   end)

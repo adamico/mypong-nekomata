@@ -1,3 +1,5 @@
+-- What the keys and gamepads do, on a stand-in for Nekomata's input. The mouse's are in tests/mouse.lua.
+
 local Activity = require("src.activity")
 local Controls = require("src.controls")
 local Devices = require("src.devices")
@@ -9,7 +11,8 @@ local tests = {}
 local PAD = 2 -- a gamepad's player number
 
 -- Runs `play(device)` with a stand-in for Nekomata's input: `device` has the `keys` and the gamepad's
--- `buttons` that are down and were just pressed, and the pointer's `y`. The gamepad joins with `pad`.
+-- `buttons` that are down and were just pressed, and the pointer's `y`. The gamepad joins with `pad`. Its `devices`
+-- are `State.devices`.
 local function with_devices(play)
   local real = input
   local device = { keys = {}, buttons = {}, y = 100, clicked = false, scroll = 0, pad = false }
@@ -25,6 +28,7 @@ local function with_devices(play)
     mouse_scroll = function() return device.scroll end,
   }, { __index = real })
   local state = { devices = Devices.new(), activity = Activity.new() }
+  device.devices = state.devices
   -- One frame. Returns whether someone's there.
   function device.frame()
     Controls.update(state)
@@ -32,7 +36,6 @@ local function with_devices(play)
   end
   local ok, message = pcall(play, device)
   input = real
-  Controls.update({ devices = Devices.new(), activity = Activity.new() })
   if not ok then error(message, 0) end
 end
 
@@ -61,12 +64,12 @@ end
 
 tests["X and a gamepad's back button both leave the Playground"] = function()
   with_devices(function(device)
-    T.same_list(Controls.playground(), {})
+    T.same_list(Controls.playground(device.devices), {})
     device.keys = { [input.KEY_X] = true }
-    T.same_list(Controls.playground(), { "title" })
+    T.same_list(Controls.playground(device.devices), { "title" })
     device.keys, device.pad, device.buttons = {}, true, { [input.BTN2] = true }
     device.frame()
-    T.same_list(Controls.playground(), { "title" })
+    T.same_list(Controls.playground(device.devices), { "title" })
   end)
 end
 
@@ -74,15 +77,15 @@ tests["the Playground's controls keep their keys on screen while a gamepad is in
   with_devices(function(device)
     device.pad, device.buttons = true, { [input.BTN1] = true }
     device.frame()
-    T.equal(Controls.prompt("serve_again"), nil, "on the gamepad")
-    T.same_list(Controls.prompt_or_key("serve_again"), { "R" })
-    T.same_list(Controls.prompt_or_key("title"), { "B" })
+    T.equal(Controls.prompt(device.devices, "serve_again"), nil, "on the gamepad")
+    T.same_list(Controls.prompt_or_key(device.devices, "serve_again"), { "R" })
+    T.same_list(Controls.prompt_or_key(device.devices, "title"), { "B" })
   end)
 end
 
 -- Who moves down with the key or the button now held: "cyan", "orange", "both" or "no one".
-local function moved(sides, mouse)
-  local inputs = Controls.read(sides, mouse)
+local function moved(devices, sides, mouse)
+  local inputs = Controls.read(devices, sides, mouse)
   local cyan, orange = inputs[T.CYAN].dir == 1, inputs[T.ORANGE].dir == 1
   return cyan and orange and "both" or cyan and "cyan" or orange and "orange" or "no one"
 end
@@ -96,11 +99,11 @@ tests["a side that changes hands in the Playground changes who the keys and the 
       sides[1], sides[2] = cyan, orange
       local case = cyan .. " and " .. orange
       device.buttons, device.keys = {}, { [input.KEY_S] = true }
-      T.equal(moved(sides, mouse), by_w, "S with " .. case)
+      T.equal(moved(device.devices, sides, mouse), by_w, "S with " .. case)
       device.keys = { [input.KEY_DOWN] = true }
-      T.equal(moved(sides, mouse), by_arrow, "down with " .. case)
+      T.equal(moved(device.devices, sides, mouse), by_arrow, "down with " .. case)
       device.keys, device.buttons = {}, { [input.DOWN] = true }
-      T.equal(moved(sides, mouse), by_gamepad, "the gamepad with " .. case)
+      T.equal(moved(device.devices, sides, mouse), by_gamepad, "the gamepad with " .. case)
     end
     expect("player", "cpu", "cyan", "cyan", "cyan")
     expect("player", "empty", "cyan", "cyan", "cyan")
@@ -115,7 +118,7 @@ tests["the mouse stays its player's as the Playground's sides change hands"] = f
   with_devices(function(device)
     local mouse, sides = Mouse.new(2), { "player", "empty" }
     device.clicked = true
-    local function fires(player) return Controls.read(sides, mouse)[player].fire end
+    local function fires(player) return Controls.read(device.devices, sides, mouse)[player].fire end
     T.equal(fires(T.CYAN), false)
     T.equal(fires(T.ORANGE), false, "with no one there")
     sides[2] = "player"

@@ -1,3 +1,5 @@
+-- A Session's rules in a Match, from the Opening to the end. The Playground's are in tests/session_playground.lua.
+
 local Random = require("src.random")
 local Session = require("src.session")
 local T = require("tests.support")

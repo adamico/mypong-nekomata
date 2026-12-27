@@ -1,3 +1,5 @@
+-- A Session's rules in the Playground: end Walls, a speed set by hand and sides that change hands.
+
 local Session = require("src.session")
 local T = require("tests.support")
 

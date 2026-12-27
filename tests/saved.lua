@@ -1,3 +1,5 @@
+-- What's kept between visits, and what becomes of a damaged entry.
+
 local Saved = require("src.saved")
 local T = require("tests.support")
 

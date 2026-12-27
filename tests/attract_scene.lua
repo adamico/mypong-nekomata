@@ -1,3 +1,5 @@
+-- Attract mode on screen: when the title goes to it, what its keys do, and that it's silent and saves nothing.
+
 local Activity = require("src.activity")
 local Adaptive = require("src.adaptive")
 local Controls = require("src.controls")
@@ -55,7 +57,6 @@ local function with_game(play)
   game.state.scene = "title"
   Music.update(game.state) -- so that the next test's Music starts from its top
   input, song, Saved.store, Effects.play = real.input, real.song, real.store, real.play
-  Controls.update({ devices = Devices.new(), activity = Activity.new() })
   if not ok then error(message, 0) end
 end
 

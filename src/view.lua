@@ -9,11 +9,12 @@ local View = {}
 
 View.WIDTH, View.HEIGHT = 480, 270
 View.WALL_H = 10 -- how thick a Wall is
-View.PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE }
+View.PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE } -- each player's
+View.PADDLE_DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK } -- and its shade
 
-View.SCALE = 12 -- pixels to a Court unit
+local SCALE = 12 -- pixels to a Court unit
+View.BALL_R = Measures.BALL_R * SCALE -- the Ball's radius, in pixels
 
-local SCALE = View.SCALE
 local CENTRE_X, CENTRE_Y = View.WIDTH / 2, View.HEIGHT / 2
 local WALL_H, WALL_EDGE = View.WALL_H, 4 -- how much of a Wall is its side
 local SHADOW_X, SHADOW_Y = 2, 4 -- how far a piece's shadow falls from it
@@ -26,9 +27,7 @@ local TREMBLE, TREMBLE_RATE = 1.5, 90 -- a Staggered Paddle's, in pixels and rad
 local FLASH_HZ, FLICKER_HZ = 12, 20
 local STAGGER_RIM = 2 -- how much of a Staggered Paddle keeps its colour, in pixels
 local SQUASH_THIN, SQUASH_LONG = 0.35, 0.12 -- how much of its size a squashed Paddle loses and gains
-local SQUASH_BACK, GIVE_BACK = 2, 6 -- how far a hit and a Block push a Paddle back, in pixels
-
-local PADDLE_DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
+local SQUASH_BACK, GIVE_BACK = 2, 6 -- how far a Return and a Block push a Paddle back, in pixels
 
 -- Where a point of the Court is on the screen.
 function View.to_screen(x, z)
@@ -98,14 +97,14 @@ end
 -- A turned Paddle's two halves: the Backward half, which Smashes, lit, and the Forward half dark.
 local function draw_halves(player, face, x, y, along, r, rot)
   local dx, dy = math.sin(rot) * along * face, math.cos(rot) * along * face
-  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, PADDLE_DARK[player])
-  gfx.circ_fill(x - dx, y - dy, r - 1, PADDLE_DARK[player])
+  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, View.PADDLE_DARK[player])
+  gfx.circ_fill(x - dx, y - dy, r - 1, View.PADDLE_DARK[player])
   gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
 end
 
 local function draw_body(player, x, y, along, r, rot)
   draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
-  draw_capsule(x, y, along, r, rot, PADDLE_DARK[player])
+  draw_capsule(x, y, along, r, rot, View.PADDLE_DARK[player])
   draw_capsule(x, y, along, r - 1, rot, View.PADDLE_COLOURS[player])
 end
 
@@ -116,7 +115,7 @@ function View.draw_turned_paddle(player, face, x, y, rot)
   draw_halves(player, face, x, y, along, r, rot)
 end
 
--- In the Opening a Paddle pops up as a ball, then grows to its length. A hit squashes it against
+-- In the Opening a Paddle pops up as a ball, then grows to its length. A Return squashes it against
 -- its end of the Court, and a Block makes it give way: `look` says how much of each is left (0 to 1).
 local function draw_paddle(paddle, look, opening, blend, time)
   local since = opening:since_paddles()
@@ -159,7 +158,7 @@ end
 local function draw_ball(session, blend, time)
   local ball, rally = session.ball, session.rally
   local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
-  local r = Measures.BALL_R * SCALE * View.pop(session.opening:since_ball(), Opening.BALL_POP)
+  local r = View.BALL_R * View.pop(session.opening:since_ball(), Opening.BALL_POP)
   if r <= 0 then return end
   View.draw_ball_at(x, y, r, rally.smashed and "smashed" or rally.blocked and "blocked", time)
 end

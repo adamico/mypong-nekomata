@@ -35,7 +35,7 @@ function Title.update(state, dt)
   local title, menu = state.title, state.menu
   title.age = title.age + dt
   EmptyCourt.update(state, dt)
-  local outcome = TitleMenu.step(menu, Controls.menu(), state.saved)
+  local outcome = TitleMenu.step(menu, Controls.menu(state.devices), state.saved)
   title.cursor = util.lerp(menu.at, title.cursor, math.exp(-CURSOR_SPEED * dt))
   if outcome.changed then Saved.store(state.saved) end
   if outcome.setup then state.setup = outcome.setup end
@@ -43,14 +43,14 @@ function Title.update(state, dt)
   return outcome.scene or title.alone >= ATTRACT_WAIT and "attract" or nil
 end
 
-local function draw_row(row, y, is_at, saved)
-  Prompt.draw({ Controls.prompt(row.choice) }, MENU_LEFT + 14, y)
+local function draw_row(row, y, is_at, state)
+  Prompt.draw({ Controls.prompt(state.devices, row.choice) }, MENU_LEFT + 14, y)
   gfx.text(row.words, WORDS_X, y, is_at and Colours.YELLOW or Colours.WHITE)
-  local value = row.value and row.value(saved)
+  local value = row.value and row.value(state.saved)
   if not value then return end
   local right = MENU_LEFT + MENU_W - 16
   if row.change and is_at then
-    local arrow = Controls.prompt("menu_change")
+    local arrow = Controls.prompt(state.devices, "menu_change")
     local keys = { { arrow[1] }, value, { arrow[2] } }
     Prompt.draw(keys, right - Prompt.width(keys), y, Colours.YELLOW)
   else
@@ -75,7 +75,7 @@ local function draw_menu(state)
   gfx.rect_fill(MENU_LEFT - 4, top - 5, MENU_W + 8, height + 8, Colours.BLACK, 0.75)
   gfx.rect(MENU_LEFT - 4, top - 5, MENU_W + 8, height + 8, Colours.WALL_DARK)
   draw_cursor(util.round(top + (state.title.cursor - 1) * ROW_H))
-  for i, row in ipairs(rows) do draw_row(row, top + (i - 1) * ROW_H, i == state.menu.at, state.saved) end
+  for i, row in ipairs(rows) do draw_row(row, top + (i - 1) * ROW_H, i == state.menu.at, state) end
 end
 
 local function draw_prompt(y, items)
@@ -83,14 +83,15 @@ local function draw_prompt(y, items)
 end
 
 function Title.draw(state)
+  local devices = state.devices
   EmptyCourt.draw(state)
   Logo.draw(X, LOGO_Y, state.title.age, state.time)
   Text.centred(RULES, X, RULES_Y + 6, Colours.WHITE)
   draw_prompt(CONTROLS_Y, {
-    Controls.prompt("move"), "move  ", Controls.prompt("fire"), "hold and move to Twist, let go to Smash",
+    Controls.prompt(devices, "move"), "move  ", Controls.prompt(devices, "fire"), "hold and move to Twist, let go to Smash",
   })
   draw_menu(state)
-  draw_prompt(PROMPT_Y, { Controls.prompt("menu_move"), "move  ", Controls.prompt("confirm"), "choose" })
+  draw_prompt(PROMPT_Y, { Controls.prompt(devices, "menu_move"), "move  ", Controls.prompt(devices, "confirm"), "choose" })
 end
 
 return Title

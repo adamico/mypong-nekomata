@@ -13,8 +13,6 @@ local SHADOW_X, SHADOW_Y = 3, 6
 local LETTER_POP, LETTER_GAP = 0.35, 0.07 -- seconds: how long each takes to pop up, and how far apart
 local FLAMES, FLAME_H = 9, 9 -- the tongues of fire over the Ball, and how high they lick
 
-Logo.HEIGHT = HEIGHT + 2 * R
-
 -- Points round part of an oval, for a letter's curve. Angles in degrees, clockwise from the right.
 local function curve(x, y, rx, ry, from, to)
   local points = {}
@@ -45,8 +43,6 @@ local LETTERS = {
 local WIDTH = -GAP
 for _, letter in ipairs(LETTERS) do WIDTH = WIDTH + letter.w + 2 * R + GAP end
 
-local DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
-
 -- A letter's lines, `r` around, sized by `size` from its middle at (x, y).
 local function draw_lines(letter, x, y, r, size, colour, alpha)
   for _, points in ipairs(letter) do
@@ -62,7 +58,7 @@ end
 
 local function draw_letter(letter, x, y, size)
   draw_lines(letter, x + SHADOW_X, y + SHADOW_Y, R * size, size, Colours.SHADOW)
-  draw_lines(letter, x, y, R * size, size, DARK[letter.player])
+  draw_lines(letter, x, y, R * size, size, View.PADDLE_DARK[letter.player])
   draw_lines(letter, x, y - 1, (R - 1) * size, size, View.PADDLE_COLOURS[letter.player])
   draw_lines(letter, x - 1, y - 4, size, size, Colours.WHITE, 0.6)
 end

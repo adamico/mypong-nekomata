@@ -1,3 +1,5 @@
+-- How a flick of the mouse points a Twist.
+
 local Flick = require("src.flick")
 local Random = require("src.random")
 local Session = require("src.session")

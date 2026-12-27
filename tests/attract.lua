@@ -1,3 +1,6 @@
+-- Attract mode's rules: two CPU opponents that adapt, and a whole Match between them. Its scene is in
+-- tests/attract_scene.lua.
+
 local CpuSides = require("src.cpu_sides")
 local Random = require("src.random")
 local Session = require("src.session")

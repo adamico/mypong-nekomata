@@ -1,3 +1,5 @@
+-- What each of the Playground's controls does. The rules behind them are in tests/session_playground.lua.
+
 local Adaptive = require("src.adaptive")
 local CpuLevels = require("src.cpu_levels")
 local CpuSides = require("src.cpu_sides")

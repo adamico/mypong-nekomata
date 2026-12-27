@@ -1,3 +1,5 @@
+-- The Sound effect each event plays: which one, how often and from where.
+
 local Effects = require("sounds.effects")
 local Feedback = require("src.feedback")
 local Paddle = require("src.paddle")
@@ -39,20 +41,20 @@ end
 
 local tests = {}
 
-tests["a Ball resting against a Paddle knocks on, but never faster than ten times a second"] = function()
+tests["a Ball resting against a Paddle sounds again and again, but never faster than ten times a second"] = function()
   local played = heard(120, function(step) return { touch(CYAN, step == 1) } end)
-  T.ok(#played >= 5 and #played <= 10, #played .. " knocks in a second")
-  for i = 2, #played do T.ok(played[i].at - played[i - 1].at >= 0.1 - 1e-9, "a tenth of a second between knocks") end
+  T.ok(#played >= 5 and #played <= 10, #played .. " sounds in a second")
+  for i = 2, #played do T.ok(played[i].at - played[i - 1].at >= 0.1 - 1e-9, "a tenth of a second between two sounds") end
 end
 
-tests["a Ball that keeps leaving a Paddle and touching it again knocks no faster"] = function()
+tests["a Ball that keeps leaving a Paddle and touching it again sounds no more often"] = function()
   local played = heard(120, function(step) if step % 3 == 0 then return { touch(CYAN, true) } end end)
-  T.ok(#played >= 5 and #played <= 10, #played .. " knocks in a second")
+  T.ok(#played >= 5 and #played <= 10, #played .. " sounds in a second")
 end
 
-tests["one Paddle's knock doesn't hush the other's"] = function()
+tests["one Paddle's Side touch doesn't hush the other's"] = function()
   local played = heard(2, function(step) return { touch(step == 1 and CYAN or ORANGE, true) } end)
-  T.equal(#played, 2, "knocks")
+  T.equal(#played, 2, "Sound effects")
 end
 
 tests["each sound comes from its place on the Court"] = function()

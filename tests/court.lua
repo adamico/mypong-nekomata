@@ -1,3 +1,5 @@
+-- The Court's collisions: the Ball against the Walls and the Paddles, and its way out.
+
 local Court = require("src.court")
 local Measures = require("src.measures")
 local Paddle = require("src.paddle")

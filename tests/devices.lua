@@ -1,3 +1,5 @@
+-- Which device plays which side, and which is in use.
+
 local Devices = require("src.devices")
 local T = require("tests.support")
 

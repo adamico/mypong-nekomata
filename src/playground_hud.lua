@@ -69,17 +69,18 @@ end
 
 -- Around the Court: who plays each side beside its end Wall, and the other controls below.
 ---@param cpu_level integer
-function PlaygroundHud.draw_around(session, cpu_level)
+---@param devices Devices
+function PlaygroundHud.draw_around(session, cpu_level, devices)
   for player, control in ipairs({ "cyan_side", "orange_side" }) do
     local x = player == 1 and MARGIN or View.WIDTH - MARGIN
-    centred_prompt({ Controls.prompt_or_key(control) }, x, WHO_Y - 16)
+    centred_prompt({ Controls.prompt_or_key(devices, control) }, x, WHO_Y - 16)
     Text.centred(WHO[session.sides[player]], x, WHO_Y + 6, View.PADDLE_COLOURS[player])
   end
   gfx.rect_fill(0, CONTROLS_Y - 1, View.WIDTH, View.HEIGHT - CONTROLS_Y + 1, Colours.BLACK)
   centred_prompt({
-    Controls.prompt_or_key("serve_again"), "serve again ", Controls.prompt_or_key("speed"), "speed ",
-    Controls.prompt_or_key("cpu_level"), "CPU: " .. CpuLabel.name(cpu_level) .. " ",
-    Controls.prompt_or_key("hitboxes"), "hitboxes ", Controls.prompt_or_key("title"), "title",
+    Controls.prompt_or_key(devices, "serve_again"), "serve again ", Controls.prompt_or_key(devices, "speed"), "speed ",
+    Controls.prompt_or_key(devices, "cpu_level"), "CPU: " .. CpuLabel.name(cpu_level) .. " ",
+    Controls.prompt_or_key(devices, "hitboxes"), "hitboxes ", Controls.prompt_or_key(devices, "title"), "title",
   }, View.WIDTH / 2, CONTROLS_Y, Colours.WALL)
 end
 

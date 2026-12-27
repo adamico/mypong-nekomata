@@ -1,3 +1,5 @@
+-- How the Backdrop moves and which Backdrop pattern shows.
+
 local Backdrop = require("src.backdrop")
 local Random = require("src.random")
 local Session = require("src.session")

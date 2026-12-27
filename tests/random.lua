@@ -1,3 +1,5 @@
+-- That the random numbers are the Omarchy version's.
+
 local Random = require("src.random")
 local T = require("tests.support")
 

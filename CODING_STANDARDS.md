@@ -6,6 +6,7 @@ How code is written in `main.lua`, `src/` and `tests/`, beyond the Lua style and
 
 - A module does one job, and new behaviour gets a file of its own. `main.lua` only connects them.
 - A class has its own module, which returns it: objects in `State` then follow a live reload. No closures of ours in `State`.
+- Mutable state lives in `State`, never in a module. The exception is what has to be forgotten on a live reload: the Music's song, which the reload stops, and whether the pause menu has our item, which must be given the new code. That's a module's `local`, with a comment saying why.
 - A file starts with a comment that says what it's for.
 
 ## Rules

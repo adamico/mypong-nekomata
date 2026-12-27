@@ -1,3 +1,5 @@
+-- A Stroke's rules: the Twist, its Swing and a Stagger.
+
 local Stroke = require("src.stroke")
 local T = require("tests.support")
 

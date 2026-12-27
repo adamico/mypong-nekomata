@@ -74,7 +74,7 @@ function PLAYS.place(plan, view, t, z, dt)
 end
 
 -- Lets the Ball pass beside the face, then drives the Paddle's end into it, unless it's already past
--- the Paddle's centre, where the touch would knock it back towards its own end.
+-- the Paddle's centre, where the touch would send it back towards its own end.
 function PLAYS.ricochet(plan, view, _, face_z, dt)
   local me, ball, way = view.me, view.ball, plan.drive
   if not me.stroke:is_upright() or me.side * ball.x >= PADDLE_X then return 0, false end

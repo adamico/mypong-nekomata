@@ -39,13 +39,14 @@ The help, H on the title, shows them too.
 | D | CPU level |
 | 0 | Who has the mouse |
 | H | Help |
-| ↑ ↓ and Space, or a gamepad and A | Move through the menu and choose; left and right change a setting |
+| ↑ ↓ or W S and Space, or a gamepad and A | Move through the menu and choose; ← → change a setting |
 
 | During play | |
 | --- | --- |
 | Enter, Esc or P, or Start | Pause: volumes, back to title |
 | Shift + M | Sound on or off, anywhere |
 | Space or X, or A or B | When a Match is over: play again, or back to title |
+| 1, 2 or 3 | When a Match is over: one player, two players or the Playground |
 
 | In the Playground | |
 | --- | --- |

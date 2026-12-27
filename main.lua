@@ -8,6 +8,7 @@ local Mouse = require("src.mouse")
 local Music = require("src.music")
 local PauseMenu = require("src.pause_menu")
 local Saved = require("src.saved")
+local SaveClearing = require("src.save_clearing")
 local Scenes = require("src.scenes")
 local View = require("src.view")
 
@@ -32,6 +33,7 @@ end
 function _update(dt)
   State.time = State.time + dt
   Controls.update(State)
+  SaveClearing.update(State)
   Scenes:update(State, dt)
   Music.update(State)
   PauseMenu.update(State)
@@ -41,4 +43,5 @@ function _draw()
   Scenes:draw(State)
   Mouse.show_cursor(State.mouse)
   Activity.drawn(State.activity)
+  SaveClearing.drawn(State)
 end

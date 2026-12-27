@@ -4,7 +4,7 @@
 local Devices = {}
 
 local CYAN, ORANGE = 1, 2
-local MAX_GAMEPADS = 4 -- Nekomata's highest player number
+Devices.MAX_GAMEPADS = 4 -- Nekomata's highest player number
 
 -- The gamepads that have joined, by Nekomata's player number: was one of its buttons just pressed?
 ---@alias Devices.Gamepads table<integer, boolean>
@@ -29,7 +29,7 @@ function Devices.update(devices, joined, key_pressed)
   end
   if key_pressed or joined[devices.in_use] == nil then devices.in_use = "keyboard" end
   devices.joined = {}
-  for number = 1, MAX_GAMEPADS do
+  for number = 1, Devices.MAX_GAMEPADS do
     if joined[number] ~= nil then table.insert(devices.joined, number) end
     if joined[number] then devices.in_use = number end
     if joined[number] and not has_side[number] then

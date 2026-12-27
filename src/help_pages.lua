@@ -2,9 +2,9 @@
 --
 --   { heading = "One player" }
 --   { keys = { { "W", "S" }, "or", { "up", "down" } }, words = "Move" }   -- keys as in src/prompt.lua
---   { keys = function() ... end, words = "Fire" }                         -- keys that depend on the device
+--   { keys = function(devices) ... end, words = "Fire" }                  -- keys that depend on the device
 --   { words = "Words alone" }
---   { picture = function(y, time) ... end, height = 80 }                  -- drawn from `y` down
+--   { picture = function(y, time, devices) ... end, height = 80 }         -- drawn from `y` down
 --
 -- Only controls that exist belong here. A new device or kind of play gets a page of its own.
 
@@ -21,5 +21,7 @@ return {
 
   require("src.help.playground"),
 
-  require("src.help.menus"),
+  require("src.help.title"),
+
+  require("src.help.during_play"),
 }
