@@ -6,6 +6,8 @@
 //   name   what it shows
 //   kind   'match' or 'playground'
 //   sides  who plays cyan's and orange's: a scripted player from players.js, or 'cpu' for the CPU opponent
+//   starts who starts on each side, if not them: a scripted player plays only while the side is a player's
+//   controls  the Playground's own controls pressed, each a step and a name from record.js
 //   level  the CPU level, from 0 (Rookie), when there's a CPU opponent: its decisions are replayed from the seed
 //   seed   of the rules' random numbers
 //   steps  how long to record, at 120 a second, unless the Match ends first
@@ -33,6 +35,19 @@ module.exports = [
     sides: [rallies(2, 2, 1, 2, 2, 1, 2, 2, 1, 0), rallies(2, 2, 1, 2, 2, 1, 2, 2, 1, 0)] },
   { name: 'playground_end_walls', kind: 'playground', seed: 6, steps: 4800,
     sides: [shots('miss', 'smash3', 'plain', 'block1', 'miss'), shots('miss', 'plain', 'smash2')] },
+  // Who plays each side, the CPU level and the Serve changed by hand: with one player, two and none, in a Rally, as
+  // the Ball waits and in the Opening.
+  { name: 'playground_by_hand', kind: 'playground', level: 1, seed: 31, steps: 6000, starts: ['player', 'cpu'],
+    sides: [shots('plain', 'smash3', 'english'), shots('smash2', 'plain')],
+    controls: [[30, 'serve_again'], [600, 'faster'], [900, 'cpu_level'], [1000, 'serve_again'], [1010, 'slower'],
+      [1400, 'cyan_side'], [2000, 'serve_again'], [2030, 'faster'], [2031, 'faster'], [2500, 'orange_side'],
+      [2900, 'orange_side'], [3200, 'serve_again'], [3600, 'cyan_side'], [3800, 'serve_again'], [4000, 'cyan_side'],
+      [4300, 'serve_again'], [4700, 'slower'], [5000, 'orange_side'], [5000, 'faster'], [5400, 'cyan_side'],
+      [5400, 'serve_again']] },
+  // The speed set by hand up to its most, then sped up by Smashes to the Rally's own, then set back to its most.
+  { name: 'playground_top_speed', kind: 'playground', seed: 32, steps: 1900,
+    sides: [shots('smash3'), shots('smash3')],
+    controls: [...Array.from({ length: 22 }, (_, i) => [300 + i * 10, 'faster']), [1880, 'faster']] },
   { name: 'cpu_rookie', kind: 'match', level: 0, seed: 21, steps: 4800, sides: [shots('plain', 'english', 'smash2'), 'cpu'] },
   { name: 'cpu_club', kind: 'match', level: 1, seed: 22, steps: 4800, sides: [shots('plain', 'english', 'smash3'), 'cpu'] },
   { name: 'cpu_pro', kind: 'match', level: 2, seed: 23, steps: 4800, sides: [shots('smash3', 'plain', 'english'), 'cpu'] },

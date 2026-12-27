@@ -2,9 +2,10 @@
 -- replayed, and every step is compared with what that version's own code did. To add a recording,
 -- describe it in tools/recorder/matches.js: see there.
 
-local CourtReplay = require("tests.court_replay")
 local CpuSides = require("src.cpu_sides")
 local Paddle = require("src.paddle")
+local Playground = require("src.playground")
+local Rally = require("src.rally")
 local Random = require("src.random")
 local Recording = require("tests.recording")
 local Session = require("src.session")
@@ -21,28 +22,22 @@ local COLOURS = { "cyan", "orange" }
 -- What is compared within the tolerance, by the last word of its name. Everything else is exact.
 local MEASURES = { x = true, z = true, vx = true, vz = true, rot = true, nx = true, nz = true }
 
--- How the Ball, the Paddles and the Rally of `rules` stand, under the recordings' names.
-local function pieces_state(rules)
-  local ball, rally = rules.ball, rules.rally
+-- How things stand in `session`, under the recordings' names.
+local function session_state(session)
+  local ball, rally, match = session.ball, session.rally, session.match
   local state = {
+    phase = session.phase, frozen = session.hitstop > 0,
+    serve_to = session.serve_to, pattern = session.backdrop_pattern, serves_left = match and match.serves_left,
     ["ball.x"] = ball.x, ["ball.z"] = ball.z, ["ball.vx"] = ball.vx, ["ball.vz"] = ball.vz,
     ["rally.steps"] = rally.steps, ["rally.length"] = rally.length,
     ["rally.smashed"] = rally.smashed, ["rally.blocked"] = rally.blocked,
   }
   for player, colour in ipairs(COLOURS) do
-    local paddle = rules.paddles[player]
+    local paddle = session.paddles[player]
     state[colour .. ".z"], state[colour .. ".vz"], state[colour .. ".rot"] = paddle.z, paddle.vz, paddle:rot()
     state[colour .. ".returns"] = rally.returns[player]
+    if match then state[colour .. ".points"] = match:points()[player] end
   end
-  return state
-end
-
-local function session_state(session)
-  local state, points = pieces_state(session), session.match:points()
-  state.phase, state.frozen = session.phase, session.hitstop > 0
-  state.serve_to, state.pattern = session.serve_to, session.backdrop_pattern
-  state.serves_left = session.match.serves_left
-  for player, colour in ipairs(COLOURS) do state[colour .. ".points"] = points[player] end
   return state
 end
 
@@ -75,34 +70,24 @@ local function compare_decisions(session, inputs, recording)
   end
 end
 
--- A CPU side's inputs aren't taken from the recording: its CPU opponent decides them again, on the
--- random numbers it shares with the Session.
-local function session_replay(recording)
+-- What plays a recording again. A CPU side's inputs aren't taken from it: its CPU opponent decides them
+-- again, on the random numbers it shares with the Session.
+local function new_run(recording)
   local setup = recording.setup
   local sides, random = { setup.cyan, setup.orange }, Random.new(setup.seed)
-  local session = Session.new({ kind = setup.kind, sides = sides, random = random })
-  local cpu_sides = CpuSides.new({ sides = sides, level = setup.level and setup.level + 1, random = random })
+  local cpu_level = setup.level and setup.level + 1
   return {
-    step = function(_, recorded)
-      local inputs = cpu_sides:inputs(session, recorded, T.DT)
-      compare_decisions(session, inputs, recording)
-      return session:step(inputs, T.DT)
-    end,
-    state = function() return session_state(session) end,
-    expected_state = function() return recording.state end,
-    expected_events = function() return recording.events end,
+    session = Session.new({ kind = setup.kind, sides = sides, random = random }), saved = { cpu_level = cpu_level },
+    cpu_sides = CpuSides.new({ sides = sides, level = cpu_level, random = random }),
   }
 end
 
--- Until the Session can run a Playground (#8).
-local function playground_replay(recording)
-  local run = CourtReplay.new(recording)
-  run.state = pieces_state
-  return run
+local function step(run, recording)
+  for _, control in ipairs(recording.controls) do Playground.control(run, control) end
+  local inputs = run.cpu_sides:inputs(run.session, recording.inputs, T.DT)
+  compare_decisions(run.session, inputs, recording)
+  return run.session:step(inputs, T.DT)
 end
-
--- What replays each kind of Session.
-local REPLAYS = { match = session_replay, playground = playground_replay }
 
 -- An event's fields, under the recordings' names: a Paddle is its player's number, and what each
 -- player has goes by their colour.
@@ -133,12 +118,12 @@ end
 -- Replays a recording, failing at the first step that differs, with the first value that does.
 local function replay(name)
   local recording = Recording.open(name)
-  local run = REPLAYS[recording.setup.kind](recording)
+  local run = new_run(recording)
   while true do
-    compare(run:state(), run:expected_state(), ("%s, step %d: "):format(name, recording.at))
+    compare(session_state(run.session), recording.state, ("%s, step %d: "):format(name, recording.at))
     if not recording:next() then return end
-    local events = run:step(recording.inputs)
-    compare_events(events, run:expected_events(), ("%s, step %d: "):format(name, recording.at))
+    local events = step(run, recording)
+    compare_events(events, recording.events, ("%s, step %d: "):format(name, recording.at))
   end
 end
 
@@ -190,6 +175,19 @@ tests["a changed rule fails, naming the recording, the step and the first value 
   Paddle.SPEED = speed
   T.ok(not ok, "a faster Paddle went unnoticed")
   T.ok(message:match("^plain_returns, step %d+: cyan%.vz: expected %-?15, got %-?15%.5$"), message)
+end
+
+tests["a lower or higher top speed fails, for the Rally's and for the one set by hand in the Playground"] = function()
+  for _, limit in ipairs({ "MAX_DX", "PLAYGROUND_MAX_STEPS" }) do
+    for _, by in ipairs({ -0.5, 0.5 }) do
+      local real = Rally[limit]
+      Rally[limit] = real + by
+      local ok, message = pcall(replay, "playground_top_speed")
+      Rally[limit] = real
+      T.ok(not ok, ("%s %+g went unnoticed"):format(limit, by))
+      T.ok(message:match("^playground_top_speed, step %d+: "), message)
+    end
+  end
 end
 
 return tests

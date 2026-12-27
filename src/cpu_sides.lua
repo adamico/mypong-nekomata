@@ -5,6 +5,8 @@ local Cpu = require("src.cpu")
 
 ---@class CpuSides
 ---@field cpus table<integer, Cpu> by the player whose Paddle it plays
+---@field private level? integer
+---@field private random fun(): number
 local CpuSides = {}
 CpuSides.__index = CpuSides
 
@@ -15,11 +17,16 @@ CpuSides.__index = CpuSides
 
 ---@param options CpuSides.Options
 function CpuSides.new(options)
-  local cpus = {}
-  for player, who in ipairs(options.sides) do
-    if who == "cpu" then cpus[player] = Cpu.new({ level = options.level, random = options.random }) end
-  end
-  return setmetatable({ cpus = cpus }, CpuSides)
+  local cpu_sides = setmetatable({ cpus = {}, level = options.level, random = options.random }, CpuSides)
+  for player, who in ipairs(options.sides) do cpu_sides:change_hands(player, who) end
+  return cpu_sides
+end
+
+-- `who` plays `player`'s side from now on: a new CPU opponent if it's the CPU, else none.
+---@param player integer
+---@param who Session.Side
+function CpuSides:change_hands(player, who)
+  self.cpus[player] = who == "cpu" and Cpu.new({ level = self.level, random = self.random }) or nil
 end
 
 -- The inputs for `session`'s next step: `inputs`, with each CPU side's its CPU opponent's own. In a

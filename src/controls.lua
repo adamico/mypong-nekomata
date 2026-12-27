@@ -23,8 +23,15 @@ local WHOLE_KEYBOARD = {
 
 -- What the keys around a Session choose.
 local CHOICES = {
-  one_player = input.KEY_1, two_players = input.KEY_2, cpu_level = input.KEY_D, title = input.KEY_X,
-  help = input.KEY_H, mouse = input.KEY_0,
+  one_player = input.KEY_1, two_players = input.KEY_2, playground = input.KEY_3, cpu_level = input.KEY_D,
+  mouse = input.KEY_0, help = input.KEY_H, title = input.KEY_X,
+}
+
+-- The Playground's own controls, by the names src/playground.lua gives them, in the order they act.
+local PLAYGROUND = {
+  { "cyan_side", input.KEY_1 }, { "orange_side", input.KEY_2 }, { "serve_again", input.KEY_R },
+  { "faster", input.KEY_EQUAL }, { "slower", input.KEY_MINUS }, { "cpu_level", input.KEY_D },
+  { "hitboxes", input.KEY_H },
 }
 
 -- What moves through the menus. Enter isn't here: it opens Nekomata's pause menu.
@@ -36,10 +43,11 @@ local MENU = {
 
 -- The keys to show in a prompt for each of these controls, as src/prompt.lua draws them.
 local PROMPTS = {
-  one_player = { "1" }, two_players = { "2" }, cpu_level = { "D" }, title = { "X" },
-  help = { "H" }, mouse = { "0" },
+  one_player = { "1" }, two_players = { "2" }, playground = { "3" }, cpu_level = { "D" }, mouse = { "0" },
+  help = { "H" }, title = { "X" },
   menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
   move = { "W", "S" }, fire = { "Space" },
+  cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, hitboxes = { "H" },
 }
 
 -- `State.devices`, given each frame by `Controls.update`; until then, and just after a live reload,
@@ -81,6 +89,11 @@ function Controls.prompt(control)
   return Controls.gamepad_prompt(control)
 end
 
+-- The same, with the control's key when the gamepad in use has nothing for it.
+function Controls.prompt_or_key(control)
+  return Controls.prompt(control) or PROMPTS[control]
+end
+
 -- What to press for a control on the gamepad in use, or on any gamepad when none is.
 function Controls.gamepad_prompt(control)
   local in_use = devices.in_use
@@ -100,7 +113,7 @@ function Controls.fire_pressed(sides, mouse)
 end
 
 -- What was just chosen by its key on a screen around a Session, or nil.
----@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|"mouse"|nil
+---@return "one_player"|"two_players"|"playground"|"cpu_level"|"mouse"|"help"|"title"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
     if input.key_pressed(key) then return choice end
@@ -120,6 +133,18 @@ function Controls.menu()
     change = util.clamp(asked.change + pressed_way(MENU.left, MENU.right), -1, 1),
     confirm = asked.confirm or any(MENU.confirm, input.key_pressed), choice = Controls.chosen() or asked.choice,
   }
+end
+
+-- The Playground's own controls just pressed, for `Playground.control`. The way back to the title is
+-- the menus', so a gamepad has it too.
+---@return string[]
+function Controls.playground()
+  local pressed = {}
+  for _, control in ipairs(PLAYGROUND) do
+    if input.key_pressed(control[2]) then table.insert(pressed, control[1]) end
+  end
+  if Controls.menu().choice == "title" then table.insert(pressed, "title") end
+  return pressed
 end
 
 -- One player's input from everything that plays their side.

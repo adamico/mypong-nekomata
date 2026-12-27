@@ -3,10 +3,12 @@
 -- recorded with. After that, each line is a step's number, then what changed in it:
 --
 --   412 ball.vx=-7.5 cyan.points=20 in2.dir=1 !miss player=1 side=-1 z=3.25
+--   600 >faster rally.steps=1 ball.vx=11.25
 --
 -- `in1` and `in2` are the players' inputs, cyan's and orange's; the rest is how things stand.
 -- A step in which nothing changed but by coasting has no line: outside a Smash's hitstop (`frozen`), the
--- Ball in a Rally and the Paddles go on at their speed. Each `!` begins an event, with its fields. Step 0 is
+-- Ball in a Rally and the Paddles go on at their speed. Each `!` begins an event, with its fields, and each
+-- `>` is one of the Playground's own controls, pressed before the step. Step 0 is
 -- how things stand before the first step. Numbers have all their digits, so nothing is lost.
 
 local DT = require("tests.support").DT
@@ -20,6 +22,7 @@ local FOLDER = "tests/recordings/"
 ---@field state table<string, any>  how things stood after that step, such as `ball.x`
 ---@field inputs Paddle.Input[]    the players' inputs in that step
 ---@field events table[]            what happened in it
+---@field controls string[]       the Playground's own controls pressed just before it
 ---@field private lines string[]    the lines of the steps
 ---@field private line integer      the next one to read
 local Recording = {}
@@ -36,8 +39,10 @@ end
 -- Reads one step's changes, or the setup's line, into the recording.
 local function read_fields(recording, text, into)
   for word in text:gmatch("%S+") do
-    local type = word:match("^!(.+)")
-    if type then
+    local type, control = word:match("^!(.+)"), word:match("^>(.+)")
+    if control then
+      table.insert(recording.controls, control)
+    elseif type then
       into = { type = type }
       table.insert(recording.events, into)
     else
@@ -63,7 +68,7 @@ function Recording.open(name)
   local lines = {}
   for line in io.lines(FOLDER .. name .. ".txt") do table.insert(lines, line) end
   local recording = setmetatable({
-    name = name, setup = {}, at = -1, state = {}, inputs = { {}, {} }, events = {}, lines = lines, line = 3,
+    name = name, setup = {}, at = -1, state = {}, inputs = { {}, {} }, events = {}, controls = {}, lines = lines, line = 3,
   }, Recording)
   read_fields(recording, lines[2], recording.setup)
   recording:next()
@@ -83,7 +88,7 @@ end
 -- Reads one more step; false after the last.
 function Recording:next()
   if self.at == self.setup.steps then return false end
-  self.at, self.events = self.at + 1, {}
+  self.at, self.events, self.controls = self.at + 1, {}, {}
   if self.at > 0 then coast(self.state) end
   local step, changes = (self.lines[self.line] or ""):match("^(%d+)(.*)$")
   if tonumber(step) == self.at then

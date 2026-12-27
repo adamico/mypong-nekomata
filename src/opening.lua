@@ -6,6 +6,7 @@ local Match = require("src.match")
 
 ---@class Opening
 ---@field private time number seconds since it began
+---@field private serves boolean whether the Serves left arrive in it
 local Opening = {}
 Opening.__index = Opening
 
@@ -17,6 +18,7 @@ local FIRST_SERVE_AT, SERVE_GAP = 0.15, 0.08
 local SERVES_IN = FIRST_SERVE_AT + (Match.SERVES - 1) * SERVE_GAP + Opening.SERVE_POP
 -- Added up in the Omarchy version's order, for the same last digits (ADR-0017).
 local PADDLES_AT = FIRST_SERVE_AT + Match.SERVES * SERVE_GAP + 0.15
+local PADDLES_ONLY_FROM = PADDLES_AT - 0.1 -- where it begins without them
 local PADDLES_IN = PADDLES_AT + Opening.PADDLE_POP + Opening.PADDLE_GROW
 local BALL_AT = PADDLES_IN + 0.12
 local BALL_IN = BALL_AT + Opening.BALL_POP
@@ -27,8 +29,10 @@ local ARRIVALS = {
   { type = "ball_in", at = BALL_IN },
 }
 
-function Opening.new()
-  return setmetatable({ time = 0 }, Opening)
+-- With no `serves` (the Playground) it begins just before the Paddles arrive.
+---@param options { serves: boolean }
+function Opening.new(options)
+  return setmetatable({ time = options.serves and 0 or PADDLES_ONLY_FROM, serves = options.serves }, Opening)
 end
 
 -- One step of `dt`; adds an event for what has just arrived.
@@ -36,7 +40,8 @@ function Opening:step(dt, events)
   local before = self.time
   self.time = math.min(BALL_IN, before + dt)
   for _, arrival in ipairs(ARRIVALS) do
-    if before < arrival.at and self.time >= arrival.at then table.insert(events, { type = arrival.type }) end
+    local arrives = arrival.type ~= "serves_in" or self.serves
+    if arrives and before < arrival.at and self.time >= arrival.at then table.insert(events, { type = arrival.type }) end
   end
 end
 

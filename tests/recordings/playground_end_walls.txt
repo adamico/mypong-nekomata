@@ -1,7 +1,6 @@
 # Made by tools/record_matches.js from omarchy-mypong-game 76ea30e8e5e6. Don't edit.
 kind=playground cyan=player orange=player seed=6 steps=4800
 0 phase=opening frozen=false serve_to=-1 pattern=3 ball.x=0 ball.z=0 ball.vx=0 ball.vz=0 rally.steps=0 rally.length=0 rally.smashed=false rally.blocked=false cyan.z=0 cyan.vz=0 cyan.rot=0 cyan.returns=0 in1.dir=0 in1.fire=false in1.aim=none in1.hustle=1 orange.z=0 orange.vz=0 orange.rot=0 orange.returns=0 in2.dir=0 in2.fire=false in2.aim=none in2.hustle=1
-11 !serves_in
 82 !paddles_in
 133 phase=serve !ball_in
 175 phase=rally ball.vx=-7.5 ball.vz=0.607264994457364 !served side=-1

@@ -46,6 +46,13 @@ function Saved.store(saved)
   neko.save(saved)
 end
 
+-- The CPU level `by` further on, round from the strongest to the weakest. It's still to be stored.
+---@param saved Saved
+---@param by integer
+function Saved.change_cpu_level(saved, by)
+  saved.cpu_level = util.wrap(saved.cpu_level + by, 1, #CpuLevels + 1)
+end
+
 -- Takes a finished Match's `highscore`, nil unless it was a one-player Match. Returns whether it's a
 -- new Highscore, which is still to be stored.
 ---@param saved Saved

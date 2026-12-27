@@ -77,4 +77,4 @@ function rallies(...lengths) {
   };
 }
 
-module.exports = { shots, rallies };
+module.exports = { shots, rallies, still };

@@ -6,6 +6,8 @@ side_touches
 english_at_speed
 extra_serve
 playground_end_walls
+playground_by_hand
+playground_top_speed
 cpu_rookie
 cpu_club
 cpu_pro
