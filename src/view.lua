@@ -94,25 +94,31 @@ local function draw_capsule(x, y, along, r, rot, colour, alpha)
   gfx.circ_fill(x + dx, y + dy, r, colour, alpha)
 end
 
--- A turned Paddle's two halves: the Backward half, which Smashes, lit, and the Forward half dark.
-local function draw_halves(player, face, x, y, along, r, rot)
-  local dx, dy = math.sin(rot) * along * face, math.cos(rot) * along * face
-  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, View.PADDLE_DARK[player])
-  gfx.circ_fill(x - dx, y - dy, r - 1, View.PADDLE_DARK[player])
-  gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
+-- A Paddle's shadow, and its shade out to its rim.
+local function draw_base(player, x, y, along, r, rot)
+  draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
+  draw_capsule(x, y, along, r, rot, View.PADDLE_DARK[player])
 end
 
 local function draw_body(player, x, y, along, r, rot)
-  draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
-  draw_capsule(x, y, along, r, rot, View.PADDLE_DARK[player])
+  draw_base(player, x, y, along, r, rot)
   draw_capsule(x, y, along, r - 1, rot, View.PADDLE_COLOURS[player])
+end
+
+-- A turned Paddle: its Backward half, which Smashes, lit, and its Forward half left dark. The
+-- colour is never drawn under the Forward half, or it shows through along the edge.
+local function draw_turned_body(player, face, x, y, along, r, rot)
+  local end_x, end_y = x + math.sin(rot) * along * face, y + math.cos(rot) * along * face
+  draw_base(player, x, y, along, r, rot)
+  gfx.line_ex(x, y, end_x, end_y, r * 2 - 2, View.PADDLE_COLOURS[player])
+  gfx.circ_fill(end_x, end_y, r - 1, View.PADDLE_COLOURS[player])
+  gfx.line_ex(x, y, end_x, end_y, STRIPE_W, Colours.YELLOW)
 end
 
 -- A Paddle in a Stroke at a pixel, for a picture of one: `rot` as on the Court, `face` as its Stroke's.
 function View.draw_turned_paddle(player, face, x, y, rot)
   local along, r = Measures.CAPSULE_HALF * SCALE, Measures.CAPSULE_R * SCALE
-  draw_body(player, x, y, along, r, rot)
-  draw_halves(player, face, x, y, along, r, rot)
+  draw_turned_body(player, face, x, y, along, r, rot)
 end
 
 -- In the Opening a Paddle pops up as a ball, then grows to its length. A Return squashes it against
@@ -130,12 +136,15 @@ local function draw_paddle(paddle, look, opening, blend, time)
   if paddle.stroke:is_staggered() then
     x = x + math.sin(time * TREMBLE_RATE) * TREMBLE
   end
-  draw_body(paddle.player, x, y, along, r, rot)
+  if paddle.stroke:is_turned() then
+    draw_turned_body(paddle.player, paddle.stroke.face, x, y, along, r, rot)
+  else
+    draw_body(paddle.player, x, y, along, r, rot)
+  end
   -- A Stagger flashes inside the Paddle's own colour, so it's still clear whose it is.
   if paddle.stroke:is_staggered() and not util.flash(time, FLASH_HZ) then
     draw_capsule(x, y, along, r - STAGGER_RIM, rot, Colours.WHITE)
   end
-  if paddle.stroke:is_turned() then draw_halves(paddle.player, paddle.stroke.face, x, y, along, r, rot) end
 end
 
 -- A Ball at a pixel, `r` pixels around: burning when `smashed` (the Fire look), dull when `blocked`,
