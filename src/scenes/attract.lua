@@ -1,4 +1,4 @@
--- Attract mode: a silent Match between two Adaptive CPU opponents, over which 1, 2 and 3 start their kind of
+-- Attract mode: a Match without Sound effects between two Adaptive CPU opponents, over which 1, 2 and 3 start their kind of
 -- play and anything else goes back to the title. The title goes there when it's left alone.
 
 local Colours = require("src.colours")
