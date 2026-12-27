@@ -30,6 +30,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
   which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.
+- **Recorded Matches**: `tests/recordings/` holds what the Omarchy version's own code did at every
+  step, and `tests/recorded_matches.lua` replays it (ADR-0017). Never edit them. To add or change one,
+  edit `tools/recorder/matches.js`, then run `node tools/record_matches.js <clone of omarchy-mypong-game>`.
 - **Colours**: the slots are named in `src/colours.lua`, never `gfx.COLOR_*` (ADR-0009). After
   changing a hex code there, run `python3 tools/make_palette.py` to write `palette.png`.
 

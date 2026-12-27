@@ -13,6 +13,7 @@ local RULES = {
   "paddle",
   "random",
   "rally",
+  "recorded_matches",
   "session",
   "stroke",
 }
