@@ -2,7 +2,11 @@
 
 Pong with Twists, Smashes and Blocks, made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua.
 
-It isn't playable yet. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is.
+It's being built: so far two players on one keyboard can knock the Ball back and forth. Cyan moves with W and S, orange with ↑ and ↓. The [Omarchy version](https://github.com/adamico/omarchy-mypong-game) is complete.
+
+## Play
+
+Install the Nekomata version in [.nekomata-version](.nekomata-version) or a later one with the same major version, then run `nekomata run` in this folder.
 
 The game's words are in [GLOSSARY.md](GLOSSARY.md) and its design decisions in [docs/adr/](docs/adr).
 

@@ -1,0 +1,161 @@
+local Court = require("src.court")
+local Measures = require("src.measures")
+local Paddle = require("src.paddle")
+local Rally = require("src.rally")
+local T = require("tests.support")
+
+local DT = T.DT
+local HALF_W, HALF_H, BALL_R = Measures.HALF_W, Measures.HALF_H, Measures.BALL_R
+local PADDLE_X, PADDLE_W = Measures.PADDLE_X, Measures.PADDLE_W
+
+local tests = {}
+
+-- A Court for a fresh Rally, with both Paddles at the middle of their ends.
+local function set_up(options)
+  local rally = Rally.new()
+  return { rally = rally, court = Court.new(rally, options), paddles = { Paddle.new(T.LEFT), Paddle.new(T.RIGHT) } }
+end
+
+-- Steps the Court until something happens or `seconds` run out; returns that step's events.
+local function run(on, ball, seconds)
+  local t = 0
+  while t < seconds - 1e-9 do
+    local events = on.court:step(ball, on.paddles, DT)
+    if #events > 0 then return events end
+    t = t + DT
+  end
+  return {}
+end
+
+-- A Ball 0.1 in front of `paddle`'s face, `along` it (positive is down the Court), flying straight at it.
+local function ball_at_face(paddle, along, speed)
+  local x, z = paddle:from_local(-paddle.side * (PADDLE_W / 2 + BALL_R + 0.1), along)
+  return { x = x, z = z, vx = paddle.side * (speed or 30), vz = 0 }
+end
+
+-- Steps `paddle` driven `dir` and the Court after it, as the game does, for `seconds`; returns
+-- every Side touch and calls `each` after every step with that step's Side touches.
+local function drive(on, ball, paddle, dir, seconds, each)
+  local touches, t = {}, 0
+  while t < seconds - 1e-9 do
+    paddle:step({ dir = dir, fire = false }, DT)
+    local now = {}
+    for _, event in ipairs(on.court:step(ball, on.paddles, DT)) do
+      if event.type == "side_touch" then
+        table.insert(now, event)
+        table.insert(touches, event)
+      end
+    end
+    if each then each(now) end
+    t = t + DT
+  end
+  return touches
+end
+
+tests["a Ball past the edge of the Court is reported as left on that side, and nothing else"] = function()
+  local on = set_up()
+  local ball = { x = 10, z = 8, vx = 20, vz = 0 }
+  local events = run(on, ball, 1)
+  T.equal(#events, 1)
+  T.equal(events[1].type, "left")
+  T.equal(events[1].side, T.RIGHT)
+  T.ok(ball.x > Measures.EDGE_X)
+end
+
+tests["the Ball bounces off the top and bottom Walls at the speed it came"] = function()
+  for _, way in ipairs({ -1, 1 }) do
+    local on = set_up()
+    local ball = { x = 0, z = way * 9, vx = 2, vz = way * 12 }
+    local events = run(on, ball, 1)
+    T.same_list(T.pluck(events, "type"), { "wall" })
+    T.equal(events[1].z, way * HALF_H)
+    T.equal(ball.vx, 2)
+    T.equal(ball.vz, -way * 12)
+    T.ok(math.abs(ball.z) <= HALF_H - BALL_R)
+  end
+end
+
+tests["the Ball comes back off a face at the Rally's speed, with the struck segment's angle and English"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    for _, case in ipairs({ { 0.1, 0, 1.25 }, { -0.1, 0, -1.25 }, { 2.4, 0, 12.99 }, { 0.1, 1, 8.75 } }) do
+      local along, dir, vz = table.unpack(case)
+      local on = set_up()
+      local paddle = on.paddles[side < 0 and 1 or 2]
+      for _ = 1, 24 * math.abs(dir) do paddle:step({ dir = dir, fire = false }, DT) end
+      paddle:hold()
+      local ball = ball_at_face(paddle, along)
+      local events = on.court:step(ball, on.paddles, DT)
+      T.same_list(T.pluck(events, "type"), { "return" })
+      T.equal(events[1].kind, "plain")
+      T.equal(events[1].paddle, paddle)
+      T.equal(ball.vx, -side * 7.5)
+      T.near(ball.vz, vz, 0.001, ("struck at %s, moving %s"):format(along, dir))
+    end
+  end
+end
+
+tests["a Ball pushed along by a Paddle's end is one Side touch however many steps it stays against it"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    local on = set_up()
+    local paddle = on.paddles[side < 0 and 1 or 2]
+    local touches = drive(on, { x = side * PADDLE_X, z = -3, vx = 0, vz = 0 }, paddle, -1, 1)
+    T.ok(#touches > 1, #touches .. " steps against the Paddle")
+    local first = 0
+    for _, touch in ipairs(touches) do
+      if touch.first then first = first + 1 end
+      T.equal(touch.paddle, paddle)
+    end
+    T.equal(first, 1)
+    T.same_list(on.rally.returns, side < 0 and { 1, 0 } or { 0, 1 })
+  end
+end
+
+tests["a Ball pinned between a Paddle's end and a Wall never stalls and never passes through the Wall"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    local on = set_up()
+    local paddle = on.paddles[side < 0 and 1 or 2]
+    local ball = { x = side * PADDLE_X, z = -HALF_H + BALL_R + 0.05, vx = 0, vz = 0 }
+    local touched = false
+    drive(on, ball, paddle, -1, 1.5, function(touches)
+      T.ok(math.abs(ball.z) <= HALF_H - BALL_R + 1e-9, "the Ball is through the Wall at " .. ball.z)
+      touched = touched or #touches > 0
+      if touched then T.ok(math.abs(ball.vx) > 1, "the Ball stalls across the Court at " .. ball.vx) end
+    end)
+    T.ok(touched)
+    T.ok(math.abs(ball.x) < PADDLE_X - PADDLE_W / 2 - BALL_R, "the Ball gets away from the Paddle, towards the Net")
+  end
+end
+
+tests["a Paddle out of play for a step forgets its touch, so its next touch counts again"] = function()
+  local on = set_up()
+  local paddle = on.paddles[2]
+  local ball = { x = PADDLE_X, z = -3, vx = 0, vz = 0 }
+  -- Steps the Paddle up and the Court with `in_play`; returns the step's Side touches.
+  local function touches_of(in_play)
+    paddle:step({ dir = -1, fire = false }, DT)
+    local touches = {}
+    for _, event in ipairs(on.court:step(ball, in_play, DT)) do
+      if event.type == "side_touch" then table.insert(touches, event) end
+    end
+    return touches
+  end
+  while #touches_of(on.paddles) == 0 do T.ok(ball.z > -HALF_H) end
+  T.equal(on.rally.returns[2], 1)
+  touches_of({ on.paddles[1] })
+  local back = touches_of(on.paddles)
+  T.equal(#back, 1)
+  T.equal(back[1].first, true)
+  T.equal(on.rally.returns[2], 2)
+end
+
+tests["with end Walls the Ball bounces back at the Rally's speed instead of leaving the Court"] = function()
+  local on = set_up({ end_walls = true })
+  local ball = { x = 10, z = 8, vx = 20, vz = 0 }
+  local events = run(on, ball, 1)
+  T.same_list(T.pluck(events, "type"), { "end_wall" })
+  T.equal(events[1].side, T.RIGHT)
+  T.equal(ball.vx, -on.rally.speed)
+  T.ok(ball.x <= HALF_W - BALL_R)
+end
+
+return tests
