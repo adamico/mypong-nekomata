@@ -1,0 +1,95 @@
+# Releases the version in main.lua once its notes, docs/releases/v<version>.md, are on main: makes its builds, tags it and
+# publishes them. A version that's tagged already, or has no notes yet, is left alone. A pull request that changes how
+# the builds are made only makes them, and leaves them on its run to try.
+name: release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [.github/workflows/release.yml, export.sh, .nekomata-version, "docs/releases/**"]
+permissions:
+  contents: read
+concurrency: release-${{ github.ref }} # so that two pushes in a row can't both release it
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      to_release: ${{ steps.version.outputs.to_release }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there a version to release?
+        id: version
+        run: |
+          version=$(sed -nE 's/.*android_version_name = "([^"]+)".*/\1/p' main.lua)
+          if [[ -z $version ]]; then
+            echo "::error::main.lua has no android_version_name"
+            exit 1
+          fi
+          tagged=$(git ls-remote --tags origin "refs/tags/v$version")
+          to_release=false
+          if [[ -n $tagged ]]; then
+            echo "::notice::v$version is released already"
+          elif [[ ! -s docs/releases/v$version.md ]]; then
+            echo "::notice::v$version has no notes yet: docs/releases/v$version.md releases it"
+          else
+            echo "::notice::v$version is to be released"
+            to_release=true
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "to_release=$to_release" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    if: github.event_name == 'pull_request' || needs.version.outputs.to_release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the Nekomata the builds run on
+        run: |
+          version="v$(cat .nekomata-version)"
+          curl -fsSL "https://raw.githubusercontent.com/nekomata-engine/nekomata/$version/scripts/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" "$version"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Test the game
+        run: |
+          ./run_tests.sh
+          nekomata check --frames 1500 play_through.lua
+      # One at a time, because exporting them all skips a build it can't make.
+      - name: Make the builds
+        run: |
+          mkdir builds
+          for target in linux linux-aarch64 macos windows web; do
+            ./export.sh --target "$target" -o "$PWD/builds/mypong-$target.zip"
+          done
+          ./export.sh --target android -o "$PWD/builds/mypong-android.apk"
+          ./export.sh --target bundle -o "$PWD/builds/mypong.neko"
+          ls -l builds
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: builds/
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    if: github.event_name == 'push' && needs.version.outputs.to_release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: builds
+          path: builds
+      - name: Tag the version and publish its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "mypong ${TAG#v}" \
+            --notes-file "docs/releases/$TAG.md" builds/*

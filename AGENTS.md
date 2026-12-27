@@ -96,19 +96,19 @@ game can use.
 
 ### Release
 
-The author tags and publishes. For each release:
+`.github/workflows/release.yml` releases the version in `main.lua` once its notes are on `main`: it makes the builds, tags
+the version and publishes them. So merging the notes is what releases, and only the author decides that. For each release:
 
-1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. 1.1.0 is 2,
-   already set.
+1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version.
 2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
    that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
 3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
-4. On `main`, tag it with a `v`: `git tag -a v1.1.0 -m "mypong 1.1.0"`, then `git push origin v1.1.0`.
-5. Android builds are signed with Nekomata's public debug key unless `./export.sh --target android --android-keystore
-   <file.p12>` gives another. Choose before sharing the first one: changing keys makes players uninstall, which deletes
-   their saved data.
-6. Offer the version to Nekomata's community page with
+4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it.
+5. Offer the version to Nekomata's community page with
    [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
+
+The Android build is signed with Nekomata's debug key, which is all it needs outside the Play Store. Keep to it: a build
+signed with another key can't update the game, so players would have to uninstall it and lose their saved data.
 
 | The form asks | Answer |
 | --- | --- |
