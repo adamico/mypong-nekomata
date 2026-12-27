@@ -30,6 +30,10 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
   which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.
+- **Music**: `src/music.lua` alone decides when it plays. The song is `songs/rally.lua`, on the
+  instruments in `instruments/`; `nekomata tools` edits both. It keeps out of the way of the Sound
+  effects: its bass and drums sit mostly under them, its hats above, and its tunes are quiet and
+  full of rests.
 - **Colours**: the slots are named in `src/colours.lua`, never `gfx.COLOR_*` (ADR-0009). After
   changing a hex code there, run `python3 tools/make_palette.py` to write `palette.png`.
 

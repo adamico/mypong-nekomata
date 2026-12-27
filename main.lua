@@ -1,6 +1,7 @@
 -- mypong: Pong with Twists, Smashes and Blocks. The rules are in src/session.lua and what it
 -- requires, and the scenes that play and show them in src/scenes/.
 
+local Music = require("src.music")
 local Scenes = require("src.scenes")
 local View = require("src.view")
 
@@ -17,6 +18,7 @@ end
 function _update(dt)
   State.time = State.time + dt
   Scenes:update(State, dt)
+  Music.update(State)
 end
 
 function _draw()
