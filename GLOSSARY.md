@@ -197,7 +197,7 @@ All of the game's Sound effects and its Music, each with its own volume for play
 _Avoid_: Audio
 
 **Sound effect**:
-A short sound marking one event of play (a Return, Wall bounce, Miss, Ace, Twist, Smash, Block, Stagger or Serve).
+A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger or Serve).
 _Avoid_: SFX (in prose), beep, jingle
 
 **Music**:

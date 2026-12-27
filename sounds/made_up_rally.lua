@@ -44,5 +44,6 @@ return {
   { at = 12.6, effect = "serve", pan = 0 },
   { at = 13.6, effect = "ace", pan = 1 },
   { at = 14.1, effect = "points", pan = -0.4 },
-  { at = 15.0, effect = "match_end", pan = 0 },
+  { at = 15.0, effect = "rally_won", pan = 1 },
+  { at = 16.0, effect = "match_end", pan = 0 },
 }

@@ -30,7 +30,7 @@ end
 
 -- The one Sound effect `event` plays at once, in a Rally of so many Speed steps.
 local function sound_of(event, speed_steps)
-  local played = heard(1, function() return { event } end, { rally = { steps = speed_steps or 0 } })
+  local played = heard(1, function() return { event } end, { rally = { steps = speed_steps or 0 }, sides = { "player", "cpu" } })
   T.equal(#played, 1, "Sound effects of a " .. event.type)
   return played[1]
 end
@@ -69,7 +69,7 @@ tests["each sound comes from its place on the Court"] = function()
     { { type = "wind_up", paddle = ORANGE, step = 2 }, at_orange },
     { { type = "swing", paddle = CYAN }, at_cyan },
     { { type = "stagger", paddle = ORANGE }, at_orange },
-    { { type = "miss", side = 1, earned = { 0, 0 } }, 1 },
+    { { type = "miss", player = 2, side = 1, earned = { 0, 0 } }, 1 },
     { { type = "ace", side = -1, earned = { 0, 0 } }, -1 },
   }) do
     T.near(sound_of(case[1]).options.pan, case[2], 1e-9, case[1].kind or case[1].type)
@@ -85,14 +85,28 @@ tests["a Plain Return is played at the Rally's Speed steps, a Smash at its wind-
   T.equal(smash.options.wind_up, 3, "wind-up")
 end
 
+tests["only a lone player's own Miss sounds like a loss, not one that wins them the Rally"] = function()
+  for _, case in ipairs({
+    { { "player", "cpu" }, 1, "miss" }, { { "player", "cpu" }, 2, "rally_won" },
+    { { "cpu", "player" }, 1, "rally_won" }, { { "cpu", "player" }, 2, "miss" },
+    { { "player", "player" }, 1, "rally_won" }, { { "player", "player" }, 2, "rally_won" },
+  }) do
+    local sides, player, key = table.unpack(case)
+    local event = { type = "miss", player = player, side = player == 1 and -1 or 1, earned = { 0, 0 } }
+    local played = heard(1, function() return { event } end, { rally = { steps = 0 }, sides = sides })
+    T.equal(#played, 1, "Sound effects")
+    T.equal(played[1].key, key, table.concat(sides, " against ") .. ", missed by player " .. player)
+  end
+end
+
 tests["a silent one plays none of them, not even the Points' later on"] = function()
-  local session = { rally = { steps = 0 } }
+  local session = { rally = { steps = 0 }, sides = { "player", "cpu" } }
   local events = {
     { type = "serves_in" }, { type = "paddles_in" }, { type = "ball_in" }, { type = "served", side = -1 },
     { type = "twist", paddle = CYAN }, { type = "wind_up", paddle = CYAN, step = 2 }, { type = "swing", paddle = CYAN },
     { type = "wall", x = 0, z = 9.6 }, { type = "end_wall", side = 1 }, touch(CYAN, true), { type = "stagger", paddle = CYAN },
     { type = "return", kind = "smash", wound = 3, paddle = CYAN, x = 0, z = 0 }, { type = "extra_serve" },
-    { type = "ace", side = 1, earned = { 50, 0 } }, { type = "miss", side = 1, earned = { 20, 10 } },
+    { type = "ace", side = 1, earned = { 50, 0 } }, { type = "miss", player = 2, side = 1, earned = { 20, 10 } },
     { type = "finished", winner = 1, points = { 70, 10 } },
   }
   local function at_first(step) return step == 1 and events or nil end
