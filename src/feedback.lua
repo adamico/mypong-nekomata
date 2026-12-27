@@ -1,0 +1,112 @@
+-- Turns the Session's events into Sound effects and into what shows over the Court for a moment.
+-- Its state is the `feedback` table from `Feedback.new`, kept in `State`.
+
+local Colours = require("src.colours")
+local Effects = require("sounds.effects")
+local Measures = require("src.measures")
+local Text = require("src.text")
+local View = require("src.view")
+
+local Feedback = {}
+
+local NOTICE_TIME, NOTICE_FADE, NOTICE_Z = 1.1, 0.33, -3.5
+-- The Points sound after the Miss or the Ace has been heard, cyan's then orange's.
+local POINTS_DELAY, POINTS_GAP = 0.45, 0.12
+
+function Feedback.new()
+  return { waiting = {} }
+end
+
+-- Where on the Court a sound comes from, for `Effects.play`.
+local function pan(x)
+  return x / Measures.HALF_W
+end
+
+local function paddle_pan(paddle)
+  return pan(paddle.side * Measures.PADDLE_X)
+end
+
+-- Shows a line of text over the Court for a moment.
+function Feedback.notice(feedback, text)
+  feedback.notice = { text = text, left = NOTICE_TIME }
+end
+
+local function play_later(feedback, delay, effect, options)
+  table.insert(feedback.waiting, { left = delay, effect = effect, options = options })
+end
+
+local function play_points(feedback, event)
+  local delay = POINTS_DELAY
+  for player, points in ipairs(event.earned) do
+    if points > 0 then
+      play_later(feedback, delay, "points", { pan = player == 1 and -0.4 or 0.4 })
+      delay = delay + POINTS_GAP
+    end
+  end
+end
+
+-- What each event does, by its `type`.
+local REACTIONS = {
+  serves_in = function() Effects.play("opening", { arrival = 1 }) end,
+  paddles_in = function() Effects.play("opening", { arrival = 2 }) end,
+  ball_in = function() Effects.play("opening", { arrival = 3 }) end,
+  served = function() Effects.play("serve") end,
+  twist = function(_, event) Effects.play("twist", { wind_up = 1, pan = paddle_pan(event.paddle) }) end,
+  wind_up = function(_, event) Effects.play("twist", { wind_up = event.step, pan = paddle_pan(event.paddle) }) end,
+  swing = function(_, event) Effects.play("swing", { pan = paddle_pan(event.paddle) }) end,
+  wall = function(_, event) Effects.play("wall_bounce", { pan = pan(event.x) }) end,
+  end_wall = function(_, event) Effects.play("wall_bounce", { pan = event.side }) end,
+  ["return"] = function(_, event, session)
+    local effect = event.kind == "plain" and "plain_return" or event.kind
+    Effects.play(effect, {
+      pan = pan(event.x), speed_steps = session.rally.steps, wind_up = event.kind == "smash" and event.wound or nil,
+    })
+  end,
+  side_touch = function(_, event)
+    if event.first then Effects.play("side_touch", { pan = pan(event.x) }) end
+  end,
+  stagger = function(_, event) Effects.play("stagger", { pan = paddle_pan(event.paddle) }) end,
+  ace = function(feedback, event)
+    Effects.play("ace", { pan = event.side })
+    play_points(feedback, event)
+  end,
+  miss = function(feedback, event)
+    Effects.play("miss", { pan = event.side })
+    play_points(feedback, event)
+  end,
+  extra_serve = function(feedback)
+    Effects.play("opening", { arrival = 3 }) -- the Ball arrives once more
+    Feedback.notice(feedback, "EXTRA SERVE")
+  end,
+  finished = function() Effects.play("match_end") end,
+}
+
+-- Plays the events of one step of `session`, just after it.
+function Feedback.react(feedback, events, session)
+  for _, event in ipairs(events) do REACTIONS[event.type](feedback, event, session) end
+end
+
+-- One frame of `dt`.
+function Feedback.update(feedback, dt)
+  local still_waiting = {}
+  for _, sound in ipairs(feedback.waiting) do
+    sound.left = sound.left - dt
+    if sound.left <= 0 then Effects.play(sound.effect, sound.options) else table.insert(still_waiting, sound) end
+  end
+  feedback.waiting = still_waiting
+  local notice = feedback.notice
+  if notice then
+    notice.left = notice.left - dt
+    if notice.left <= 0 then feedback.notice = nil end
+  end
+end
+
+-- What shows over the Court.
+function Feedback.draw(feedback)
+  local notice = feedback.notice
+  if not notice then return end
+  local x, y = View.to_screen(0, NOTICE_Z)
+  Text.centred(notice.text, x, y, Colours.YELLOW, 3, math.min(1, notice.left / NOTICE_FADE))
+end
+
+return Feedback

@@ -1,14 +1,21 @@
--- One run of play: the one module that runs the rules. Each step takes both players' inputs and
--- returns what happened as events. So far it's an endless run of Serves on a Court with two
--- players: the Match, the Opening and the other kinds come with #4.
+-- One run of play: the one module that runs the rules (ADR-0015). Each step takes both players'
+-- inputs and returns what happened as events. It doesn't know who made an input. So far it runs a
+-- Match, a player's or Attract mode's; the Playground comes with #8.
 --
--- The events, by `type`, are the Court's (src/court.lua) and:
---   twist      begun by `paddle`
---   wind_up    of `paddle`'s Twist to its next `step`
---   swing      begun by `paddle`
---   served     towards `side`
+-- The events, by `type`, are the Court's (src/court.lua), except `left`, and:
+--   serves_in, paddles_in, ball_in   each in its place, in the Opening
+--   served       towards `side`
+--   twist        begun by `paddle`
+--   wind_up      of `paddle`'s Twist to its next `step`
+--   swing        begun by `paddle`
+--   ace, miss    the Ball left past `player`, at `side` and `z`, and each player `earned` Points
+--   extra_serve  the Serve now waiting is one
+--   finished     the Match is over: its `winner`, both players' `points`, and `highscore`, the
+--                Points to compare with the Highscore, only for a one-player Match
 
 local Court = require("src.court")
+local Match = require("src.match")
+local Opening = require("src.opening")
 local Paddle = require("src.paddle")
 local Rally = require("src.rally")
 
@@ -24,34 +31,65 @@ local SMASH_HITSTOP = 0.03
 ---@field prev_x number where it was at the start of the last step: the drawing blends from here
 ---@field prev_z number
 
+---@alias Session.Kind "match"|"attract"
+---@alias Session.Side "player"|"cpu"
+
 ---@class Session
----@field phase "serve"|"rally"|"out"
----@field phase_left number  seconds left in the phase, unless it's a Rally
+---@field kind Session.Kind
+---@field sides Session.Side[] who plays each side, cyan's then orange's
+---@field phase "opening"|"serve"|"rally"|"out"
+---@field phase_left number  seconds until the Serve, or left in the phase, unless it's a Rally
 ---@field hitstop number     seconds play stays frozen after a Smash
+---@field finished boolean   nothing happens any more
+---@field opening Opening
 ---@field ball Session.Ball
 ---@field paddles Paddle[]   cyan's, then orange's
+---@field match Match
 ---@field rally Rally
 ---@field court Court
 ---@field serve_to integer   the side the next Serve goes to
+---@field backdrop_pattern integer 1 to 4, another one for each Serve
 ---@field random fun(): number numbers from 0 to 1, the only ones the rules use
 local Session = {}
 Session.__index = Session
 
+Session.BACKDROP_PATTERNS = 4
+
+-- The Backdrop pattern for a Serve: any for the first, then never the same twice running.
+local function choose_backdrop(session)
+  local last, count = session.backdrop_pattern, Session.BACKDROP_PATTERNS
+  if last then
+    session.backdrop_pattern = (last + math.floor(session.random() * (count - 1))) % count + 1
+  else
+    session.backdrop_pattern = math.floor(session.random() * count) + 1
+  end
+end
+
 -- The Ball waits at the centre for the next Serve.
 local function new_serve(session)
+  choose_backdrop(session)
   session.phase, session.phase_left = "serve", SERVE_PAUSE
   session.ball = { x = 0, z = 0, vx = 0, vz = 0, prev_x = 0, prev_z = 0 }
   session.rally:serve(false)
 end
 
+---@class Session.Options
+---@field kind Session.Kind
+---@field sides Session.Side[]
+---@field random fun(): number
+
+---@param options Session.Options
 function Session.new(options)
+  assert(options.kind == "match" or options.kind == "attract", "no such kind of Session")
   local rally = Rally.new()
   local session = setmetatable({
+    kind = options.kind, sides = options.sides, random = options.random,
     paddles = { Paddle.new(-1), Paddle.new(1) },
-    rally = rally, court = Court.new(rally), serve_to = -1, hitstop = 0,
-    random = options.random,
+    match = Match.new(), rally = rally, court = Court.new(rally), opening = Opening.new(),
+    serve_to = -1, hitstop = 0, finished = false,
   }, Session)
   new_serve(session)
+  session.phase, session.phase_left = "opening", session.phase_left + session.opening:left()
   return session
 end
 
@@ -71,17 +109,49 @@ local function step_paddle(paddle, input, dt, events)
   if outcome.swung then table.insert(events, { type = "swing", paddle = paddle }) end
 end
 
+-- The Ball left the Court past `side`, and the Match scores it.
+local function ball_left(session, side, events)
+  local match, player = session.match, side < 0 and 1 or 2
+  local outcome = match:ball_left(player, session.rally.returns)
+  session.phase, session.phase_left = "out", OUT_PAUSE
+  session.serve_to = side
+  session.rally:ball_left()
+  table.insert(events, {
+    type = outcome.ace and "ace" or "miss", player = player, side = side, z = session.ball.z, earned = outcome.earned,
+  })
+end
+
 local function play_court(session, dt, events)
   for _, event in ipairs(session.court:step(session.ball, session.paddles, dt)) do
-    table.insert(events, event)
-    if event.type == "return" and event.kind == "smash" then
-      session.hitstop = SMASH_HITSTOP
-    elseif event.type == "left" then
-      session.phase, session.phase_left = "out", OUT_PAUSE
-      session.serve_to = event.side
-      session.rally:ball_left()
+    if event.type == "left" then
+      ball_left(session, event.side, events)
+    else
+      table.insert(events, event)
+      if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
     end
   end
+end
+
+-- The player of a one-player Match, or nil for any other Session.
+local function only_player(session)
+  local sides = session.sides
+  if session.kind ~= "match" or sides[1] == sides[2] then return nil end
+  return sides[1] == "player" and 1 or 2
+end
+
+local function finish(session, events)
+  session.finished = true
+  local points, player = session.match:points(), only_player(session)
+  table.insert(events, {
+    type = "finished", winner = session.match.winner, points = points, highscore = player and points[player],
+  })
+end
+
+-- What follows an Ace or a Miss: the end of the Match, or the next Serve.
+local function after_out(session, events)
+  if session.match.winner then return finish(session, events) end
+  if session.match:is_extra_serve() then table.insert(events, { type = "extra_serve" }) end
+  new_serve(session)
 end
 
 -- One rules step of `dt` with each player's input; returns its events. In a Smash's hitstop
@@ -89,6 +159,7 @@ end
 ---@param inputs Paddle.Input[]
 function Session:step(inputs, dt)
   local events = {}
+  if self.finished then return events end
   local ball = self.ball
   ball.prev_x, ball.prev_z = ball.x, ball.z
   for _, paddle in ipairs(self.paddles) do paddle:hold() end
@@ -96,14 +167,18 @@ function Session:step(inputs, dt)
     self.hitstop = self.hitstop - dt
     return events
   end
-  for i, paddle in ipairs(self.paddles) do step_paddle(paddle, inputs[i], dt, events) end
+  if self.phase == "opening" then self.opening:step(dt, events) end
+  if self.opening:paddles_are_in() then
+    for i, paddle in ipairs(self.paddles) do step_paddle(paddle, inputs[i], dt, events) end
+  end
   if self.phase == "rally" then
     play_court(self, dt, events)
     return events
   end
+  if self.phase == "opening" and self.opening:is_over() then self.phase = "serve" end
   self.phase_left = self.phase_left - dt
   if self.phase_left > 0 then return events end
-  if self.phase == "serve" then launch(self, events) else new_serve(self) end
+  if self.phase == "serve" then launch(self, events) else after_out(self, events) end
   return events
 end
 

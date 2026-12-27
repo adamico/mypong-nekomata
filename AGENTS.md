@@ -13,14 +13,20 @@ mypong is a Pong with Twists, Smashes and Blocks: a port of the Omarchy version
 words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 `CODING_STANDARDS.md` before writing or reviewing code.
 
-- **Rules**: `src/session.lua` is the one module that runs them. Each step takes both players'
-  inputs and returns events. `court`, `paddle`, `stroke` and `rally` are the Omarchy version's
-  files of the same name, and `measures` holds the sizes they and the drawing share.
+- **Rules**: `src/session.lua` is the one module that runs them (ADR-0015). Each step takes both
+  players' inputs and returns events, listed at its top. `court`, `match`, `paddle`, `stroke` and
+  `rally` are the Omarchy version's files of the same name, `random` is its generator, `opening`
+  times the Opening, and `measures` holds the sizes they and the drawing share.
+- **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
+  the current one's name. `State.setup` is the kind of Session to play and who plays each side.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once.
 - **Devices**: `src/controls.lua` alone reads them.
-- **Drawing**: `src/view.lua`, on a 480x270 screen at 12 pixels to a Court unit, blended between
-  the last two steps.
+- **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
+  steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (behind everything),
+  `view` (the Net, Walls, Paddles and Ball), `feedback` (what shows over the Court for a moment)
+  and `hud` (the Points, Serves left, Rally length and tags).
+- **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its look.
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
   which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.

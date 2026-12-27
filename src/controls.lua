@@ -17,6 +17,17 @@ local function read_keys(keys)
   return { dir = (down and 1 or 0) - (up and 1 or 0), fire = input.key_held(keys.fire) }
 end
 
+-- What to call Fire in a prompt.
+Controls.FIRE_NAME = "Space or Right Shift"
+
+-- Did either player just press Fire? For the screens around a Session.
+function Controls.fire_pressed()
+  for _, keys in ipairs(SHARED_KEYBOARD) do
+    if input.key_pressed(keys.fire) then return true end
+  end
+  return false
+end
+
 -- Each player's input now: cyan's, then orange's. A new table every time, which the caller may keep.
 ---@return Paddle.Input[]
 function Controls.read()

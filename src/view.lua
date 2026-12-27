@@ -1,26 +1,29 @@
--- Draws the Court flat from above (ADR-0016). It turns Court units into pixels, and is the only
--- part that knows about pixels.
+-- Draws the Court flat from above (ADR-0016): the Net, the Walls and the pieces in play. It alone
+-- turns Court units into pixels.
 
 local Colours = require("src.colours")
 local Measures = require("src.measures")
+local Opening = require("src.opening")
 
 local View = {}
 
 View.WIDTH, View.HEIGHT = 480, 270
+View.WALL_H = 10 -- how thick a Wall is
+View.PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE }
 
 local SCALE = 12 -- pixels to a Court unit
 local CENTRE_X, CENTRE_Y = View.WIDTH / 2, View.HEIGHT / 2
-local WALL_H, WALL_EDGE = 10, 3 -- how thick a Wall is, and how much of that is its side
+local WALL_H, WALL_EDGE = View.WALL_H, 3 -- how much of a Wall is its side
 local SHADOW_X, SHADOW_Y = 2, 4 -- how far a piece's shadow falls from it
 local SHADOW_ALPHA = 0.6
 local NET_GAP, NET_DASH, NET_W = 1, 0.5, 0.3 -- in Court units
 
+local POP_PAST = 1.9 -- how far past its size a piece pops as it arrives
 local STRIPE_W = 4 -- the stripe along a turned Paddle, in pixels
 local TREMBLE, TREMBLE_RATE = 1.5, 90 -- a Staggered Paddle's, in pixels and radians a second
 local FLASH_HZ, FLICKER_HZ = 12, 20
 local TRAIL, TRAIL_GAP = 5, 0.014 -- a Smashed Ball's: how many flames, and the seconds between them
 
-local PADDLE_COLOURS = { Colours.CYAN, Colours.ORANGE }
 local PADDLE_DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
 
 -- Where a point of the Court is on the screen.
@@ -32,12 +35,26 @@ local LEFT, TOP = View.to_screen(-Measures.HALF_W, -Measures.HALF_H)
 local RIGHT, BOTTOM = View.to_screen(Measures.HALF_W, Measures.HALF_H)
 TOP, BOTTOM = util.round(TOP), util.round(BOTTOM)
 
-local function draw_net()
+-- The Court's floor on the screen.
+View.COURT = { x = LEFT, y = TOP, w = RIGHT - LEFT, h = BOTTOM - TOP }
+
+-- How big something is that began to pop up `since` seconds ago and takes `duration`: from 0,
+-- a little past its size, then 1.
+function View.pop(since, duration)
+  local t = util.clamp(since / duration, 0, 1) - 1
+  return 1 + (POP_PAST + 1) * t ^ 3 + POP_PAST * t ^ 2
+end
+
+-- The Net, a dash lit from the top for each Return of the Rally.
+function View.draw_net(session)
+  local n = 0
   local w, h = util.round(NET_W * SCALE), NET_DASH * SCALE
   local z = -Measures.HALF_H + NET_GAP / 2
   while z < Measures.HALF_H do
     local x, y = View.to_screen(0, z)
-    gfx.rect_fill(x - w / 2, util.round(y - h / 2), w, h, Colours.GREY, 0.7)
+    n = n + 1
+    local lit = n <= session.rally.length
+    gfx.rect_fill(x - w / 2, util.round(y - h / 2), w, h, lit and Colours.YELLOW or Colours.GREY, 0.7)
     z = z + NET_GAP
   end
 end
@@ -47,11 +64,6 @@ local function draw_wall(y)
   gfx.rect_fill(LEFT, y + WALL_H, RIGHT - LEFT, SHADOW_Y, Colours.SHADOW, SHADOW_ALPHA)
   gfx.rect_fill(LEFT, y, RIGHT - LEFT, WALL_H - WALL_EDGE, Colours.WALL)
   gfx.rect_fill(LEFT, y + WALL_H - WALL_EDGE, RIGHT - LEFT, WALL_EDGE, Colours.WALL_DARK)
-end
-
-local function draw_court()
-  gfx.rect_fill(LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP, Colours.FLOOR)
-  draw_net()
 end
 
 -- A capsule `along` either side of its centre and `r` around, turned by `rot` as the collisions
@@ -71,12 +83,16 @@ local function draw_halves(paddle, x, y, along, r, rot)
   gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
 end
 
-local function draw_paddle(paddle, blend, time)
+-- In the Opening a Paddle pops up as a ball, then grows to its length.
+local function draw_paddle(paddle, opening, blend, time)
+  local since = opening:since_paddles()
+  if since <= 0 then return end
   local z = util.lerp(paddle.prev_z, paddle.z, blend)
   local rot = util.lerp(paddle.prev_rot, paddle:rot(), blend)
   local x, y = View.to_screen(paddle.side * Measures.PADDLE_X, z)
-  local along, r = Measures.CAPSULE_HALF * SCALE, Measures.CAPSULE_R * SCALE
-  local colour = PADDLE_COLOURS[paddle.player]
+  local along = Measures.CAPSULE_HALF * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
+  local r = Measures.CAPSULE_R * SCALE * View.pop(since, Opening.PADDLE_POP)
+  local colour = View.PADDLE_COLOURS[paddle.player]
   if paddle.stroke:is_staggered() then
     x = x + math.sin(time * TREMBLE_RATE) * TREMBLE
     colour = util.flash(time, FLASH_HZ) and Colours.RED or Colours.WHITE
@@ -97,10 +113,12 @@ local function draw_flames(ball, x, y, r)
   end
 end
 
--- The Ball: burning when Smashed (the Fire look), dull when Blocked, white otherwise.
-local function draw_ball(ball, rally, blend, time)
+-- The Ball, once it arrives: burning when Smashed (the Fire look), dull when Blocked, white otherwise.
+local function draw_ball(session, blend, time)
+  local ball, rally = session.ball, session.rally
   local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
-  local r = Measures.BALL_R * SCALE
+  local r = Measures.BALL_R * SCALE * View.pop(session.opening:since_ball(), Opening.BALL_POP)
+  if r <= 0 then return end
   gfx.circ_fill(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
   if rally.smashed then
     draw_flames(ball, x, y, r)
@@ -115,14 +133,12 @@ local function draw_ball(ball, rally, blend, time)
   end
 end
 
--- Draws a Session, `blend` (0 to 1) of the way from its last step but one to its last. `time` is
--- how long the game has run, for what flickers.
-function View.draw(session, blend, time)
-  gfx.clear(Colours.BLACK)
-  draw_court()
+-- Draws the Walls and the pieces in play, `blend` (0 to 1) of the way from the Session's last step
+-- but one to its last. `time` is how long the game has run, for what flickers.
+function View.draw_pieces(session, blend, time)
   draw_wall(TOP - WALL_H)
-  for _, paddle in ipairs(session.paddles) do draw_paddle(paddle, blend, time) end
-  if session.phase ~= "out" then draw_ball(session.ball, session.rally, blend, time) end
+  for _, paddle in ipairs(session.paddles) do draw_paddle(paddle, session.opening, blend, time) end
+  if session.phase ~= "out" then draw_ball(session, blend, time) end
   draw_wall(BOTTOM)
 end
 

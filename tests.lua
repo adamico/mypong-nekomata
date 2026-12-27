@@ -9,7 +9,9 @@
 local RULES = {
   "clock",
   "court",
+  "match",
   "paddle",
+  "random",
   "rally",
   "session",
   "stroke",

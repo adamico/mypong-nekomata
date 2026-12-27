@@ -1,0 +1,8 @@
+-- The game's scenes by name: `State.scene` holds the current one's. Each has a file in
+-- src/scenes/, with an `enter`, an `update` that may return the scene to go to, and a `draw`, all
+-- given `State`.
+
+return util.state_machine({
+  play = require("src.scenes.play"),
+  match_end = require("src.scenes.match_end"),
+}, { field = "scene" })
