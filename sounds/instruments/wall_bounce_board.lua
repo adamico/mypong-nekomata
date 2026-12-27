@@ -5,5 +5,6 @@ return {
   timbre = 0.7,
   morph = 0.15,
   freq = 130,
+  amp = 1.7,
   volume = 1,
 }
