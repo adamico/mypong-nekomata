@@ -2,7 +2,7 @@
 
 return {
   title = "PLAYGROUND",
-  { words = "Practise with no Points: both ends are Walls." },
+  { heading = "Practise with no Points: both ends are Walls" },
   { keys = { { "3" } }, words = "Start it from the title" },
   { heading = "While it runs" },
   { keys = { { "1" }, "or", { "2" } }, words = "Player, CPU or empty, for each side" },
