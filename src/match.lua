@@ -10,6 +10,7 @@ local Match = {}
 Match.__index = Match
 
 Match.POINTS_PER_RETURN, Match.ACE_BONUS, Match.SERVES = 10, 50, 9
+Match.POINTS_AFTER_OWN_MISS = Match.POINTS_PER_RETURN // 2 -- per Return, for the player who missed
 
 function Match.new()
   return setmetatable({ serves_left = Match.SERVES, serve_to = 1, earned = { 0, 0 } }, Match)
@@ -40,7 +41,7 @@ function Match:ball_left(past, returns)
     earned[other] = Match.ACE_BONUS
   else
     earned[other] = Match.POINTS_PER_RETURN * returns[other]
-    earned[past] = Match.POINTS_PER_RETURN // 2 * returns[past]
+    earned[past] = Match.POINTS_AFTER_OWN_MISS * returns[past]
     self.serves_left = math.max(0, self.serves_left - 1)
   end
   local points = self.earned

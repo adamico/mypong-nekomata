@@ -3,7 +3,7 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title, then a one-player Match, then a whole Match between two CPU opponents up to
+-- It shows the title and the help, then a one-player Match, then a whole Match between two CPU opponents up to
 -- its end screen, and the title again. It fails if it doesn't get there.
 
 require("main")
@@ -15,6 +15,7 @@ local SPEED = 40 -- updates a frame
 local PLAYER, CPU = "player", "cpu"
 local STAGES = {
   { scene = "title", updates = 60 },
+  { scene = "help", updates = 60 },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
   { scene = "match_end", updates = 120 },

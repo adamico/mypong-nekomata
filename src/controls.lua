@@ -21,6 +21,22 @@ local WHOLE_KEYBOARD = {
 -- What the keys around a Session choose.
 local CHOICES = {
   one_player = input.KEY_1, two_players = input.KEY_2, cpu_level = input.KEY_D, title = input.KEY_X,
+  help = input.KEY_H,
+}
+
+-- What moves through the menus. Enter isn't here: it opens Nekomata's pause menu.
+local MENU = {
+  up = { input.KEY_UP, input.KEY_W }, down = { input.KEY_DOWN, input.KEY_S },
+  left = { input.KEY_LEFT }, right = { input.KEY_RIGHT },
+  confirm = { input.KEY_SPACE },
+}
+
+-- The keys to show in a prompt for each of these controls, as src/prompt.lua draws them.
+local PROMPTS = {
+  one_player = { "1" }, two_players = { "2" }, cpu_level = { "D" }, title = { "X" },
+  help = { "H" },
+  menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
+  move = { "W", "S" }, fire = { "Space" },
 }
 
 ---@param sides Session.Side[]
@@ -40,9 +56,9 @@ local function read_keys(keys)
   return { dir = (down and 1 or 0) - (up and 1 or 0), fire = any(keys.fire, input.key_held) }
 end
 
--- What to call Fire in a prompt, with these sides.
-function Controls.fire_name(sides)
-  return has_lone_player(sides) and "Space or Shift" or "Space or Right Shift"
+-- What to press for a control, for `Prompt.draw`.
+function Controls.prompt(control)
+  return PROMPTS[control]
 end
 
 -- Did a player of these sides just press Fire? For the screens around a Session.
@@ -55,11 +71,24 @@ function Controls.fire_pressed(sides)
 end
 
 -- What was just chosen on a screen around a Session, or nil.
----@return "one_player"|"two_players"|"cpu_level"|"title"|nil
+---@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
     if input.key_pressed(key) then return choice end
   end
+end
+
+local function pressed_way(back, on)
+  return (any(on, input.key_pressed) and 1 or 0) - (any(back, input.key_pressed) and 1 or 0)
+end
+
+-- What was just asked of a menu.
+---@return TitleMenu.Input
+function Controls.menu()
+  return {
+    move = pressed_way(MENU.up, MENU.down), change = pressed_way(MENU.left, MENU.right),
+    confirm = any(MENU.confirm, input.key_pressed), choice = Controls.chosen(),
+  }
 end
 
 -- Each player's input now: cyan's, then orange's, idle for a side no player plays. A new table

@@ -2,6 +2,7 @@
 -- requires, and the scenes that play and show them in src/scenes/.
 
 local Music = require("src.music")
+local PauseMenu = require("src.pause_menu")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 local View = require("src.view")
@@ -20,6 +21,7 @@ function _update(dt)
   State.time = State.time + dt
   Scenes:update(State, dt)
   Music.update(State)
+  PauseMenu.update(State)
 end
 
 function _draw()

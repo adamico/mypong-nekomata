@@ -22,6 +22,13 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   of a Session, on its random numbers and never in a hitstop (ADR-0015).
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
   the current one's name. `State.setup` is the kind of Session to play and who plays each side.
+- **Title**: `src/title_rows.lua` holds its menu's rows, `title_menu` how moving and choosing work, and
+  `logo` draws the name. A row's `choice` names its key in `src/controls.lua`. Six rows fit.
+- **Help**: `src/help_pages.lua` lists its pages, each a file in `src/help/`. List a control there only
+  once it exists, and take the rules' numbers from the rules.
+- **Prompts**: `src/prompt.lua` draws keys among words. Ask `Controls.prompt` which keys to show.
+- **Pause menu**: it's Nekomata's, and `src/pause_menu.lua` alone puts items in it. Enter opens it, so
+  Enter can't do anything else.
 - **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
   its check. It's `State.saved` while the game runs.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button

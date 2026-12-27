@@ -82,11 +82,24 @@ local function draw_capsule(x, y, along, r, rot, colour, alpha)
 end
 
 -- A turned Paddle's two halves: the Backward half, which Smashes, lit, and the Forward half dark.
-local function draw_halves(paddle, x, y, along, r, rot)
-  local dx, dy = math.sin(rot) * along * paddle.stroke.face, math.cos(rot) * along * paddle.stroke.face
-  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, PADDLE_DARK[paddle.player])
-  gfx.circ_fill(x - dx, y - dy, r - 1, PADDLE_DARK[paddle.player])
+local function draw_halves(player, face, x, y, along, r, rot)
+  local dx, dy = math.sin(rot) * along * face, math.cos(rot) * along * face
+  gfx.line_ex(x, y, x - dx, y - dy, r * 2 - 2, PADDLE_DARK[player])
+  gfx.circ_fill(x - dx, y - dy, r - 1, PADDLE_DARK[player])
   gfx.line_ex(x, y, x + dx, y + dy, STRIPE_W, Colours.YELLOW)
+end
+
+local function draw_body(player, x, y, along, r, rot)
+  draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
+  draw_capsule(x, y, along, r, rot, PADDLE_DARK[player])
+  draw_capsule(x, y, along, r - 1, rot, View.PADDLE_COLOURS[player])
+end
+
+-- A Paddle in a Stroke at a pixel, for a picture of one: `rot` as on the Court, `face` as its Stroke's.
+function View.draw_turned_paddle(player, face, x, y, rot)
+  local along, r = Measures.CAPSULE_HALF * SCALE, Measures.CAPSULE_R * SCALE
+  draw_body(player, x, y, along, r, rot)
+  draw_halves(player, face, x, y, along, r, rot)
 end
 
 -- In the Opening a Paddle pops up as a ball, then grows to its length. A hit squashes it against
@@ -101,37 +114,46 @@ local function draw_paddle(paddle, look, opening, blend, time)
   local r = Measures.CAPSULE_R * SCALE * View.pop(since, Opening.PADDLE_POP)
   x = x + paddle.side * (look.squash * SQUASH_BACK + look.give * GIVE_BACK)
   along, r = along * (1 + look.squash * SQUASH_LONG), r * (1 - look.squash * SQUASH_THIN)
-  local colour = View.PADDLE_COLOURS[paddle.player]
   if paddle.stroke:is_staggered() then
     x = x + math.sin(time * TREMBLE_RATE) * TREMBLE
   end
-  draw_capsule(x + SHADOW_X, y + SHADOW_Y, along, r, rot, Colours.SHADOW)
-  draw_capsule(x, y, along, r, rot, PADDLE_DARK[paddle.player])
-  draw_capsule(x, y, along, r - 1, rot, colour)
+  draw_body(paddle.player, x, y, along, r, rot)
   -- A Stagger flashes inside the Paddle's own colour, so it's still clear whose it is.
   if paddle.stroke:is_staggered() and not util.flash(time, FLASH_HZ) then
     draw_capsule(x, y, along, r - STAGGER_RIM, rot, Colours.WHITE)
   end
-  if paddle.stroke:is_turned() then draw_halves(paddle, x, y, along, r, rot) end
+  if paddle.stroke:is_turned() then draw_halves(paddle.player, paddle.stroke.face, x, y, along, r, rot) end
 end
 
--- The Ball, once it arrives: burning when Smashed (the Fire look), dull when Blocked, white otherwise.
-local function draw_ball(session, blend, time)
-  local ball, rally = session.ball, session.rally
-  local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
-  local r = Measures.BALL_R * SCALE * View.pop(session.opening:since_ball(), Opening.BALL_POP)
-  if r <= 0 then return end
+-- A Ball at a pixel, `r` pixels around: burning when `smashed` (the Fire look), dull when `blocked`,
+-- white otherwise.
+function View.draw_ball_at(x, y, r, look, time)
   gfx.circ_fill(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
-  if rally.smashed then
+  if look == "smashed" then
     local flicker = util.flash(time, FLICKER_HZ)
     gfx.circ_fill(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
     gfx.circ_fill(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
-  elseif rally.blocked then
+  elseif look == "blocked" then
     gfx.circ_fill(x, y, r, Colours.WALL_DARK)
     gfx.circ_fill(x, y, r - 1, Colours.GREY)
   else
     gfx.circ_fill(x, y, r, Colours.WHITE)
   end
+end
+
+-- The Ball in play, once it arrives.
+local function draw_ball(session, blend, time)
+  local ball, rally = session.ball, session.rally
+  local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
+  local r = Measures.BALL_R * SCALE * View.pop(session.opening:since_ball(), Opening.BALL_POP)
+  if r <= 0 then return end
+  View.draw_ball_at(x, y, r, rally.smashed and "smashed" or rally.blocked and "blocked", time)
+end
+
+-- Both Walls, for a screen with no pieces in play.
+function View.draw_walls()
+  draw_wall(TOP - WALL_H)
+  draw_wall(BOTTOM)
 end
 
 -- Draws the Walls and the pieces in play, `blend` (0 to 1) of the way from the Session's last step

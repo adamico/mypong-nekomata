@@ -4,6 +4,7 @@
 
 return util.state_machine({
   title = require("src.scenes.title"),
+  help = require("src.scenes.help"),
   play = require("src.scenes.play"),
   match_end = require("src.scenes.match_end"),
 }, { field = "scene" })

@@ -5,6 +5,7 @@ local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
 local Play = require("src.scenes.play")
+local Prompt = require("src.prompt")
 local Text = require("src.text")
 local View = require("src.view")
 
@@ -45,7 +46,8 @@ function MatchEnd.draw(state)
     local side = state.session.paddles[player].side
     Text.centred(points, x + side * 70, top + 76, View.PADDLE_COLOURS[player], 2)
   end
-  Text.centred(("%s: play again   X: title"):format(Controls.fire_name(sides)), x, top + HEIGHT - 20, Colours.WHITE)
+  local prompt = { Controls.prompt("fire"), "play again  ", Controls.prompt("title"), "back to title" }
+  Prompt.draw(prompt, x - Prompt.width(prompt) / 2, top + HEIGHT - 26)
 end
 
 return MatchEnd

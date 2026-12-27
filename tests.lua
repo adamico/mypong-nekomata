@@ -17,12 +17,14 @@ local RULES = {
   "recorded_matches",
   "session",
   "stroke",
+  "title_menu",
 }
 local GAME = {
   "impact",
   "backdrop",
   "feedback",
   "music",
+  "pause_menu",
   "saved",
   "sound_effects",
 }
