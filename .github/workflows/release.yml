@@ -1,31 +1,52 @@
-# Publishes a release for each `v` tag pushed: its builds, with docs/releases/<tag>.md as its notes. A pull request
-# that changes how the builds are made only makes them, and leaves them on its run to try.
+# Releases the version in main.lua once its notes, docs/releases/v<version>.md, are on main: makes its builds, tags it and
+# publishes them. A version that's tagged already, or has no notes yet, is left alone. A pull request that changes how
+# the builds are made only makes them, and leaves them on its run to try.
 name: release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   pull_request:
     paths: [.github/workflows/release.yml, export.sh, .nekomata-version, "docs/releases/**"]
 permissions:
   contents: read
+concurrency: release-${{ github.ref }} # so that two pushes in a row can't both release it
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      to_release: ${{ steps.version.outputs.to_release }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there a version to release?
+        id: version
+        run: |
+          version=$(sed -nE 's/.*android_version_name = "([^"]+)".*/\1/p' main.lua)
+          if [[ -z $version ]]; then
+            echo "::error::main.lua has no android_version_name"
+            exit 1
+          fi
+          tagged=$(git ls-remote --tags origin "refs/tags/v$version")
+          to_release=false
+          if [[ -n $tagged ]]; then
+            echo "::notice::v$version is released already"
+          elif [[ ! -s docs/releases/v$version.md ]]; then
+            echo "::notice::v$version has no notes yet: docs/releases/v$version.md releases it"
+          else
+            echo "::notice::v$version is to be released"
+            to_release=true
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "to_release=$to_release" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
+    if: github.event_name == 'pull_request' || needs.version.outputs.to_release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag is the game's version and has its notes
-        if: github.ref_type == 'tag'
-        run: |
-          version=$(sed -nE 's/.*android_version_name = "([^"]+)".*/\1/p' main.lua)
-          if [[ $GITHUB_REF_NAME != "v$version" ]]; then
-            echo "::error::The tag is $GITHUB_REF_NAME, and main.lua says $version"
-            exit 1
-          fi
-          if [[ ! -s docs/releases/$GITHUB_REF_NAME.md ]]; then
-            echo "::error::docs/releases/$GITHUB_REF_NAME.md is missing"
-            exit 1
-          fi
       - name: Install the Nekomata the builds run on
         run: |
           version="v$(cat .nekomata-version)"
@@ -53,8 +74,8 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref_type == 'tag'
-    needs: build
+    needs: [version, build]
+    if: github.event_name == 'push' && needs.version.outputs.to_release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -65,9 +86,10 @@ jobs:
         with:
           name: builds
           path: builds
-      - name: Publish the release
+      - name: Tag the version and publish its release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "mypong ${GITHUB_REF_NAME#v}" \
-            --notes-file "docs/releases/$GITHUB_REF_NAME.md" builds/*
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "mypong ${TAG#v}" \
+            --notes-file "docs/releases/$TAG.md" builds/*

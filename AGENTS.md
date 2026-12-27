@@ -96,20 +96,18 @@ game can use.
 
 ### Release
 
-The author tags, and `.github/workflows/release.yml` then makes the builds and publishes the release. For each release:
+`.github/workflows/release.yml` releases the version in `main.lua` once its notes are on `main`: it makes the builds, tags
+the version and publishes them. So merging the notes is what releases, and only the author decides that. For each release:
 
-1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version. 1.1.0 is 2,
-   already set.
-2. Write its notes in `docs/releases/v<version>.md`.
-3. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
+1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version.
+2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
    that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
-4. Check that the README's controls still match `src/help/`, and that nothing private was committed.
-5. On `main`, tag it with a `v`: `git tag -a v1.1.0 -m "mypong 1.1.0"`, then `git push origin v1.1.0`. The workflow stops
-   if the tag isn't the version in `main.lua` or its notes are missing.
-6. The workflow makes no Android build. `./export.sh` signs it with Nekomata's public debug key unless
+3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
+4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it.
+5. The workflow makes no Android build. `./export.sh` signs it with Nekomata's public debug key unless
    `--target android --android-keystore <file.p12>` gives another. Choose before sharing the first one: changing keys makes
    players uninstall, which deletes their saved data.
-7. Offer the version to Nekomata's community page with
+6. Offer the version to Nekomata's community page with
    [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
 
 | The form asks | Answer |
