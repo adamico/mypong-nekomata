@@ -39,6 +39,10 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Recorded Matches**: `tests/recordings/` holds what the Omarchy version's own code did at every
   step, and `tests/recorded_matches.lua` replays it (ADR-0017). Never edit them. To add or change one,
   edit `tools/recorder/matches.js`, then run `node tools/record_matches.js <clone of omarchy-mypong-game>`.
+- **Music**: `src/music.lua` alone decides when it plays. The song is `songs/rally.lua`, on the
+  instruments in `instruments/`; `nekomata tools` edits both. It keeps out of the way of the Sound
+  effects: its bass and drums sit mostly under them, its hats above, and its tunes are quiet and
+  full of rests.
 - **Colours**: the slots are named in `src/colours.lua`, never `gfx.COLOR_*` (ADR-0009). After
   changing a hex code there, run `python3 tools/make_palette.py` to write `palette.png`.
 
