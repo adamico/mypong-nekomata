@@ -1,0 +1,73 @@
+# Publishes a release for each `v` tag pushed: its builds, with docs/releases/<tag>.md as its notes. A pull request
+# that changes how the builds are made only makes them, and leaves them on its run to try.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [.github/workflows/release.yml, export.sh, .nekomata-version, "docs/releases/**"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag is the game's version and has its notes
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -nE 's/.*android_version_name = "([^"]+)".*/\1/p' main.lua)
+          if [[ $GITHUB_REF_NAME != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, and main.lua says $version"
+            exit 1
+          fi
+          if [[ ! -s docs/releases/$GITHUB_REF_NAME.md ]]; then
+            echo "::error::docs/releases/$GITHUB_REF_NAME.md is missing"
+            exit 1
+          fi
+      - name: Install the Nekomata the builds run on
+        run: |
+          version="v$(cat .nekomata-version)"
+          curl -fsSL "https://raw.githubusercontent.com/nekomata-engine/nekomata/$version/scripts/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" "$version"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Test the game
+        run: |
+          ./run_tests.sh
+          nekomata check --frames 1500 play_through.lua
+      # One at a time, because exporting them all skips a build it can't make. There's no Android build until
+      # its signing key is chosen (AGENTS.md, Release).
+      - name: Make the builds
+        run: |
+          mkdir builds
+          for target in linux linux-aarch64 macos windows web; do
+            ./export.sh --target "$target" -o "$PWD/builds/mypong-$target.zip"
+          done
+          ./export.sh --target bundle -o "$PWD/builds/mypong.neko"
+          ls -l builds
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: builds/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: builds
+          path: builds
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "mypong ${GITHUB_REF_NAME#v}" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" builds/*
