@@ -72,6 +72,15 @@ local function draw_wall(y)
   gfx.rect_fill(LEFT, y + WALL_H - WALL_EDGE, RIGHT - LEFT, WALL_EDGE, Colours.WALL_DARK)
 end
 
+-- The Playground's end Wall whose left edge is at `x`, joining the top Wall to the bottom one.
+local function draw_end_wall(x)
+  local top, bottom = TOP - WALL_H, BOTTOM + WALL_H
+  gfx.rect_fill(x + WALL_H, TOP + SHADOW_Y, SHADOW_X, BOTTOM - TOP - SHADOW_Y, Colours.SHADOW, SHADOW_ALPHA)
+  gfx.rect_fill(x, top, WALL_H, bottom - top - WALL_EDGE, Colours.WALL)
+  gfx.rect_fill(x, top, WALL_H, 1, Colours.WHITE)
+  gfx.rect_fill(x, bottom - WALL_EDGE, WALL_H, WALL_EDGE, Colours.WALL_DARK)
+end
+
 -- A capsule `along` either side of its centre and `r` around, turned by `rot` as the collisions
 -- turn it. All in pixels.
 local function draw_capsule(x, y, along, r, rot, colour, alpha)
@@ -161,9 +170,15 @@ end
 -- run, for what flickers.
 function View.draw_pieces(session, looks, blend, time)
   draw_wall(TOP - WALL_H)
-  for i, paddle in ipairs(session.paddles) do draw_paddle(paddle, looks[i], session.opening, blend, time) end
+  for _, paddle in ipairs(session:paddles_in_play()) do
+    draw_paddle(paddle, looks[paddle.player], session.opening, blend, time)
+  end
   if session.phase ~= "out" then draw_ball(session, blend, time) end
   draw_wall(BOTTOM)
+  if session.court.end_walls then
+    draw_end_wall(LEFT - WALL_H)
+    draw_end_wall(RIGHT)
+  end
 end
 
 return View

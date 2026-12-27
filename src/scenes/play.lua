@@ -7,7 +7,10 @@ local Controls = require("src.controls")
 local CpuSides = require("src.cpu_sides")
 local Feedback = require("src.feedback")
 local Hud = require("src.hud")
+local Hitboxes = require("src.hitboxes")
 local Impact = require("src.impact")
+local Playground = require("src.playground")
+local PlaygroundHud = require("src.playground_hud")
 local Random = require("src.random")
 local Saved = require("src.saved")
 local Session = require("src.session")
@@ -21,7 +24,7 @@ function Play.enter(state)
   state.cpu_sides = CpuSides.new({ sides = setup.sides, level = state.saved.cpu_level, random = random })
   state.clock, state.hud, state.feedback = Clock.new(), Hud.new(), Feedback.new()
   state.impact = Impact.new()
-  state.backdrop = Backdrop.new()
+  state.backdrop, state.playground_hud = Backdrop.new(), PlaygroundHud.new()
   state.result, state.new_highscore = nil, false
 end
 
@@ -32,8 +35,20 @@ local function finish(state, event)
   if state.new_highscore then Saved.store(state.saved) end
 end
 
+-- The Playground's own controls. Returns the scene to go to, if any.
+local function use_playground_controls(state)
+  for _, control in ipairs(Controls.playground()) do
+    local outcome = Playground.control(state, control)
+    if outcome.notice then Feedback.notice(state.feedback, outcome.notice) end
+    if outcome.changed then Saved.store(state.saved) end
+    if outcome.scene then return outcome.scene end
+  end
+end
+
 function Play.update(state, dt)
-  local session = state.session
+  local session, playground = state.session, state.session.kind == "playground"
+  local left_for = playground and use_playground_controls(state)
+  if left_for then return left_for end
   state.clock:advance(dt, Controls.read(session.sides), function(inputs, step)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
@@ -46,20 +61,25 @@ function Play.update(state, dt)
   Impact.update(state.impact, dt)
   Backdrop.update(state.backdrop, session, dt)
   Hud.update(state.hud, session, dt)
+  if playground then PlaygroundHud.update(state.playground_hud, session, dt) end
   if state.result then return "match_end" end
 end
 
 -- From the back to the front. The end screen draws over it too.
 function Play.draw(state)
   local session, blend = state.session, state.clock:blend()
+  local playground = session.kind == "playground"
   Backdrop.draw(state.backdrop, state.time)
   View.draw_net(session)
   Hud.draw_on_floor(session)
+  if playground then PlaygroundHud.draw_on_floor(state.playground_hud, session) end
   Impact.draw_under(state.impact, state.time)
   View.draw_pieces(session, state.impact.paddles, blend, state.time)
   Impact.draw_over(state.impact)
+  if playground and state.show_hitboxes then Hitboxes.draw(session) end
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
+  if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level) end
 end
 
 return Play

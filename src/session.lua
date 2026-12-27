@@ -126,16 +126,17 @@ local function ball_left(session, side, events)
 end
 
 -- The Paddles someone plays.
-local function paddles_in_play(session)
+---@return Paddle[]
+function Session:paddles_in_play()
   local paddles = {}
-  for i, paddle in ipairs(session.paddles) do
-    if session.sides[i] ~= "empty" then table.insert(paddles, paddle) end
+  for i, paddle in ipairs(self.paddles) do
+    if self.sides[i] ~= "empty" then table.insert(paddles, paddle) end
   end
   return paddles
 end
 
 local function play_court(session, dt, events)
-  for _, event in ipairs(session.court:step(session.ball, paddles_in_play(session), dt)) do
+  for _, event in ipairs(session.court:step(session.ball, session:paddles_in_play(), dt)) do
     if event.type == "left" then
       ball_left(session, event.side, events)
     else
@@ -182,7 +183,7 @@ function Session:step(inputs, dt)
   end
   if not self.opening:is_over() then self.opening:step(dt, events) end
   if self.opening:paddles_are_in() then
-    for _, paddle in ipairs(paddles_in_play(self)) do step_paddle(paddle, inputs[paddle.player], dt, events) end
+    for _, paddle in ipairs(self:paddles_in_play()) do step_paddle(paddle, inputs[paddle.player], dt, events) end
   end
   if self.phase == "rally" then
     play_court(self, dt, events)

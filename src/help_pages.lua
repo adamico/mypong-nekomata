@@ -14,5 +14,7 @@ return {
 
   require("src.help.points"),
 
+  require("src.help.playground"),
+
   require("src.help.menus"),
 }

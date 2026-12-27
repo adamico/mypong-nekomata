@@ -21,6 +21,8 @@ return {
 
   { choice = "two_players", words = "Two players", setup = { kind = "match", sides = { "player", "player" } } },
 
+  { choice = "playground", words = "Playground", setup = { kind = "playground", sides = { "player", "cpu" } } },
+
   {
     choice = "cpu_level", words = "CPU level",
     value = function(saved) return CpuLevels[saved.cpu_level].name end,

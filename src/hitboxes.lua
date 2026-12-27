@@ -3,7 +3,6 @@
 
 local Colours = require("src.colours")
 local Measures = require("src.measures")
-local Opening = require("src.opening")
 local View = require("src.view")
 
 local Hitboxes = {}
@@ -55,17 +54,15 @@ end
 ---@param session Session
 function Hitboxes.draw(session)
   local opening, ball = session.opening, session.ball
-  if opening:since_ball() >= Opening.BALL_POP then
+  if opening:is_over() then
     local x, y = View.to_screen(ball.x, ball.z)
     gfx.circ(x, y, Measures.BALL_R * View.SCALE, Colours.RED)
   end
   if not opening:paddles_are_in() then return end
-  for player, paddle in ipairs(session.paddles) do
-    if session.sides[player] ~= "empty" then
-      local body = Hitboxes.body(paddle)
-      for i, point in ipairs(body) do draw_line(point, body[i % #body + 1], 1) end
-      for _, half in ipairs(Hitboxes.face(paddle)) do draw_line(half.from, half.to, half.forward and FORWARD_ALPHA or 1) end
-    end
+  for _, paddle in ipairs(session:paddles_in_play()) do
+    local body = Hitboxes.body(paddle)
+    for i, point in ipairs(body) do draw_line(point, body[i % #body + 1], 1) end
+    for _, half in ipairs(Hitboxes.face(paddle)) do draw_line(half.from, half.to, half.forward and FORWARD_ALPHA or 1) end
   end
 end
 

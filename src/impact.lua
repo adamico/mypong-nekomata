@@ -93,7 +93,7 @@ end
 -- What each event looks like, by its `type`. The others show nothing here.
 local LOOKS = {
   paddles_in = function(impact, _, session)
-    for _, paddle in ipairs(session.paddles) do
+    for _, paddle in ipairs(session:paddles_in_play()) do
       Sparks.throw(impact.sparks, {
         x = paddle.side * Measures.PADDLE_X, z = paddle.z, count = 10, colours = { colour_of(paddle) }, speed = 14,
         life = 0.4,

@@ -3,10 +3,11 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title and the help, then a one-player Match, then a whole Match between two CPU opponents up to
--- its end screen, and the title again. It fails if it doesn't get there.
+-- It shows the title and the help, then a one-player Match, then the Playground with each of its controls, then a whole
+-- Match between two CPU opponents up to its end screen, and the title again. It fails if it doesn't get there.
 
 require("main")
+local Controls = require("src.controls")
 local Scenes = require("src.scenes")
 
 local update_game = _update
@@ -17,11 +18,20 @@ local STAGES = {
   { scene = "title", updates = 60 },
   { scene = "help", updates = 60 },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
+  { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = 3000 },
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
   { scene = "match_end", updates = 120 },
   { scene = "title", updates = 60 },
 }
 local at, updates = 1, 0
+
+-- What the Playground is asked for, one every PRESS_EVERY updates.
+local PRESSES, PRESS_EVERY = {
+  "hitboxes", "faster", "cyan_side", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
+}, 250
+function Controls.playground()
+  return { updates % PRESS_EVERY == 0 and PRESSES[updates // PRESS_EVERY] or nil }
+end
 
 local function go_on()
   at, updates = at + 1, 0
@@ -30,7 +40,7 @@ local function go_on()
     print("PLAYED THROUGH")
     neko.quit()
   elseif State.scene ~= stage.scene or stage.sides then
-    State.setup = stage.sides and { kind = "match", sides = stage.sides } or State.setup
+    State.setup = stage.sides and { kind = stage.kind or "match", sides = stage.sides } or State.setup
     Scenes:change(State, stage.scene)
   end
 end

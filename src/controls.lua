@@ -20,8 +20,15 @@ local WHOLE_KEYBOARD = {
 
 -- What the keys around a Session choose.
 local CHOICES = {
-  one_player = input.KEY_1, two_players = input.KEY_2, cpu_level = input.KEY_D, title = input.KEY_X,
+  one_player = input.KEY_1, two_players = input.KEY_2, playground = input.KEY_3, cpu_level = input.KEY_D, title = input.KEY_X,
   help = input.KEY_H,
+}
+
+-- The Playground's own controls, by the names src/playground.lua gives them, in the order they act.
+local PLAYGROUND = {
+  { "cyan_side", input.KEY_1 }, { "orange_side", input.KEY_2 }, { "serve_again", input.KEY_R },
+  { "faster", input.KEY_EQUAL }, { "slower", input.KEY_MINUS }, { "cpu_level", input.KEY_D },
+  { "hitboxes", input.KEY_H }, { "title", input.KEY_X },
 }
 
 -- What moves through the menus. Enter isn't here: it opens Nekomata's pause menu.
@@ -33,10 +40,11 @@ local MENU = {
 
 -- The keys to show in a prompt for each of these controls, as src/prompt.lua draws them.
 local PROMPTS = {
-  one_player = { "1" }, two_players = { "2" }, cpu_level = { "D" }, title = { "X" },
+  one_player = { "1" }, two_players = { "2" }, playground = { "3" }, cpu_level = { "D" }, title = { "X" },
   help = { "H" },
   menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
   move = { "W", "S" }, fire = { "Space" },
+  cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, hitboxes = { "H" },
 }
 
 ---@param sides Session.Side[]
@@ -71,11 +79,21 @@ function Controls.fire_pressed(sides)
 end
 
 -- What was just chosen on a screen around a Session, or nil.
----@return "one_player"|"two_players"|"cpu_level"|"title"|"help"|nil
+---@return "one_player"|"two_players"|"playground"|"cpu_level"|"title"|"help"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
     if input.key_pressed(key) then return choice end
   end
+end
+
+-- The Playground's own controls just pressed, for `Playground.control`.
+---@return string[]
+function Controls.playground()
+  local pressed = {}
+  for _, control in ipairs(PLAYGROUND) do
+    if input.key_pressed(control[2]) then table.insert(pressed, control[1]) end
+  end
+  return pressed
 end
 
 local function pressed_way(back, on)

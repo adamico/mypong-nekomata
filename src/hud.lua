@@ -1,5 +1,6 @@
 -- What the players read during a Session: the Points and the Rally length on the Court's floor,
--- the Serves left on the top Wall, and a tag beside each Paddle at the start. Its state is the
+-- the Serves left on the top Wall, and a tag beside each Paddle at the start and as it changes hands.
+-- The Playground has no Points and no Serves left; src/playground_hud.lua has what's its own. Its state is the
 -- `hud` table from `Hud.new`, kept in `State`.
 
 local Colours = require("src.colours")
@@ -21,16 +22,20 @@ local TAG_RISE = 8 -- pixels a second, as it fades
 local DARK = { Colours.CYAN_DARK, Colours.ORANGE_DARK }
 
 function Hud.new()
-  return { tag_age = 0 }
+  return { tag_ages = { 0, 0 }, tags = {} }
 end
 
 function Hud.update(hud, session, dt)
-  if session.opening:paddles_are_in() then hud.tag_age = hud.tag_age + dt end
+  if not session.opening:paddles_are_in() then return end
+  for player, who in ipairs(session.sides) do
+    if hud.tags[player] ~= who then hud.tags[player], hud.tag_ages[player] = who, 0 end
+    hud.tag_ages[player] = hud.tag_ages[player] + dt
+  end
 end
 
 -- Drawn before the pieces in play, which pass over it.
 function Hud.draw_on_floor(session)
-  for player, points in ipairs(session.match:points()) do
+  for player, points in ipairs(session.match and session.match:points() or {}) do
     local x, y = View.to_screen(session.paddles[player].side * POINTS_X, POINTS_Z)
     Text.centred(points, x, y, DARK[player], POINTS_SCALE)
   end
@@ -44,6 +49,7 @@ end
 
 -- Those left are lit and those used up are dark. In the Opening each pops up in its turn.
 local function draw_serves_left(session)
+  if not session.match then return end
   for n = 1, Match.SERVES do
     local x, y = View.to_screen((n - (Match.SERVES + 1) / 2) * SERVE_GAP, -Measures.HALF_H)
     y = y - View.WALL_H + SERVE_R + 1
@@ -55,13 +61,14 @@ end
 
 -- Each tag follows its Paddle, then fades.
 local function draw_tags(hud, session, blend)
-  local fading = hud.tag_age - TAG_HOLD
-  if hud.tag_age == 0 or fading >= TAG_FADE then return end
   for player, paddle in ipairs(session.paddles) do
+    local age, who = hud.tag_ages[player], session.sides[player]
+    local faded = math.max(0, age - TAG_HOLD)
+    if age == 0 or faded >= TAG_FADE or who == "empty" then goto continue end
     local x, y = View.to_screen(paddle.side * TAG_X, util.lerp(paddle.prev_z, paddle.z, blend))
-    local tag = session.sides[player] == "cpu" and "CPU" or "P" .. player
-    local faded = math.max(0, fading)
+    local tag = who == "cpu" and "CPU" or "P" .. player
     Text.centred(tag, x, y - faded * TAG_RISE, View.PADDLE_COLOURS[player], 2, 1 - faded / TAG_FADE)
+    ::continue::
   end
 end
 

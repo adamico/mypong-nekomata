@@ -20,6 +20,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015).
+- **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
+  `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
+  the Court's collisions use. The rules are the Session's.
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
   the current one's name. `State.setup` is the kind of Session to play and who plays each side.
 - **Title**: `src/title_rows.lua` holds its menu's rows, `title_menu` how moving and choosing work, and
@@ -64,7 +67,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 nekomata dev                    # plays the game, with live reload
 ./run_tests.sh                  # the tests, inside the engine without a window or sound
 nekomata check .                # starts the game without a window, on the title screen
-nekomata check --frames 1500 play_through.lua   # goes through every scene and a whole Match, without a window
+nekomata check --frames 1500 play_through.lua   # goes through every scene, the Playground and a whole Match, without a window
 nekomata check sounds           # the same for the soundboard
 nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
 ```
