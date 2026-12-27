@@ -1,10 +1,12 @@
 -- The end screen: who won the Match and both players' Points, over the Court as it was left. Fire
--- plays another one like it, 1, 2 and 3 start their kind of play, and X goes back to the title screen.
+-- plays another one like it, 1, 2 and 3 start their kind of play, L goes to the online leaderboard, and X back
+-- to the title screen.
 
 local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
 local Feedback = require("src.feedback")
+local OnlineWords = require("src.online_words")
 local Play = require("src.scenes.play")
 local PLAYER_NAMES = require("src.player_names")
 local Prompt = require("src.prompt")
@@ -15,7 +17,7 @@ local View = require("src.view")
 local MatchEnd = {}
 
 local PAUSE = 0.6 -- so a Fire meant for the Match doesn't skip the result
-local WIDTH, HEIGHT = 292, 140
+local WIDTH, HEIGHT = 292, 160
 
 function MatchEnd.enter(state)
   state.shown = 0
@@ -31,7 +33,7 @@ function MatchEnd.update(state, dt)
     state.setup = setup
     return "play"
   end
-  if choice == "title" then return "title" end
+  if choice == "title" or choice == "leaderboard" then return choice end
   if state.shown >= PAUSE and Controls.fire_pressed(state.devices, state.session.sides, state.mouse) then return "play" end
 end
 
@@ -59,7 +61,8 @@ function MatchEnd.draw(state)
     local side = state.session.paddles[player].side
     Text.centred(points, x + side * 70, top + 76, View.PADDLE_COLOURS[player], 2)
   end
-  local devices = state.devices
+  local devices, online_words = state.devices, OnlineWords.after_match(state)
+  if online_words then draw_prompt(online_words, x, top + 92) end
   draw_prompt({
     Controls.prompt(devices, "fire"), "play again  ", Controls.prompt(devices, "title"), "back to title",
   }, x, top + HEIGHT - 42)

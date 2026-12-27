@@ -50,6 +50,13 @@ function Mouse.used()
   return input.mouse_scroll() ~= 0
 end
 
+-- Once a frame, after the scenes: the pointer stays inside the game while the mouse plays (ADR-0014). Nekomata
+-- lets go of it by itself while paused, when nothing calls this.
+---@param mouse Mouse? nil before the first Session
+function Mouse.keep_inside(mouse)
+  input.set_mouse_grabbed(mouse ~= nil and mouse.plays)
+end
+
 -- Once a frame drawn: the cursor hides while the mouse plays. Nekomata's pause menu stops the
 -- updates but not the drawing, so it shows there too.
 ---@param mouse Mouse? nil before the first Session

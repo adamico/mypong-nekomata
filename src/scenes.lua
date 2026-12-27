@@ -8,4 +8,5 @@ return util.state_machine({
   play = require("src.scenes.play"),
   attract = require("src.scenes.attract"),
   match_end = require("src.scenes.match_end"),
+  leaderboard = require("src.scenes.leaderboard"),
 }, { field = "scene" })

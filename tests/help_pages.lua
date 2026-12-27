@@ -25,9 +25,9 @@ end
 
 tests["each page lists every key that does something there, and a gamepad's way out of the Playground"] = function()
   for title, keys in pairs({
-    TITLE = { "up", "down", "W", "S", "left", "right", "Space", "1", "2", "3", "D", "0", "H" },
+    TITLE = { "up", "down", "W", "S", "left", "right", "Space", "1", "2", "3", "D", "0", "L", "H" },
     PLAYGROUND = { "3", "1", "2", "D", "R", "-", "+", "H", "X", "B" },
-    ["DURING PLAY"] = { "Enter", "Esc", "P", "Shift", "M", "Space", "1", "2", "3", "X" },
+    ["DURING PLAY"] = { "Enter", "Esc", "P", "Shift", "M", "Space", "1", "2", "3", "L", "X" },
   }) do
     local shown = keys_on(title)
     for _, key in ipairs(keys) do T.ok(shown:find(" " .. key .. " ", 1, true), key .. " isn't on " .. title) end

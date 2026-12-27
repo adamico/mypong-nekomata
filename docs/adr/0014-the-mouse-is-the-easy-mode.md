@@ -2,13 +2,14 @@
 
 A Paddle steered by the mouse goes straight to where the pointer is, with no top speed and no acceleration, while a Paddle on the keys or a gamepad accelerates up to a top speed. The mouse is how a new player can reach every Ball; the keys are the harder, fairer control, and the CPU opponent plays by the keys' limits. Only one player can use the mouse.
 
-The pointer is not grabbed, so it can leave the window during a Match. The Omarchy version grabbed it, and Nekomata's Lua API has no way to.
+The pointer is kept inside the game while the mouse plays, as in the Omarchy version, so a click never lands on another window. Nekomata can do that since 4.2.0. It lets go in the pause menu, and the game does on every other screen.
 
 ## Considered Options
 
 - **Dropping the mouse.** New players would lose their easy mode.
-- **Adding a pointer grab to Nekomata first.** It would hold up the game for something players may not miss. It can still follow.
+- **Waiting for Nekomata to have a pointer grab.** The first release didn't, and let the pointer leave the window. The grab followed in 1.1.0.
 
 ## Consequences
 
-- A Paddle in a Twist, Swing or Stagger stands still. In the Omarchy version the mouse's aim stood still with it, so the Paddle did not jump when it was free again. Without the grab the pointer keeps moving meanwhile, so the Paddle can jump to it.
+- A Paddle in a Twist, Swing or Stagger stands still. In the Omarchy version the mouse's aim stood still with it, so the Paddle did not jump when it was free again. Here the pointer keeps moving meanwhile, so the Paddle can jump to it.
+- In a browser the pointer is only held from the next click or key press, and Esc frees it as it pauses.

@@ -50,6 +50,15 @@ tests["a damaged piece of what it has learnt is dropped, and the rest is kept"] 
   end
 end
 
+tests["Points still to be posted come back, and damaged ones are dropped"] = function()
+  local saved = Saved.from({ unposted = { points = 650, seconds = 240 } })
+  T.equal(saved.unposted.points, 650)
+  T.equal(saved.unposted.seconds, 240)
+  for _, damaged in ipairs({ "650", { points = 650 }, { points = -1, seconds = 5 }, { points = "many", seconds = 5 } }) do
+    T.equal(Saved.from({ unposted = damaged }).unposted.points, 0)
+  end
+end
+
 tests["each visit's Adaptive level starts from a state of its own"] = function()
   Saved.from(nil).adaptive.book.shot.smash.tries = 50
   T.equal(Saved.from(nil).adaptive.book.shot.smash.tries, 0)

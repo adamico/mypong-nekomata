@@ -24,6 +24,7 @@ local function with_mouse(play)
     key_held = function(key) return device.keys[key] or false end,
     key_pressed = function() return false end,
     set_mouse_visible = function(visible) device.cursor = visible end,
+    set_mouse_grabbed = function(grabbed) device.grabbed = grabbed end,
     mouse_visible = function() return device.cursor end,
   }, { __index = real })
   local ok, message = pcall(play, device)
@@ -104,6 +105,22 @@ tests["the cursor hides while the mouse plays, and shows in the menus and the pa
     Controls.read(NO_GAMEPAD, ONE_PLAYER, keys_only)
     Mouse.show_cursor(keys_only)
     T.equal(device.cursor, true, "in play with no one on the mouse")
+  end)
+end
+
+tests["the pointer is kept inside the game while the mouse plays, and nowhere else"] = function()
+  with_mouse(function(device)
+    Mouse.keep_inside(nil)
+    T.equal(device.grabbed, false, "on the title of a fresh game")
+    for _, case in ipairs({ { 1, true }, { 0, false } }) do
+      local mouse = Mouse.new(case[1])
+      Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse)
+      Mouse.keep_inside(mouse)
+      T.equal(device.grabbed, case[2], "in play, with the mouse player " .. case[1] .. "'s")
+      Mouse.show_cursor(mouse)
+      Mouse.keep_inside(mouse) -- a frame with nothing read
+      T.equal(device.grabbed, false, "once play is over")
+    end
   end)
 end
 

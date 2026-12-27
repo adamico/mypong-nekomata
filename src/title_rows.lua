@@ -35,5 +35,10 @@ return {
     change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
   },
 
+  {
+    choice = "leaderboard", words = "Online top 10", scene = "leaderboard",
+    value = function(saved) return saved.identity.posting and "Posting as " .. saved.identity.letters or nil end,
+  },
+
   { choice = "help", words = "Help", scene = "help" },
 }
