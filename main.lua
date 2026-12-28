@@ -19,6 +19,11 @@ function _config()
     name = "mypong",
     game_id = "com.kc00l.mypong", -- never change it: saved data goes by it
     network = true, -- for the online leaderboard
+    -- What only making the game needs stays out of its builds. In sounds/, that's the soundboard's own files (ADR-0021).
+    export_exclude = {
+      "tests", "tests.lua", "play_through.lua",
+      "sounds/main.lua", "sounds/board.lua", "sounds/board_view.lua", "sounds/made_up_rally.lua",
+    },
     game_width = View.WIDTH,
     game_height = View.HEIGHT,
     -- Android installs a build over the last one only when the code has gone up.

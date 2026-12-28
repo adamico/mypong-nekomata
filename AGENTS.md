@@ -101,8 +101,9 @@ game can use.
 the version and publishes them. So merging the notes is what releases, and only the author decides that. For each release:
 
 1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version.
-2. Run `./export.sh`. It leaves the tests, the soundboard's own files and the type stubs out of the builds: a new folder
-   that only helps making the game goes in its list. Play the desktop and web builds up to an end screen.
+2. Run `nekomata export`. `export_exclude` in `main.lua` leaves the tests and the soundboard's own files out of the builds:
+   a new Lua file or folder that only helps making the game goes in that list. An export takes every `.lua` file in the
+   folder, in git or not. Play the desktop and web builds up to an end screen.
 3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
 4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it.
 5. Offer the version to Nekomata's community page with
@@ -117,8 +118,8 @@ signed with another key can't update the game, so players would have to uninstal
 | Title | mypong |
 | Repository | https://github.com/adamico/mypong-nekomata |
 | Folder | leave it empty |
-| Commit or tag to publish | v1.1.0 |
-| Nekomata version it runs on | 4.2.0 |
+| Commit or tag to publish | the new version's tag, after v1.1.0: up to that one, the site's copy would hold the tests |
+| Nekomata version it runs on | 4.3.0 |
 | What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
 | Name to credit | kc00l |
 | Your link | https://github.com/adamico |

@@ -73,17 +73,17 @@ Leave the title alone for 10 seconds and two CPU opponents play a Match, without
 
 ## Run it from source
 
-Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.2.0 or a later 4.x, then in this folder:
+Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.3.0 or a later 4.x, then in this folder:
 
 ```bash
 nekomata run          # play
 nekomata dev          # play with live reload
 nekomata run sounds   # the soundboard: every version of each Sound effect
 ./run_tests.sh        # the tests, without a window or sound
-./export.sh           # desktop, web and Android builds, in export/
+nekomata export       # desktop, web and Android builds, in export/
 ```
 
-`export.sh` needs a Unix shell and a git clone. The web build has to be served, for instance with `python3 -m http.server` in its unzipped folder: it doesn't run from a file.
+The web build has to be served, for instance with `python3 -m http.server` in its unzipped folder: it doesn't run from a file.
 
 [AGENTS.md](AGENTS.md) explains how the code is laid out and how to release a version, [GLOSSARY.md](GLOSSARY.md) defines the game's words, and [docs/adr/](docs/adr) keeps the design decisions.
 
