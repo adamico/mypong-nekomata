@@ -92,7 +92,7 @@ end
 local function draw_list(online)
   local list, own = online.list, online.list and online.list.own
   if not list then
-    local failed = online.phase == "idle" and online.pause > 0 -- the last connection brought none
+    local failed = online.phase == "idle" and online.pause > 0 -- the last connection brought none, also when the server was too busy
     gfx.text(failed and "Can't reach it now." or "Asking for it...", LIST_X, TOP, Colours.GREY)
     return
   end

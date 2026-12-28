@@ -14,7 +14,7 @@ Online.SETTINGS = {
   game_id = "com.kc00l.mypong", -- as in main.lua and the server's src/games.js
   rules = 1, -- raise it, there first, when Points are earned another way: each has a list of its own
 }
-Leaderboard.setup(Online.SETTINGS)
+Leaderboard.setup(Online.SETTINGS) -- out here, not in `_init`: a live reload forgets it, and runs this again
 
 -- A Session never starts a connection.
 local OFFLINE_IN = { play = true, attract = true } -- by scene
