@@ -1,4 +1,4 @@
-# Releases the version in main.lua once its notes, docs/releases/v<version>.md, are on main: makes its builds, tags it and
+# Releases the version in src/version.lua once its notes, docs/releases/v<version>.md, are on main: makes its builds, tags it and
 # publishes them. A version that's tagged already, or has no notes yet, is left alone. A pull request that changes how
 # the builds are made only makes them, and leaves them on its run to try.
 name: release
@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: [.github/workflows/release.yml, main.lua, .nekomata-version, "docs/releases/**"]
+    paths: [.github/workflows/release.yml, main.lua, src/version.lua, .nekomata-version, "docs/releases/**"]
 permissions:
   contents: read
 concurrency: release-${{ github.ref }} # so that two pushes in a row can't both release it
@@ -22,9 +22,9 @@ jobs:
       - name: Is there a version to release?
         id: version
         run: |
-          version=$(sed -nE 's/.*android_version_name = "([^"]+)".*/\1/p' main.lua)
+          version=$(sed -nE 's/^return "([^"]+)"$/\1/p' src/version.lua)
           if [[ -z $version ]]; then
-            echo "::error::main.lua has no android_version_name"
+            echo "::error::src/version.lua has no version"
             exit 1
           fi
           tagged=$(git ls-remote --tags origin "refs/tags/v$version")

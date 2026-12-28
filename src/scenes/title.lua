@@ -10,6 +10,7 @@ local Prompt = require("src.prompt")
 local Saved = require("src.saved")
 local Text = require("src.text")
 local TitleMenu = require("src.title_menu")
+local Version = require("src.version")
 local View = require("src.view")
 
 local Title = {}
@@ -21,9 +22,11 @@ local MENU_W, ROW_H = 236, 13
 local MENU_LEFT, MENU_Y = X - MENU_W / 2, 177 -- its left edge and its middle
 local WORDS_X = MENU_LEFT + 34
 local PROMPT_Y = 233
+local VERSION_X, VERSION_Y = View.WIDTH - 6, View.HEIGHT - 14 -- its right edge and its top
 local CURSOR_SPEED = 22
 local ATTRACT_WAIT = 10 -- how long it's left alone before Attract mode, in seconds
 
+local VERSION_WORDS = "v" .. Version
 local RULES = ("Make long Rallies: the most Points after %d Serves wins."):format(Match.SERVES)
 
 function Title.enter(state, from)
@@ -94,6 +97,7 @@ function Title.draw(state)
   })
   draw_menu(state)
   draw_prompt(PROMPT_Y, { Controls.prompt(devices, "menu_move"), "move  ", Controls.prompt(devices, "confirm"), "choose" })
+  gfx.text(VERSION_WORDS, VERSION_X - neko.measure_text(VERSION_WORDS), VERSION_Y, Colours.GREY)
 end
 
 return Title

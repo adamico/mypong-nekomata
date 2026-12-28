@@ -38,7 +38,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Scenes**: `src/scenes.lua` names them, and each has a file in `src/scenes/`. `State.scene` is
   the current one's name. `State.setup` is the kind of Session to play and who plays each side.
 - **Title**: `src/title_rows.lua` holds its menu's rows, `title_menu` how moving and choosing work, and
-  `logo` draws the name. A row's `choice` names its key in `src/controls.lua`. Seven rows fit.
+  `logo` draws the name. The version in the corner is `src/version.lua`'s. A row's `choice` names its key in `src/controls.lua`. Seven rows fit.
 - **Help**: `src/help_pages.lua` lists its pages, each a file in `src/help/`. List a control there only
   once it exists, and take the rules' numbers from the rules.
 - **Prompts**: `src/prompt.lua` draws keys among words. Ask `Controls.prompt` which keys to show.
@@ -97,10 +97,10 @@ game can use.
 
 ### Release
 
-`.github/workflows/release.yml` releases the version in `main.lua` once its notes are on `main`: it makes the builds, tags
+`.github/workflows/release.yml` releases the version in `src/version.lua` once its notes are on `main`: it makes the builds, tags
 the version and publishes them. So merging the notes is what releases, and only the author decides that. For each release:
 
-1. In `main.lua`, raise `android_version_code` by one and set `android_version_name` to the version.
+1. Set the version in `src/version.lua`, which the title shows, and raise `android_version_code` in `main.lua` by one.
 2. Run `nekomata export`. `export_exclude` in `main.lua` leaves the tests and the soundboard's own files out of the builds:
    a new Lua file or folder that only helps making the game goes in that list. An export takes every `.lua` file in the
    folder, in git or not. Play the desktop and web builds up to an end screen.
