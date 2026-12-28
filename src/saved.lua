@@ -2,19 +2,14 @@
 -- damaged falls back to its default, and the rest is kept. To keep something more, add it to ENTRIES.
 
 local Adaptive = require("src.adaptive")
-local Identity = require("src.identity")
+local Online = require("src.online")
 
 ---@class Saved
 ---@field highscore integer 0 until there is one
 ---@field cpu_level integer in src/cpu_levels.lua, or Adaptive.LEVEL
 ---@field adaptive Adaptive.Kept what the Adaptive CPU level has learnt
 ---@field mouse_player integer who has the mouse, 0 for no one
----@field identity Identity    who the player is on the online leaderboard
----@field unposted Saved.Unposted the best Points of a one-player Match that the online leaderboard hasn't taken
-
----@class Saved.Unposted
----@field points integer 0 for none
----@field seconds integer how long their Match took
+---@field leaderboard table    who the player is on the online leaderboard, and the best Points it has yet to take
 
 local Saved = {}
 
@@ -23,25 +18,14 @@ local function whole_number(value, lowest, highest)
   return whole and whole >= lowest and whole <= highest and whole or nil
 end
 
----@return Saved.Unposted
-function Saved.nothing_unposted()
-  return { points = 0, seconds = 0 }
-end
-
-local function read_unposted(value)
-  local found = type(value) == "table" and value or {}
-  local points, seconds = whole_number(found.points, 1, math.maxinteger), whole_number(found.seconds, 0, math.maxinteger)
-  return points and seconds and { points = points, seconds = seconds } or Saved.nothing_unposted()
-end
-
 -- Each entry's default, and `read`, which returns the value saved, or nil if it's damaged.
+-- It's given everything found too, for an entry that had another name in an earlier version.
 local ENTRIES = {
   highscore = { default = 0, read = function(value) return whole_number(value, 0, math.maxinteger) end },
   cpu_level = { default = 2, read = function(value) return whole_number(value, 1, Adaptive.LEVEL) end }, -- Club
   adaptive = { read = function(value) return Adaptive.new(value):kept() end }, -- piece by piece, with its own defaults
   mouse_player = { default = 0, read = function(value) return whole_number(value, 0, 2) end },
-  identity = { read = Identity.from },
-  unposted = { read = read_unposted },
+  leaderboard = { read = function(_, found) return Online.read_saved(found) end },
 }
 
 -- The entries of `raw`, whatever it is.
@@ -49,7 +33,7 @@ local ENTRIES = {
 function Saved.from(raw)
   local saved, found = {}, type(raw) == "table" and raw or {}
   for name, entry in pairs(ENTRIES) do
-    local value = entry.read(found[name])
+    local value = entry.read(found[name], found)
     if value == nil then value = entry.default end
     saved[name] = value
   end

@@ -23,10 +23,11 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
   only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. `cpu_progress` tells the player of its new levels and saves
   what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
-- **Online leaderboard**: `src/online.lua` alone opens a connection, and what it posts and when is in ADR-0022.
-  `identity` is who the player is there, `scenes/leaderboard` the screen, with `letter_picker`, and `online_words`
-  what the end screen says of it. `State.online` is its state, and what has yet to be sent is in `State.saved`.
-  To try it, run the server on your machine (its README says how) and point `Online.SERVER` at it: `nekomata check`
+- **Online leaderboard**: `libraries/leaderboard.lua` alone opens a connection, and what's posted and when is in ADR-0022.
+  It's a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/leaderboard):
+  change it there first, then copy it, never here. `src/online.lua` holds its settings, when it may connect and what's saved of it,
+  `scenes/leaderboard` is the screen, and `online_words` what the end screen says of it. `State.online` is its state.
+  To try it, run the server on your machine (its README says how) and point `Online.SETTINGS.server` at it: `nekomata check`
   never connects.
 - **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
   `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes

@@ -8,7 +8,7 @@ local tests = {}
 local IDLE = { move = 0, change = 0, confirm = false }
 
 local function saved_at(cpu_level)
-  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0, identity = {} }
+  return { highscore = 0, cpu_level = cpu_level or 2, mouse_player = 0, leaderboard = { player = {} } }
 end
 
 local function step(menu, saved, input)

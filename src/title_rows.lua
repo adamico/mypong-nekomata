@@ -37,7 +37,10 @@ return {
 
   {
     choice = "leaderboard", words = "Online top 10", scene = "leaderboard",
-    value = function(saved) return saved.identity.posting and "Posting as " .. saved.identity.letters or nil end,
+    value = function(saved)
+      local player = saved.leaderboard.player
+      return player.posting and "Posting as " .. player.letters or nil
+    end,
   },
 
   { choice = "help", words = "Help", scene = "help" },

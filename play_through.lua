@@ -10,6 +10,8 @@
 require("main")
 local Adaptive = require("src.adaptive")
 local Controls = require("src.controls")
+local Leaderboard = require("libraries.leaderboard")
+local Online = require("src.online")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 
@@ -19,10 +21,22 @@ local update_game = _update
 local SPEED = 40 -- updates a frame
 
 local PLAYER, CPU = "player", "cpu"
+
+-- The online leaderboard as it is once an answer has come, for a player who posts, then while they pick other letters.
+local function show_top_10()
+  State.online = Leaderboard.new({
+    player = { posting = true, letters = "NEK", id = ("0"):rep(32), refused = { "OMA" } },
+    list = { entries = { { rank = 1, letters = "NEK", score = 650 } }, own = { rank = 1, score = 650 }, date = 0, rules = Online.SETTINGS.rules },
+  })
+end
+local function pick_letters() State.leaderboard.picker = Leaderboard.new_picker("OMA") end
+
 local STAGES = {
   { scene = "title", updates = 60 },
   { scene = "help", updates = 60 },
   { scene = "leaderboard", updates = 60 },
+  { scene = "leaderboard", updates = 80, prepare = show_top_10 },
+  { scene = "leaderboard", updates = 80, prepare = pick_letters },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
   { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = 3000 },
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
@@ -50,6 +64,7 @@ local function go_on()
     State.setup = stage.sides and { kind = stage.kind or "match", sides = stage.sides } or State.setup
     Scenes:change(State, stage.scene)
   end
+  if stage and stage.prepare then stage.prepare() end
 end
 
 function _update(dt)

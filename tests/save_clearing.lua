@@ -3,6 +3,8 @@
 local Activity = require("src.activity")
 local CpuProgress = require("src.cpu_progress")
 local Devices = require("src.devices")
+local Leaderboard = require("libraries.leaderboard")
+local Online = require("src.online")
 local Saved = require("src.saved")
 local SaveClearing = require("src.save_clearing")
 local Scenes = require("src.scenes")
@@ -36,6 +38,7 @@ local function with_file(file, play)
   end
   local ok, message = pcall(function()
     game.state = { time = 0, saved = Saved.load(), devices = Devices.new(), activity = Activity.new() }
+    game.state.online = Online.new(game.state.saved)
     play(game)
   end)
   neko = real
@@ -70,6 +73,19 @@ tests["cleared in the middle of a Match, what its CPU opponent had learnt doesn'
     Saved.store(game.state.saved)
     T.equal(game.file.adaptive.skill, 1)
     T.equal(game.state.cpu_sides.cpus[T.ORANGE].level, 2, "it now plays at the CPU level of a first visit")
+  end)
+end
+
+tests["who the player is online is cleared too, and what the server was asked for them ends"] = function()
+  with_file(kept(), function(game)
+    Leaderboard.sign(game.state.online, "NEK")
+    local closed = false
+    game.state.online.phase, game.state.online.connection = "asking", { close = function() closed = true end }
+    game.pause(function() game.file = nil end)
+    T.ok(closed, "the connection should be closed")
+    T.equal(game.state.online.player.posting, nil)
+    T.equal(game.state.online.player.id, nil)
+    T.equal(game.state.online.phase, "idle")
   end)
 end
 
