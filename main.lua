@@ -11,6 +11,7 @@ local PauseMenu = require("src.pause_menu")
 local Saved = require("src.saved")
 local SaveClearing = require("src.save_clearing")
 local Scenes = require("src.scenes")
+local Version = require("src.version")
 local View = require("src.view")
 
 function _config()
@@ -27,8 +28,8 @@ function _config()
     game_width = View.WIDTH,
     game_height = View.HEIGHT,
     -- Android installs a build over the last one only when the code has gone up.
-    android_version_code = 2,
-    android_version_name = "1.1.0",
+    android_version_code = 3,
+    android_version_name = Version,
   }
 end
 
