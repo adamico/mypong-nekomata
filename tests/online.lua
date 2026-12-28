@@ -1,8 +1,9 @@
--- What's posted on the online leaderboard and when, against a stand-in for its server.
+-- What the game does with the leaderboard library, against a stand-in for its server: what it posts, when it may
+-- connect, and what it keeps between visits. The library's own tests are in Nekomata's repository.
 
+local Leaderboard = require("libraries.leaderboard")
 local Network = require("tests.network")
 local Online = require("src.online")
-local Saved = require("src.saved")
 local T = require("tests.support")
 
 local tests = {}
@@ -10,197 +11,147 @@ local tests = {}
 local ID = ("0123456789abcdef"):rep(2)
 local LIST = "list\nentry\t1\tNEK\t900\nentry\t2\tOMA\t650"
 
-local function posting(more)
+local function posting()
+  return { leaderboard = { player = { posting = true, letters = "OMA", id = ID } } }
+end
+
+-- What version 1.1.0 saved for a player who posts, with `more` about them.
+local function saved_by_1_1_0(more, unposted)
   local identity = { posting = true, letters = "OMA", id = ID }
   for name, value in pairs(more or {}) do identity[name] = value end
-  return { identity = identity }
+  return { highscore = 650, identity = identity, unposted = unposted or { points = 0, seconds = 0 } }
 end
 
 local function finish_match(game, points, seconds)
-  Online.match_finished(game.state.online, game.state.saved, points, seconds or 240)
+  Leaderboard.post(game.state.online, { score = points, seconds = seconds or 240 })
 end
 
-tests["nothing goes out before the player agrees, and their best Points since then go out once they do"] = function()
+local function has_asked(game, wanted)
+  local connection = game.connections[#game.connections]
+  for field, value in pairs(wanted) do
+    T.ok(connection:asked(field, value), field .. " should be " .. value .. " in " .. (connection.sent[#connection.sent] or "nothing"))
+  end
+end
+
+tests["nothing goes out before the player signs, and then their best Points go to mypong's list"] = function()
   Network.with(nil, function(game)
-    finish_match(game, 300)
     finish_match(game, 500, 200)
     finish_match(game, 400)
     game.step(60)
     T.equal(#game.connections, 0)
-    Online.sign(game.state.online, game.state.saved, "NEK")
+    Leaderboard.sign(game.state.online, "NEK")
     game.step()
     T.equal(game.connections[1].url, "wss://leaderboard.nekomata-engine.workers.dev/com.kc00l.mypong")
     game.open()
-    for field, value in pairs({ type = '"post"', letters = '"NEK"', score = "500", seconds = "200", wave = "1", rules = "1" }) do
-      T.ok(game.connections[1]:asked(field, value), field .. " should be " .. value .. " in " .. game.connections[1].sent[1])
-    end
+    has_asked(game, { type = '"post"', letters = '"NEK"', score = "500", seconds = "200", wave = "1", rules = "1" })
   end)
 end
 
-tests["a Match's Points go out at once, and the answer tells the player's rank"] = function()
-  Network.with(posting(), function(game)
-    finish_match(game, 650)
-    game.step()
-    game.open()
-    game.answer(LIST .. "\nown\t2\t650")
-    T.equal(game.state.online.posted.rank, 2)
-    T.equal(game.state.saved.unposted.points, 0, "still to be sent")
-    T.equal(#game.connections[1].sent, 1)
-    T.ok(game.connections[1].closing, "it ends once there's nothing more to say")
-    game.hang_up()
-    finish_match(game, 100)
-    T.equal(game.state.online.posted, nil, "the last Match's rank")
-    game.step()
-    T.equal(#game.connections, 2, "it doesn't wait for the rest")
-  end)
-end
-
-tests["the Points stay for later when the server can't be reached, says nothing, or is too busy"] = function()
-  for how, fail in pairs({
-    unreachable = function(game) game.hang_up() end,
-    silent = function(game)
-      game.open()
-      game.step(20)
-      game.hang_up()
-    end,
-    busy = function(game)
-      game.open()
-      game.answer("refused\ttoo-often")
-      game.hang_up()
-    end,
-    ["not the server"] = function(game)
-      game.open()
-      game.answer("<html>")
-      game.hang_up()
-    end,
-  }) do
+tests["during a Session it starts no connection, and once it's over it does"] = function()
+  for _, scene in ipairs({ "play", "attract" }) do
     Network.with(posting(), function(game)
-      finish_match(game, 650)
+      game.state.scene = scene
+      finish_match(game, 300)
+      game.step(60)
+      T.equal(#game.connections, 0, scene)
+      game.state.scene = "match_end"
       game.step()
-      fail(game)
-      T.equal(game.state.saved.unposted.points, 650, how)
-      game.step(25)
-      T.equal(#game.connections, 1, how .. ": it rests first")
-      game.step(10)
-      T.equal(#game.connections, 2, how .. ": then it tries again")
+      T.equal(#game.connections, 1, "after " .. scene)
     end)
   end
 end
 
-tests["Points refused for good aren't sent again"] = function()
-  Network.with(posting(), function(game)
-    finish_match(game, 99999)
-    game.step()
-    game.open()
-    game.answer("refused\ttoo-high")
-    game.hang_up()
-    game.step(60)
-    T.equal(#game.connections, 1)
-    T.equal(game.state.saved.unposted.points, 0)
-  end)
-end
-
-tests["refused letters keep the Points until the player picks others"] = function()
-  Network.with(posting(), function(game)
+tests["who the player is and the Points that wait are kept for the next visit"] = function()
+  local kept
+  Network.with(nil, function(game)
+    Leaderboard.sign(game.state.online, "NEK")
     finish_match(game, 650)
     game.step()
-    game.open()
-    game.answer("refused\tletters")
-    game.hang_up()
-    game.step(60)
-    T.equal(#game.connections, 1, "connections")
-    Online.sign(game.state.online, game.state.saved, "NEK")
-    game.step()
-    game.open()
-    T.ok(game.connections[2]:asked("letters", '"NEK"') and game.connections[2]:asked("score", "650"), game.connections[2].sent[1])
-  end)
-end
-
-tests["other letters reach the server"] = function()
-  Network.with(posting(), function(game)
-    Online.sign(game.state.online, game.state.saved, "NEK")
-    game.step()
-    game.open()
-    T.ok(game.connections[1]:asked("type", '"letters"') and game.connections[1]:asked("letters", '"NEK"'))
-    game.answer(LIST)
-    T.equal(game.state.saved.identity.waiting, nil)
-  end)
-end
-
-tests["stopping removes the entry, before anything else and until the server says it's gone"] = function()
-  Network.with(posting(), function(game)
-    finish_match(game, 650)
-    Online.leave(game.state.online, game.state.saved)
-    T.equal(game.state.saved.unposted.points, 0)
-    game.step()
-    game.open()
-    T.ok(game.connections[1]:asked("type", '"remove"'))
-    game.answer(LIST) -- without the line that says so
-    game.hang_up()
-    T.equal(game.state.saved.identity.waiting, "remove")
-    Online.sign(game.state.online, game.state.saved, "NEK")
-    finish_match(game, 700)
-    game.step()
-    game.open()
-    T.ok(game.connections[2]:asked("type", '"remove"'), "the removal goes first")
-    game.answer(LIST .. "\nremoved")
-    T.ok(game.connections[2]:asked("type", '"post"'), "then the new Points")
-  end)
-end
-
-tests["better Points than the ones on their way stay to be sent"] = function()
-  Network.with(posting(), function(game)
-    finish_match(game, 300)
-    game.step()
-    game.open()
-    finish_match(game, 500)
-    game.answer(LIST .. "\nown\t3\t300")
-    T.ok(game.connections[1]:asked("score", "500"), game.connections[1].sent[2])
-  end)
-end
-
-tests["an answer that comes after the save data was cleared changes nothing"] = function()
-  Network.with(posting(), function(game)
-    finish_match(game, 300)
-    game.step()
-    game.open()
-    game.state.saved = Saved.from(nil)
-    game.answer(LIST .. "\nown\t3\t300")
     T.equal(game.stored, 1, "times saved")
-    T.equal(Online.own(game.state.online, game.state.saved), nil)
+    kept = game.state.saved
+  end)
+  Network.with(kept, function(game)
+    T.equal(game.state.online.player.id, kept.leaderboard.player.id)
+    game.step()
+    game.open()
+    has_asked(game, { type = '"post"', letters = '"NEK"', score = "650", seconds = "240" })
   end)
 end
 
-tests["during a Session it starts no connection"] = function()
-  Network.with(posting(), function(game)
-    game.may_connect = false
-    finish_match(game, 300)
+tests["a new visit asks for the top 10 rather than show the last visit's"] = function()
+  local kept
+  Network.with(nil, function(game)
+    Leaderboard.want_list(game.state.online)
+    game.step()
+    game.open()
+    game.answer(LIST)
+    T.equal(#game.state.online.list.entries, 2)
+    kept = game.state.saved
+  end)
+  Network.with(kept, function(game) T.equal(game.state.online.list, nil) end)
+end
+
+tests["a player who signed in 1.1.0 stays signed, and the Points that waited go out under rules version 1"] = function()
+  Network.with(saved_by_1_1_0(nil, { points = 650, seconds = 200 }), function(game)
+    T.equal(game.state.saved.leaderboard.player.letters, "OMA", "the letters the title shows")
+    game.step()
+    game.open()
+    has_asked(game, {
+      type = '"post"', player = '"' .. ID .. '"', letters = '"OMA"', score = "650", seconds = "200", rules = "1",
+    })
+  end)
+end
+
+tests["what the server had yet to hear in 1.1.0 still goes out"] = function()
+  Network.with(saved_by_1_1_0({ waiting = "letters" }), function(game)
+    game.step()
+    game.open()
+    has_asked(game, { type = '"letters"', letters = '"OMA"', player = '"' .. ID .. '"' })
+  end)
+  Network.with(saved_by_1_1_0({ posting = false, waiting = "remove" }), function(game)
+    game.step()
+    game.open()
+    has_asked(game, { type = '"remove"', player = '"' .. ID .. '"' })
+  end)
+end
+
+tests["letters refused in 1.1.0 stay refused, and the Points wait for others"] = function()
+  Network.with(saved_by_1_1_0({ refused = "OMA" }, { points = 650, seconds = 200 }), function(game)
+    T.ok(Leaderboard.needs_letters(game.state.online), "it should ask for other letters")
     game.step(60)
     T.equal(#game.connections, 0)
+    T.equal(game.state.online.unsent.score, 650)
   end)
 end
 
-tests["the top 10 is read whatever else the answer holds, and asked for again after a rest"] = function()
-  Network.with(nil, function(game)
-    local online = game.state.online
-    local function show(seconds)
-      for _ = 1, seconds * 60 do
-        Online.want_list(online)
-        game.step()
-      end
+tests["damaged data from 1.1.0 posts nothing, and the rest is kept"] = function()
+  for _, damaged in ipairs({ "junk", 5, { posting = true }, { posting = true, id = ID, letters = "nek", refused = 3 } }) do
+    Network.with({ highscore = 235, identity = damaged, unposted = damaged }, function(game)
+      T.equal(game.state.saved.highscore, 235)
+      game.step(60)
+      T.equal(#game.connections, 0)
+    end)
+  end
+end
+
+tests["Points left from another rules version aren't posted, nor are those of 1.1.0 once the rules have changed"] = function()
+  local next_rules = {}
+  for name, value in pairs(Online.SETTINGS) do next_rules[name] = value end
+  next_rules.rules = 2
+  local left = posting()
+  left.leaderboard.unsent = { score = 650, seconds = 200, rules = 1 }
+  Leaderboard.setup(next_rules)
+  local ok, message = pcall(function()
+    for _, raw in ipairs({ left, saved_by_1_1_0(nil, { points = 650, seconds = 200 }) }) do
+      Network.with(raw, function(game)
+        T.equal(game.state.online.player.letters, "OMA")
+        game.step(60)
+        T.equal(#game.connections, 0)
+      end)
     end
-    show(1)
-    game.open()
-    T.ok(not game.connections[1]:asked("player", '"'), "someone who doesn't post stays unknown")
-    game.answer(LIST .. "\nentry\tone\tBAD\t5\nentry\t3\tbad\t5\nnews\thello")
-    game.hang_up()
-    T.same_list(T.pluck(online.board.entries, "letters"), { "NEK", "OMA" })
-    T.equal(online.board.entries[2].points, 650)
-    show(29)
-    T.equal(#game.connections, 1)
-    show(2)
-    T.equal(#game.connections, 2)
   end)
+  Leaderboard.setup(Online.SETTINGS)
+  if not ok then error(message, 0) end
 end
 
 return tests

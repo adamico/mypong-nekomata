@@ -15,7 +15,8 @@ local TWO_PLAYERS = { kind = "match", sides = { "player", "player" } }
 -- Returns the state after it.
 local function press(key, shown)
   local real = input
-  local state = { time = 0, saved = Saved.from(nil), devices = Devices.new(), activity = Activity.new(), online = Online.new(), setup = TWO_PLAYERS }
+  local state = { time = 0, saved = Saved.from(nil), devices = Devices.new(), activity = Activity.new(), setup = TWO_PLAYERS }
+  state.online = Online.new(state.saved)
   Scenes:change(state, "play")
   state.result = { winner = T.CYAN, points = { 30, 20 } }
   Scenes:change(state, "match_end")

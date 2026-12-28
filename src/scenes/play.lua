@@ -13,8 +13,8 @@ local Flick = require("src.flick")
 local Hud = require("src.hud")
 local Hitboxes = require("src.hitboxes")
 local Impact = require("src.impact")
+local Leaderboard = require("libraries.leaderboard")
 local Mouse = require("src.mouse")
-local Online = require("src.online")
 local Playground = require("src.playground")
 local PlaygroundHud = require("src.playground_hud")
 local Random = require("src.random")
@@ -43,7 +43,7 @@ local function finish(state, event)
   state.new_highscore = Saved.beat_highscore(state.saved, event.highscore)
   if state.new_highscore then Saved.store(state.saved) end
   if event.highscore then
-    Online.match_finished(state.online, state.saved, event.highscore, math.floor(state.seconds_played))
+    Leaderboard.post(state.online, { score = event.highscore, seconds = math.floor(state.seconds_played) })
   end
 end
 

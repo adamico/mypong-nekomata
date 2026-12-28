@@ -27,13 +27,11 @@ function _config()
   }
 end
 
--- A Session never starts a connection.
-local OFFLINE_IN = { play = true, attract = true } -- by scene
-
 function _init()
   State = {
-    time = 0, saved = Saved.load(), devices = Devices.new(), activity = Activity.new(), online = Online.new(),
+    time = 0, saved = Saved.load(), devices = Devices.new(), activity = Activity.new(),
   }
+  State.online = Online.new(State.saved)
   Scenes:change(State, "title")
 end
 
@@ -42,7 +40,7 @@ function _update(dt)
   Controls.update(State)
   SaveClearing.update(State)
   Scenes:update(State, dt)
-  Online.update(State.online, State.saved, dt, not OFFLINE_IN[State.scene])
+  if Online.update(State, dt) then Saved.store(State.saved) end
   Mouse.keep_inside(State.mouse)
   Music.update(State)
   PauseMenu.update(State)

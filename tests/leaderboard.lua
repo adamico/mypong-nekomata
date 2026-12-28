@@ -15,6 +15,7 @@ local function on_screen(raw, play)
   Network.with(raw, function(game)
     local state, real = game.state, input
     state.devices, state.activity = Devices.new(), Activity.new()
+    state.scene = nil -- none has been entered yet
     Scenes:change(state, "title")
     Scenes:change(state, "leaderboard")
     play(state, function(key)
@@ -35,14 +36,14 @@ tests["a player signs, posts from then on, and can stop"] = function()
   on_screen(nil, function(state, press)
     press("KEY_SPACE")
     press("KEY_UP")
-    T.equal(state.saved.identity.posting, false, "before OK")
+    T.ok(not state.online.player.posting, "before OK")
     for _ = 1, 4 do press("KEY_SPACE") end
-    T.equal(state.saved.identity.posting, true)
-    T.equal(state.saved.identity.letters, "BAA")
+    T.equal(state.online.player.posting, true)
+    T.equal(state.online.player.letters, "BAA")
     press("KEY_UP") -- from Back
     press("KEY_SPACE")
-    T.equal(state.saved.identity.posting, false)
-    T.equal(state.saved.identity.waiting, "remove")
+    T.equal(state.online.player.posting, false)
+    T.equal(state.online.player.waiting, "remove")
   end)
 end
 
@@ -51,16 +52,16 @@ tests["X leaves the letters as they were, then the screen"] = function()
     press("KEY_SPACE")
     press("KEY_X")
     T.equal(state.scene, "leaderboard")
-    T.equal(state.saved.identity.posting, false)
+    T.ok(not state.online.player.posting, "nothing was signed")
     press("KEY_X")
     T.equal(state.scene, "title")
   end)
 end
 
 tests["letters the server refused can't be confirmed again"] = function()
-  on_screen({ identity = { refused = "AAA" } }, function(state, press)
+  on_screen({ leaderboard = { player = { refused = { "AAA" } } } }, function(state, press)
     sign(press)
-    T.equal(state.saved.identity.posting, false)
+    T.ok(not state.online.player.posting, "nothing was signed")
     T.ok(state.leaderboard.picker, "it still asks")
   end)
 end
@@ -68,7 +69,7 @@ end
 tests["each press that does something is heard, and one that's refused isn't"] = function()
   local real, heard = Effects.play, {}
   Effects.play = function(key) table.insert(heard, key) end
-  local ok, message = pcall(on_screen, { identity = { refused = "AAA" } }, function(_, press)
+  local ok, message = pcall(on_screen, { leaderboard = { player = { refused = { "AAA" } } } }, function(_, press)
     for _, key in ipairs({ "KEY_DOWN", "KEY_UP", "KEY_SPACE", "KEY_LEFT", "KEY_UP", "KEY_DOWN" }) do press(key) end
     for _ = 1, 4 do press("KEY_SPACE") end -- the letters, then OK, which is refused
     press("KEY_X")
@@ -96,12 +97,12 @@ tests["the end screen of a one-player Match offers to post, then tells the rank.
     T.equal(said(state), nil, "with two players")
     state.result.highscore = 300
     T.equal(said(state), "[L] post your Points online")
-    state.saved.identity = { posting = true, letters = "NEK", id = "" }
-    state.saved.unposted.points, state.online.phase = 300, "asking"
+    state.online.player = { posting = true, letters = "NEK", refused = {} }
+    state.online.unsent, state.online.phase = { score = 300, seconds = 60 }, "asking"
     T.equal(said(state), "Posting online...")
     state.online.phase = "idle"
     T.equal(said(state), "Can't post online now: it will go out later")
-    state.online.posted = { rank = 12, points = 650 }
+    state.online.posted = { rank = 12, score = 650 }
     T.equal(said(state), "Online rank 12, with 650 Points   [L] top 10")
   end)
 end

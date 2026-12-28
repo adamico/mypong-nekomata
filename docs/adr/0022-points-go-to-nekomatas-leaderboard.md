@@ -4,7 +4,7 @@ A one-player Match's Points can be posted on Nekomata's [leaderboard server](htt
 
 Nothing is sent until the player signs with three letters. The end screen offers that in a line and never stops to ask, so someone mashing Fire can't agree by accident and no one has to say no. From then on every one-player Match is posted, until the player stops, which removes their entry.
 
-`src/online.lua` is the only module that opens a connection. It keeps what the server has yet to take in the saved data, sends it when it can, and shows no error. A Session never starts a connection.
+Nekomata's leaderboard library opens the connection, and nothing else does. `libraries/leaderboard.lua` is a copy of the file in the engine's repository: what doesn't fit mypong is changed there first, never in the copy. It keeps what the server has yet to take, sends it when it can, and shows no error. `src/online.lua` gives it mypong's settings, puts what it keeps in the saved data, and says when it may connect: a Session never starts a connection. mypong draws the top 10 and the letters, plays their sounds and reads their keys.
 
 ## Considered Options
 
@@ -16,5 +16,5 @@ Nothing is sent until the player signs with three letters. The end screen offers
 
 - The server counts waves, for other games. A Match is sent as wave 1, and its ceiling and shortest time are in the server's `src/games.js`.
 - The player's id works as a password for their entry. "Clear Save Data" loses it, and their entry then stays online. Stopping first removes it.
-- If Points come to be earned another way, raise `Online.RULES`, in the server's `src/games.js` first: each rules version has a list of its own.
+- If Points come to be earned another way, raise `rules` in `Online.SETTINGS`, in the server's `src/games.js` first: each rules version has a list of its own. Points that still wait from another rules version are dropped. Those version 1.1.0 left count as rules version 1.
 - A modified game can post Points no one made. The server's owner can delete them.

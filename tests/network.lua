@@ -31,8 +31,8 @@ function Connection:asked(field, value)
   return (self.sent[#self.sent] or ""):find(('"%s":%s'):format(field, value), 1, true) ~= nil
 end
 
--- Runs `play(game)`. `game` has the `state`, with `online` and what `saved` makes of `raw`, the `connections`
--- opened so far, and these:
+-- Runs `play(game)`. `game` has the `state`, on the title screen with what `raw` holds as its saved data, the
+-- `connections` opened so far, the times it `stored` that data, and these:
 --   step(seconds)  lets time pass, a frame at least
 --   open()         accepts the last connection
 --   answer(text)   answers its last message
@@ -40,8 +40,9 @@ end
 function Network.with(raw, play)
   local real_connect, real_store = net.connect, Saved.store
   local connections = {}
-  local game = { connections = connections, stored = 0, may_connect = true }
-  game.state = { time = 0, saved = Saved.from(raw), online = Online.new() }
+  local game = { connections = connections, stored = 0 }
+  game.state = { time = 0, scene = "title", saved = Saved.from(raw) }
+  game.state.online = Online.new(game.state.saved)
   net.connect = function(url)
     local connection = setmetatable({ url = url, sent = {}, waiting = {}, closing = false }, Connection)
     table.insert(connections, connection)
@@ -50,7 +51,7 @@ function Network.with(raw, play)
   Saved.store = function() game.stored = game.stored + 1 end
   function game.step(seconds)
     for _ = 1, math.max(1, math.floor((seconds or 0) * 60 + 0.5)) do
-      Online.update(game.state.online, game.state.saved, 1 / 60, game.may_connect)
+      if Online.update(game.state, 1 / 60) then Saved.store(game.state.saved) end
     end
   end
   local function happens(event)

@@ -17,8 +17,6 @@ local RULES = {
   "cpu_sides",
   "devices",
   "flick",
-  "identity",
-  "letter_picker",
   "match",
   "opening",
   "paddle",
