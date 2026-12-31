@@ -163,13 +163,14 @@ end
 -- every time, which the caller may keep.
 ---@param sides Session.Side[]
 ---@param mouse Mouse
+---@param paddles Paddle[] where they are now
 ---@return Paddle.Input[]
-function Controls.read(devices, sides, mouse)
+function Controls.read(devices, sides, mouse, paddles)
   local inputs = {}
   for player in ipairs(sides) do
     inputs[player] = read_devices(player, Devices.playing(devices, sides, player))
   end
-  mouse:add_to(inputs, sides)
+  mouse:add_to(inputs, sides, paddles)
   return inputs
 end
 

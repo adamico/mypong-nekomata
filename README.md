@@ -34,7 +34,7 @@ The help, H on the title, shows them too.
 | Two players: cyan | W S | Space |
 | Two players: orange | ↑ ↓ | Right Shift (either Shift in a browser) |
 | Gamepad | d-pad or left stick | A or right trigger |
-| Mouse | the Paddle goes to the pointer | hold the button and flick up or down |
+| Mouse | the Paddle follows the mouse | hold the button and flick up or down |
 
 - **Gamepads**: with two players, the first gamepad pressed is orange and the second cyan. A side with no gamepad keeps its keys. A and B are the buttons of an Xbox gamepad: the bottom one and the right one.
 - **Mouse**: the easy way to steer. Press 0 on the title to give it to player 1, player 2 or no one. The pointer stays inside the game while you play: pause to free it.
@@ -73,7 +73,7 @@ Leave the title alone for 10 seconds and two CPU opponents play a Match, without
 
 ## Run it from source
 
-Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.3.0 or a later 4.x, then in this folder:
+Install [Nekomata](https://github.com/nekomata-engine/nekomata#readme) 4.5.0 or a later 4.x, then in this folder:
 
 ```bash
 nekomata run          # play

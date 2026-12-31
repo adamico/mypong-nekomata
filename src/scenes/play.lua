@@ -64,7 +64,7 @@ function Play.update(state, dt)
   local session, playground = state.session, state.session.kind == "playground"
   local left_for = playground and use_playground_controls(state)
   if left_for then return left_for end
-  state.clock:advance(dt, Controls.read(state.devices, session.sides, state.mouse), function(inputs, step)
+  state.clock:advance(dt, Controls.read(state.devices, session.sides, state.mouse, session.paddles), function(inputs, step)
     state.seconds_played = state.seconds_played + step
     inputs = state.flick:inputs(session, inputs)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
