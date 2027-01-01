@@ -16,7 +16,7 @@ Opening.SERVE_POP, Opening.PADDLE_POP, Opening.PADDLE_GROW, Opening.BALL_POP = 0
 
 local FIRST_SERVE_AT, SERVE_GAP = 0.15, 0.08
 local SERVES_IN = FIRST_SERVE_AT + (Match.SERVES - 1) * SERVE_GAP + Opening.SERVE_POP
--- Added up in the Omarchy version's order, for the same last digits (ADR-0017).
+-- Added up in the Omarchy version's order, for the same last digits (ADR-0023).
 local PADDLES_AT = FIRST_SERVE_AT + Match.SERVES * SERVE_GAP + 0.15
 local PADDLES_ONLY_FROM = PADDLES_AT - 0.1 -- where it begins without them
 local PADDLES_IN = PADDLES_AT + Opening.PADDLE_POP + Opening.PADDLE_GROW

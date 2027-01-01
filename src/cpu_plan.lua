@@ -1,7 +1,7 @@
 -- What the CPU opponent plans as the Ball turns towards it: how well it reads this Ball, and which
 -- Shot it plays. src/cpu.lua then plays it.
 --
--- The random numbers, and the arithmetic, keep the order of the Omarchy version's cpu.js (ADR-0017).
+-- The random numbers, and the arithmetic, keep the order of the Omarchy version's cpu.js (ADR-0023).
 
 local JsMath = require("src.js_math")
 local Measures = require("src.measures")

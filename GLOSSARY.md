@@ -24,6 +24,10 @@ _Avoid_: Central line, divider
 An edge of the Court that the Ball bounces off: the top and bottom, and in the Playground both ends too.
 _Avoid_: Border, edge
 
+**Pick-up**:
+A thing floating on the Court during a Rally that helps whoever collects it. The Ball collects it by flying through it, for the player who made the last Return, and it takes effect at once.
+_Avoid_: Power-up, bonus, item, perk
+
 **Backdrop**:
 The faint, moving pattern behind the Court's empty space, drawn under the Net, the Points and the pieces in play. A Serve chooses which Backdrop pattern shows. It is still while the Ball waits to be served, and moves faster as the Rally's speed climbs with each Smash.
 _Avoid_: Arena, background, wallpaper

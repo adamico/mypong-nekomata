@@ -8,8 +8,8 @@ particular to this game.
 
 Mode: code
 
-mypong is a Pong with Twists, Smashes and Blocks: a port of the Omarchy version
-(`adamico/omarchy-mypong-game`) whose rules must play exactly the same (ADR-0017). Use the
+mypong is a Pong with Twists, Smashes and Blocks. It began as a port of the Omarchy version
+(`adamico/omarchy-mypong-game`), and its rules leave that version's with Pick-ups (ADR-0023). Use the
 words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 `CODING_STANDARDS.md` before writing or reviewing code.
 
@@ -68,7 +68,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says
   which version, and `sounds/instruments/` holds them all. The soundboard has Nekomata's own colours.
 - **Recorded Matches**: `tests/recordings/` holds what the Omarchy version's own code did at every
-  step, and `tests/recorded_matches.lua` replays it (ADR-0017). Never edit them. To add or change one,
+  step, and `tests/recorded_matches.lua` replays it (ADR-0023). Never edit them. To add or change one,
   edit `tools/recorder/matches.js`, then run `node tools/record_matches.js <clone of omarchy-mypong-game>`.
 - **Music**: `src/music.lua` alone decides what plays when. The songs are `songs/rally.lua`, for a Match, and
   `songs/title.lua`, a slower variation on it for the title, on the instruments in `instruments/`;
