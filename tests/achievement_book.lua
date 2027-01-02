@@ -3,6 +3,7 @@
 local AchievementBook = require("src.achievement_book")
 local AchievementRules = require("src.achievement_rules")
 local AchievementSupport = require("tests.achievement_support")
+local Adaptive = require("src.adaptive")
 local Library = require("libraries.achievements")
 local Online = require("src.online")
 local Saved = require("src.saved")
@@ -13,14 +14,20 @@ local T = require("tests.support")
 local tests = {}
 
 local GAME_AND_MATCH = require("src.achievements.game_and_match")
+local REGULAR = require("src.achievements.regular")
 
 local RULES = Online.SETTINGS.rules
 
 -- Runs `test(visit)` on a stand-in for Nekomata's saved file. `visit(raw)` starts the game with what's in it, or with
--- `raw` if that's given, and returns its state. Game and Match is the only Achievement there is.
+-- `raw` if that's given, and returns its state. `times_saved()` is how often the file was written. Game and Match is the
+-- only Achievement there is.
 local function with_file(test)
-  local real, file = neko, nil
-  neko = setmetatable({ load = function() return file end, save = function(saved) file = saved end }, { __index = real })
+  local real, file, times = neko, nil, 0
+  local function save(saved)
+    file, times = {}, times + 1
+    for name, value in pairs(saved) do file[name] = value end -- what changes later isn't in the file
+  end
+  neko = setmetatable({ load = function() return file end, save = save }, { __index = real })
   local function visit(raw)
     file = raw or file
     local state = { time = 0, saved = Saved.load(), devices = Devices.new() }
@@ -28,7 +35,7 @@ local function with_file(test)
     AchievementBook.start(state)
     return state
   end
-  local ok, message = pcall(AchievementSupport.with_list, { GAME_AND_MATCH }, function() test(visit) end)
+  local ok, message = pcall(AchievementSupport.with_list, { GAME_AND_MATCH }, function() test(visit, function() return times end) end)
   neko = real
   if not ok then error(message, 0) end
 end
@@ -38,7 +45,7 @@ local WON = { { type = "finished", winner = T.CYAN, points = { 30, 20 }, highsco
 -- A one-player Match that the player wins, its last step alone.
 local function win_match(state)
   state.achievement_rules = AchievementRules.new(AchievementSupport.start().session)
-  AchievementBook.react(state, WON)
+  if AchievementBook.react(state, WON) then Saved.store(state.saved) end
 end
 
 tests["an Achievement is unlocked once, and the next visit has it"] = function()
@@ -116,6 +123,57 @@ tests["a Match won on the Court is in the file by its end screen, and a two-play
       T.equal(AchievementBook.count(visit().saved), case[2], "against a " .. case[1])
     end)
   end
+end
+
+-- Enters a one-player Match, on a Rally that's just been served.
+local function enter_rally(state)
+  state.setup = { kind = "match", sides = { "player", "cpu" } }
+  Scenes:change(state, "play")
+  state.session.phase = "rally"
+end
+
+-- Plays on with the Ball here, flying at cyan's end, for a moment.
+local function send(state, x)
+  local ball = state.session.balls[1]
+  ball.x, ball.z, ball.vx, ball.vz = x, 0, -9, 0
+  for _ = 1, 20 do Scenes:update(state, 1 / 60) end
+end
+local function return_ball(state) send(state, -13) end
+local function miss_ball(state) send(state, -15.5) end -- it starts past the Paddle
+
+tests["Regular's count is saved after each Rally, so an abandoned Match's counts too"] = function()
+  with_file(function(visit, times_saved)
+    AchievementSupport.with_list({ REGULAR }, function()
+      for _, level in ipairs({ 1, Adaptive.LEVEL }) do -- an Adaptive one saves what it learnt in the same step
+        local state = visit({ cpu_level = level })
+        enter_rally(state)
+        return_ball(state)
+        return_ball(state)
+        local before = times_saved()
+        miss_ball(state)
+        T.equal(times_saved() - before, 1, "times saved at CPU level " .. level)
+        local later = visit()
+        T.equal(later.achievements.counts.regular, 2, "on the next visit")
+        enter_rally(later)
+        return_ball(later)
+        miss_ball(later)
+        T.equal(visit().achievements.counts.regular, 3, "after another Match")
+      end
+    end)
+  end)
+end
+
+tests["the 1,000th Return unlocks Regular, and is saved at once"] = function()
+  with_file(function(visit)
+    AchievementSupport.with_list({ REGULAR }, function()
+      local state = visit({ achievements = { counts = { regular = 998 } } })
+      enter_rally(state)
+      return_ball(state)
+      T.equal(AchievementBook.count(state.saved), 0, "at 999")
+      return_ball(state)
+      T.equal(AchievementBook.count(visit().saved), 1)
+    end)
+  end)
 end
 
 return tests

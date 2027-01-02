@@ -34,10 +34,6 @@ function Achievements.update(state, dt)
   end
 end
 
-local function with_commas(number)
-  return (tostring(number):reverse():gsub("%d%d%d", "%0,"):reverse():gsub("^,", ""))
-end
-
 local function draw_right(text, right, y, colour)
   gfx.text(text, right - neko.measure_text(text), y, colour)
 end
@@ -51,7 +47,7 @@ local function draw_one(achievement, book, x, y)
   local words_x = x + WORDS_X
   gfx.text(achievement.name, words_x, y, is_locked and Colours.GREY or Colours.YELLOW)
   if achievement.goal then
-    local count = with_commas(book.counts[achievement.id] or 0) .. " / " .. with_commas(achievement.goal)
+    local count = Text.with_commas(book.counts[achievement.id] or 0) .. " / " .. Text.with_commas(achievement.goal)
     draw_right(count, words_x + WORDS_W, y, is_locked and Colours.WALL or Colours.WHITE)
   end
   for i, line in ipairs(Text.wrapped(achievement.how, WORDS_W)) do

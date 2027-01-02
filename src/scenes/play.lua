@@ -44,14 +44,15 @@ function Play.enter(state)
   state.result, state.new_highscore, state.seconds_played = nil, false, 0
 end
 
--- The Match is over: its result, the Highscore if it's a new one, and the Points to post online.
+-- The Match is over: its result, the Highscore if it's a new one, and the Points to post online. Returns whether
+-- `state.saved` changed, which is still to be stored.
 local function finish(state, event)
   state.result = event
   state.new_highscore = Saved.beat_highscore(state.saved, event.highscore)
-  if state.new_highscore then Saved.store(state.saved) end
   if event.highscore then
     Leaderboard.post(state.online, { score = event.highscore, seconds = math.floor(state.seconds_played) })
   end
+  return state.new_highscore
 end
 
 -- The Playground's own controls. Returns the scene to go to, if any.
@@ -77,11 +78,12 @@ function Play.update(state, dt)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
     Impact.react(state.impact, events, session)
-    CpuProgress.react(state, events)
-    AchievementBook.react(state, events)
+    local has_learnt, has_earned = CpuProgress.react(state, events), AchievementBook.react(state, events)
+    local is_changed = has_learnt or has_earned
     for _, event in ipairs(events) do
-      if event.type == "finished" then finish(state, event) end
+      if event.type == "finished" then is_changed = finish(state, event) or is_changed end
     end
+    if is_changed then Saved.store(state.saved) end -- once for all that the step changed
   end)
   Feedback.update(state.feedback, dt)
   Impact.update(state.impact, dt)

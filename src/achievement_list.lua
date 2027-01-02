@@ -30,4 +30,5 @@ return {
   -- A whole Match.
 
   -- Over all Matches.
+  require("src.achievements.regular"),
 }

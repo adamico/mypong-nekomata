@@ -21,7 +21,7 @@ The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which st
 
 ## Achievements
 
-Press A on the title to see the Achievements: feats to do in a one-player Match, each with how to get it. Once one is yours, only "Clear Save Data" in the pause menu takes it away.
+Press A on the title to see the Achievements: feats to do in a one-player Match, each with how to get it. Regular, for 1,000 Returns over all your Matches, shows how many you have. Once one is yours, only "Clear Save Data" in the pause menu takes it away.
 
 ## Online top 10
 

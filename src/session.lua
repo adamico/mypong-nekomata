@@ -167,6 +167,15 @@ function Session:only_player()
   return sides[1] == "player" and 1 or 2
 end
 
+-- Whether one step's events end a Rally: with a Miss or an Ace.
+---@param events table[]
+function Session.ended_rally(events)
+  for _, event in ipairs(events) do
+    if event.type == "miss" or event.type == "ace" then return true end
+  end
+  return false
+end
+
 -- Only `ball` is still in play. Returns the other one, if there were two.
 local function keep_only(session, ball)
   local other = session.balls[3 - index_of(session.balls, ball)]

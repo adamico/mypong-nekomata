@@ -97,4 +97,33 @@ tests["two Rallies of 49 don't earn Marathon"] = function()
   T.equal(game:times("marathon"), 0)
 end
 
+tests["Regular counts each of the player's own Returns, and none of the CPU opponent's"] = function()
+  for player, sides in ipairs({ { "player", "cpu" }, { "cpu", "player" } }) do
+    local game = in_rally(sides)
+    for _ = 1, 7 do game:until_event("return", PickupSupport.follow) end -- the first is cyan's
+    T.equal(game:times("regular"), player == CYAN and 4 or 3)
+  end
+end
+
+tests["a Side touch counts once for Regular, however long the Ball stays against the Paddle"] = function()
+  local game = in_rally()
+  game.session.balls = { Ball.new({ x = -14, z = -3 }) } -- above cyan's Paddle, which pushes it along
+  local touches = 0
+  for _ = 1, 120 do
+    for _, event in ipairs(game:step({ { dir = -1, fire = false }, STILL })) do touches = touches + (event.type == "side_touch" and 1 or 0) end
+  end
+  T.ok(touches > 1, touches .. " steps against the Paddle")
+  T.equal(game:times("regular"), 1)
+end
+
+tests["a Catch let go of is one Return for Regular"] = function()
+  local game = in_rally()
+  collect(game, CYAN, "magnet")
+  game.session.balls = { Ball.new({ x = -13, vx = -7.5 }) }
+  game:until_event("catch", idle)
+  T.equal(game:times("regular"), 0, "while it's held")
+  game:until_event("return", idle)
+  T.equal(game:times("regular"), 1)
+end
+
 return tests

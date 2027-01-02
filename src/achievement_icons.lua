@@ -41,18 +41,25 @@ AchievementIcons.ICONS = {
 
   -- A Ball's long way to and fro between two Paddles.
   marathon = function(x, y, paint)
-    for i = 0, 3 do
-      local way = i % 2 == 0 and 1 or -1
-      gfx.line_ex(x - way * 5, y - 7 + i * 4, x + way * 5, y - 3 + i * 4, 1, paint.YELLOW)
+    local turns = { { -5, -8 }, { 5, -4 }, { -5, 0 }, { 3, 4 } }
+    for i = 2, #turns do
+      local from, to = turns[i - 1], turns[i]
+      gfx.line_ex(x + from[1], y + from[2], x + to[1], y + to[2], 1, paint.YELLOW)
     end
-    gfx.rect_fill(x - 9, y - 8, 3, 16, paint.CYAN)
-    gfx.rect_fill(x + 6, y - 8, 3, 16, paint.ORANGE)
-    gfx.circ_fill(x - 4, y + 7, 2, paint.WHITE)
+    gfx.rect_fill(x - 9, y - 8, 2, 16, paint.CYAN)
+    gfx.rect_fill(x + 7, y - 8, 2, 16, paint.ORANGE)
+    gfx.circ_fill(x + 3, y + 5, 3, paint.WHITE)
   end,
 
   -- A whole Match.
 
   -- Over all Matches.
+
+  -- A tally of five.
+  regular = function(x, y, paint)
+    for i = 0, 3 do gfx.rect_fill(x - 7 + i * 4, y - 7, 2, 14, paint.WHITE) end
+    gfx.line_ex(x - 9, y + 5, x + 9, y - 5, 2, paint.ORANGE)
+  end,
 }
 
 -- The icon in its frame, whose middle is at a pixel, greyed while `is_locked`.
