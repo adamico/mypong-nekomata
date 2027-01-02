@@ -27,6 +27,9 @@ function _config()
     },
     game_width = View.WIDTH,
     game_height = View.HEIGHT,
+    -- As fast as the display goes, up to this. Nekomata's own 60 judders on a display whose rate isn't a multiple of it, such
+    -- as 144 Hz: a frame then stays for two refreshes, or three. The rules step 120 times a second whatever it is (src/clock.lua).
+    max_fps = 240,
     -- Android installs a build over the last one only when the code has gone up.
     android_version_code = 3,
     android_version_name = Version,

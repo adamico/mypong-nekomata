@@ -66,7 +66,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   its check. The Highscore counts only under the rules version it was saved with (ADR-0022). It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
   "Clear Save Data", which Nekomata does without telling the game.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
-  change to a step exactly once.
+  change to a step exactly once. The game draws as often as the display shows a frame, up to `max_fps` in `main.lua`.
 - **Devices**: `src/controls.lua` alone reads them, the mouse through `src/mouse.lua` and gamepads through
   `src/gamepads.lua`. `State.mouse` is the Session's, and `src/flick.lua` is the rule that points a Twist
   from its moves (ADR-0014). `src/devices.lua` decides which keys and gamepads play which side (ADR-0019) and
