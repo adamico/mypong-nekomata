@@ -10,7 +10,8 @@
 --             each Shot's chance, else a Plain Return
 --   counter   the chance it Smashes a Ball that would Stagger it; this and the Shots' chances
 --             together are held to 0.95 (src/cpu_plan.lua)
---   aim       the chance a Placed shot goes to the spot hardest to reach
+--   aim       the chance a Placed shot is the best it could play: hardest to reach, or through the Pick-up (src/cpu_aim.lua).
+--             The same for where it lets go of a Catch
 --   recover   the chance it heads back to the middle between Returns
 
 ---@class CpuLevel

@@ -56,6 +56,13 @@ function Paddle:within_reach(z)
   return clamp(z, -self:max_z(), self:max_z())
 end
 
+-- Up or down towards `z`, or still once within `tight` of it, as a player on the keys would press.
+---@return integer
+function Paddle:way_to(z, tight)
+  local off = self:within_reach(z) - self.z
+  return math.abs(off) > tight and sign(off) or 0
+end
+
 -- Its body is a capsule: how long the line along it is, either side of its centre.
 function Paddle:capsule_half()
   return self.half_h - Measures.CAPSULE_R
