@@ -25,8 +25,28 @@ An edge of the Court that the Ball bounces off: the top and bottom, and in the P
 _Avoid_: Border, edge
 
 **Pick-up**:
-A thing floating on the Court during a Rally that helps whoever collects it. The Ball collects it by flying through it, for the player who made the last Return, and it takes effect at once.
+A thing waiting on the Net during a Rally that helps whoever collects it: a Shield, a Magnet or a Long Paddle. The Ball collects it by flying through it, for the player who made the last Return, and it takes effect at once. It lasts until it's used up or the Rally ends.
 _Avoid_: Power-up, bonus, item, perk
+
+**Shield**:
+A Pick-up that closes its collector's end of the Court, behind the Paddle, for one Shield save.
+_Avoid_: Barrier, guard, extra Wall
+
+**Shield save**:
+The Ball bouncing back off a Shield, which uses it up. It isn't a Return, and it ends the Fire look.
+_Avoid_: Block, Return, rescue
+
+**Magnet**:
+A Pick-up that turns its collector's next Plain Return into a Catch.
+_Avoid_: Sticky Paddle, glue, magnetic Paddle
+
+**Catch**:
+The Ball held on a Paddle's face by a Magnet, and carried along with it until its player lets go or a moment has passed. It then leaves as a Plain Return, a Smash or a Block, and counts as one Return.
+_Avoid_: Grab, hold, stick
+
+**Long Paddle**:
+A Pick-up that makes its collector's Paddle longer, its segments with it, until the Rally ends.
+_Avoid_: Big Paddle, stretch, grow
 
 **Backdrop**:
 The faint, moving pattern behind the Court's empty space, drawn under the Net, the Points and the pieces in play. A Serve chooses which Backdrop pattern shows. It is still while the Ball waits to be served, and moves faster as the Rally's speed climbs with each Smash.
