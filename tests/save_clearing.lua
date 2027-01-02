@@ -52,6 +52,7 @@ local function kept()
 end
 
 local function start_match(game)
+  if game.state.scene then Scenes:change(game.state, "title") end -- or the last Match would just go on
   game.state.setup = { kind = "match", sides = { "player", "cpu" } }
   Scenes:change(game.state, "play")
 end
@@ -115,6 +116,52 @@ tests["cleared during a Match against the Champion, it goes on against Club, and
       AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN, points = { 30, 20 } } })
       Saved.store(game.state.saved)
       T.equal(game.file.achievements.unlocked.dethroned, not is_cleared or nil)
+    end)
+  end
+end
+
+-- A Rally that the player wins with a Smash as the last Return, or `loses`, by its events alone.
+local function play_rally(game, loses)
+  local ball = {}
+  AchievementBook.react(game.state, {
+    { type = "served", ball = ball }, { type = "return", ball = ball, kind = "smash", paddle = { player = T.CYAN } },
+    { type = "miss", ball = ball, player = loses and T.CYAN or T.ORANGE },
+  })
+end
+
+local function has(game, id) return game.state.achievements.unlocked[id] == true end
+
+tests["cleared during a Match, a run of Three Strikes starts again: it neither goes on nor stays blocked"] = function()
+  for before = 1, 4 do
+    with_file(kept(), function(game)
+      start_match(game)
+      game.state.session.phase = "rally"
+      for _ = 1, before do play_rally(game) end
+      game.pause(function() game.file = nil end)
+      for after = 1, 3 do
+        T.equal(has(game, "three_strikes"), false, ("%d before and %d after"):format(before, after - 1))
+        play_rally(game)
+      end
+      T.ok(has(game, "three_strikes"), before .. " before and 3 after")
+    end)
+  end
+end
+
+tests["what a Match must be without can't be earned in the rest of one that was cleared, and can in the next"] = function()
+  local won = { { type = "finished", winner = T.CYAN, points = { 1000, 20 } } }
+  for _, loses in ipairs({ true, false }) do
+    with_file(kept(), function(game)
+      start_match(game)
+      game.state.session.phase = "rally"
+      play_rally(game, loses)
+      game.pause(function() game.file = nil end)
+      AchievementBook.react(game.state, won)
+      T.equal(has(game, "spotless"), false)
+      T.equal(has(game, "cold_hands"), false)
+      T.ok(has(game, "game_and_match") and has(game, "four_figures"), "what the Match itself still shows")
+      start_match(game)
+      AchievementBook.react(game.state, won)
+      T.ok(has(game, "spotless") and has(game, "cold_hands"), "in the next Match")
     end)
   end
 end

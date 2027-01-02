@@ -6,6 +6,8 @@ return {
     ["return"] = function(event, play)
       if event.kind == "smash" and event.paddle.player == play.player then play.match.has_smashed = true end
     end,
-    finished = function(event, play) return event.winner == play.player and not play.match.has_smashed end,
+    finished = function(event, play)
+      return event.winner == play.player and play.saw_whole_match and not play.match.has_smashed
+    end,
   },
 }

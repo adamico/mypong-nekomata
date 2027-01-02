@@ -46,6 +46,11 @@ function Play.enter(state)
   state.result, state.new_highscore, state.seconds_played = nil, false, 0
 end
 
+-- However it's left, by the pause menu in mid-Rally too.
+function Play.exit(state)
+  if AchievementBook.keep_counts(state) then Saved.store(state.saved) end
+end
+
 -- The Match is over: its result, the Highscore if it's a new one, and the Points to post online. Returns whether
 -- `state.saved` changed, which is still to be stored.
 local function finish(state, event)

@@ -51,8 +51,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   in `src/achievements/` with its words and its rule, and its icon is in `src/achievement_icons.lua`, by its id. Never change an id: it's in
   players' saves. `src/achievement_rules.lua` hands them the Session's events and the CPU level now played, in one-player Matches only, and the Session doesn't know of
   it. `src/last_returns.lua` keeps the last Return of each Ball for those about how a Rally was won (`play.last_returns`).
-  `src/achievement_book.lua` unlocks and counts what they earn, a count being saved after every Rally: `State.achievements` is the library's book, and
-  `State.saved.achievements` what's kept of it, whatever the rules version. `scenes/achievements` is the screen, with room for twelve.
+  `src/achievement_book.lua` unlocks and counts what they earn, a count being saved after every Rally and as one is left: `State.achievements` is the library's book, and
+  `State.saved.achievements` what's kept of it, whatever the rules version (ADR-0025). `scenes/achievements` is the screen, with room for twelve.
   `libraries/achievements.lua` is a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/achievements):
   change it there first, then copy it, never here. `src/achievement_popup.lua` tells what was unlocked, one at a time, and keeps
   its state in `State.popup`: between two Rallies only if the whole of it fits before the next Serve (`Session:until_serve`), then on the
@@ -73,7 +73,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Pause menu**: it's Nekomata's, and `src/pause_menu.lua` alone puts items in it. Enter opens it, so
   Enter can't do anything else.
 - **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
-  its check. `src/scenes/play.lua` stores it once for all that a step changed. The Highscore counts only under the rules version it was saved with (ADR-0022). It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
+  its check. `src/scenes/play.lua` stores it once for all that a step changed, and once more if it's left in mid-Rally. The Highscore counts only under the rules version it was saved with (ADR-0022). It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
   "Clear Save Data", which Nekomata does without telling the game.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once. The game draws as often as the display shows a frame, up to `max_fps` in `main.lua`.

@@ -11,20 +11,25 @@ local LastReturns = require("src.last_returns")
 ---@field cpu_level integer the CPU opponent's as it plays now: a fixed one, or Adaptive.LEVEL
 ---@field rally table     what this Achievement alone keeps, for its rule to fill: empty again at each Serve
 ---@field match table     the same for the whole Match
+---@field saw_whole_match boolean false if they began during the Match, for a rule that asks what didn't happen in it
 ---@field last_returns LastReturns of each Ball of the Rally, this event's included: the same for every Achievement
 
 ---@class AchievementRules
 ---@field private session Session
 ---@field private player? integer nil when nothing can be earned
+---@field private saw_whole_match boolean
 ---@field private plays table<string, AchievementRules.Play> by the Achievement's id
 ---@field private last_returns LastReturns
 local AchievementRules = {}
 AchievementRules.__index = AchievementRules
 
----@param session Session from its start
+-- They can begin during a Match too, when what they remembered of it was cleared. They then know nothing of what came before,
+-- so `saw_whole_match` is false until the next one.
+---@param session Session
 function AchievementRules.new(session)
   return setmetatable({
     session = session, player = session:only_player(), plays = {}, last_returns = LastReturns.new(),
+    saw_whole_match = session.phase == "opening",
   }, AchievementRules)
 end
 
@@ -32,6 +37,7 @@ end
 function AchievementRules:play_of(id)
   local play = self.plays[id] or {
     session = self.session, player = self.player, rally = {}, match = {}, last_returns = self.last_returns,
+    saw_whole_match = self.saw_whole_match,
   }
   self.plays[id] = play
   return play

@@ -8,6 +8,8 @@ return {
   id = "spotless", name = "Spotless", how = "Win a Match without letting a Ball past you",
   on = {
     miss = spoil, ace = spoil, lost_ball = spoil,
-    finished = function(event, play) return event.winner == play.player and not play.match.is_spoilt end,
+    finished = function(event, play)
+      return event.winner == play.player and play.saw_whole_match and not play.match.is_spoilt
+    end,
   },
 }

@@ -6,6 +6,7 @@
 
 local Library = require("libraries.achievements")
 local LIST = require("src.achievement_list")
+local AchievementRules = require("src.achievement_rules")
 local Session = require("src.session")
 
 local AchievementBook = {}
@@ -16,10 +17,15 @@ local function update_saved(state)
   state.saved.achievements = Library.to_save(state.achievements)
 end
 
--- Starts from `state.saved`, as the game starts or the saved data was cleared. What's damaged there is dropped.
+-- Starts from `state.saved`, as the game starts or the saved data was cleared. What's damaged there is dropped. The rules
+-- start afresh too, on the Session there is. Returns whether an Achievement was unlocked, as when an update lowered its
+-- goal: `state.saved` is then still to be stored.
+---@return boolean
 function AchievementBook.start(state)
   state.achievements = Library.new(state.saved.achievements)
   update_saved(state)
+  state.achievement_rules = state.session and AchievementRules.new(state.session)
+  return #state.achievements.queue > 0
 end
 
 -- Counts once towards the Achievement with this id if it has a goal, else unlocks it. Returns whether that unlocked it.
@@ -39,6 +45,15 @@ local function has_counted(state)
   return false
 end
 
+-- Puts the counts in `state.saved`, after a Rally or as one is left. Returns whether that changed it, which is still to be
+-- stored.
+---@return boolean
+function AchievementBook.keep_counts(state)
+  if not has_counted(state) then return false end
+  update_saved(state)
+  return true
+end
+
 -- Takes in one step's events of the Session under way. Returns whether `state.saved` changed, which is still to be
 -- stored: at once with what they unlock, and after every Rally with what they count, so an abandoned Match counts too.
 ---@return boolean
@@ -47,7 +62,7 @@ function AchievementBook.react(state, events)
   for _, id in ipairs(state.achievement_rules:react(events, state.cpu_sides)) do
     is_new = earn(state, id) or is_new
   end
-  if not is_new and not (Session.ended_rally(events) and has_counted(state)) then return false end
+  if not is_new then return Session.ended_rally(events) and AchievementBook.keep_counts(state) end
   update_saved(state)
   return true
 end

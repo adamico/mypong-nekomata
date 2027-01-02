@@ -16,7 +16,8 @@ function SaveClearing.drawn(state)
 end
 
 -- Once a frame, before the scenes. The CPU opponents of a Session start afresh too, at the CPU level of a first
--- visit: one that learns would save what it had learnt after the Rally.
+-- visit: one that learns would save what it had learnt after the Rally. So do the rules of Achievements, which can't tell
+-- any more what this Match was without.
 function SaveClearing.update(state)
   local was_there = state.saved_at_pause
   state.saved_at_pause = nil

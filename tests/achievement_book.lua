@@ -32,7 +32,7 @@ local function with_file(test)
     file = raw or file
     local state = { time = 0, saved = Saved.load(), devices = Devices.new() }
     state.online = Online.new(state.saved)
-    AchievementBook.start(state)
+    state.started = AchievementBook.start(state)
     return state
   end
   local ok, message = pcall(AchievementSupport.with_list, { GAME_AND_MATCH }, function() test(visit, function() return times end) end)
@@ -101,7 +101,11 @@ tests["one that an update unlocks is still to be told"] = function()
     AchievementSupport.with_list({ many }, function()
       local state = visit({ achievements = { counts = { many = 12 } } })
       T.equal(AchievementBook.count(state.saved), 1)
+      T.ok(state.started, "it's still to be stored")
       T.equal(Library.next_unlocked(state.achievements).id, "many")
+      state.saved.achievements.counts.many = 10
+      Saved.store(state.saved)
+      T.equal(visit().started, false, "on the next visit there's nothing new to store")
     end)
   end)
 end
@@ -160,6 +164,24 @@ tests["Regular's count is saved after each Rally, so an abandoned Match's counts
         miss_ball(later)
         T.equal(visit().achievements.counts.regular, 3, "after another Match")
       end
+    end)
+  end)
+end
+
+tests["leaving a Match in mid-Rally saves Regular's count, so that the list and the file agree"] = function()
+  with_file(function(visit, times_saved)
+    AchievementSupport.with_list({ REGULAR }, function()
+      local state = visit()
+      enter_rally(state)
+      return_ball(state)
+      local before = times_saved()
+      Scenes:change(state, "title")
+      T.equal(state.achievements.counts.regular, 1, "on the list")
+      T.equal(visit().achievements.counts.regular, 1, "on the next visit")
+      T.equal(times_saved() - before, 1, "times saved")
+      enter_rally(state)
+      Scenes:change(state, "title")
+      T.equal(times_saved() - before, 1, "times saved after a Match with no Return")
     end)
   end)
 end
