@@ -135,27 +135,13 @@ the version and publishes them. So merging the notes is what releases, and only 
    a new Lua file or folder that only helps making the game goes in that list. An export takes every `.lua` file in the
    folder, in git or not. Play the desktop and web builds up to an end screen.
 3. Check that the README's controls still match `src/help/`, and that nothing private was committed.
-4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it.
-5. Offer the version to Nekomata's community page with
-   [its form](https://github.com/nekomata-engine/nekomata/issues/new?template=community_game.yml). The repository has to be public, and stay so.
+4. Last, add its notes in `docs/releases/v<version>.md`, in a pull request, and merge it. If `.nekomata-version` has changed
+   since the last release, they need the line `Nekomata version: <version>`.
+
+The release then reaches Nekomata's website without a form: the game follows its releases (`NEKOMATA_AGENTS.md`, "Publishing").
 
 The Android build is signed with Nekomata's debug key, which is all it needs outside the Play Store. Keep to it: a build
 signed with another key can't update the game, so players would have to uninstall it and lose their saved data.
-
-| The form asks | Answer |
-| --- | --- |
-| What is it? | A new game (later: a new version of a game on the site) |
-| Title | mypong |
-| Repository | https://github.com/adamico/mypong-nekomata |
-| Folder | leave it empty |
-| Commit or tag to publish | the new version's tag, after v1.1.0: up to that one, the site's copy would hold the tests |
-| Nekomata version it runs on | 4.5.0 |
-| What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
-| Name to credit | kc00l |
-| Your link | https://github.com/adamico |
-| Tags | pong, arcade, two players, gamepad |
-| License | MIT |
-| Rights | for the author to tick |
 
 ### Skills
 
