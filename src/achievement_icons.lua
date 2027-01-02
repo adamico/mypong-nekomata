@@ -29,6 +29,45 @@ AchievementIcons.ICONS = {
 
   -- How a Rally is won.
 
+  -- A Magnet with a burning Ball between its ends.
+  hold_that_thought = function(x, y, paint)
+    gfx.circ_fill(x, y + 1, 7, paint.MAGENTA)
+    gfx.rect_fill(x - 7, y - 6, 14, 7, paint.MAGENTA)
+    gfx.circ_fill(x, y + 1, 3, paint.SHADOW)
+    gfx.rect_fill(x - 3, y - 6, 6, 7, paint.SHADOW)
+    for _, left in ipairs({ x - 7, x + 3 }) do gfx.rect_fill(left, y - 6, 4, 3, paint.WHITE) end
+    gfx.tri_fill(x - 2, y - 2, x, y - 9, x + 2, y - 2, paint.ORANGE)
+    gfx.circ_fill(x, y - 1, 2, paint.YELLOW)
+  end,
+
+  -- A Ball that came past a Paddle's face and goes steeply off its end.
+  off_the_rim = function(x, y, paint)
+    gfx.rect_fill(x - 7, y - 1, 4, 9, paint.CYAN)
+    gfx.line_ex(x + 8, y + 3, x - 4, y - 3, 2, paint.ORANGE)
+    gfx.line_ex(x - 4, y - 3, x + 2, y - 6, 2, paint.ORANGE)
+    gfx.circ_fill(x + 4, y - 6, 3, paint.WHITE)
+  end,
+
+  -- A fire extinguisher.
+  extinguisher = function(x, y, paint)
+    gfx.rect_fill(x - 3, y - 3, 8, 11, paint.RED)
+    gfx.rect_fill(x - 2, y - 4, 6, 1, paint.RED)
+    gfx.rect_fill(x - 3, y + 1, 8, 3, paint.WHITE)
+    gfx.rect_fill(x, y - 7, 2, 3, paint.WHITE)
+    gfx.rect_fill(x - 2, y - 8, 7, 2, paint.WHITE)
+    gfx.line_ex(x - 1, y - 6, x - 6, y - 3, 2, paint.YELLOW)
+    gfx.line_ex(x - 6, y - 3, x - 6, y + 3, 2, paint.YELLOW)
+  end,
+
+  -- Three burning Balls, one above the other.
+  three_strikes = function(x, y, paint)
+    for i = -1, 1 do
+      local ball_x, ball_y = x + 4 + i * 2, y + i * 6
+      gfx.tri_fill(ball_x - 11, ball_y, ball_x, ball_y + 2, ball_x, ball_y - 2, paint.ORANGE)
+      gfx.circ_fill(ball_x, ball_y, 2, paint.YELLOW)
+    end
+  end,
+
   -- A long Rally, and its Pick-ups.
 
   -- Three Pick-ups, each in its bubble.

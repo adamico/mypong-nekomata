@@ -3,6 +3,7 @@
 -- remembers no more than the Match under way, so it may say again what the player already has.
 
 local LIST = require("src.achievement_list")
+local LastReturns = require("src.last_returns")
 
 ---@class AchievementRules.Play what an Achievement's rule is given with an event
 ---@field session Session as it is after the step
@@ -10,22 +11,28 @@ local LIST = require("src.achievement_list")
 ---@field cpu_level integer the CPU opponent's as it plays now: a fixed one, or Adaptive.LEVEL
 ---@field rally table     what this Achievement alone keeps, for its rule to fill: empty again at each Serve
 ---@field match table     the same for the whole Match
+---@field last_returns LastReturns of each Ball of the Rally, this event's included: the same for every Achievement
 
 ---@class AchievementRules
 ---@field private session Session
 ---@field private player? integer nil when nothing can be earned
 ---@field private plays table<string, AchievementRules.Play> by the Achievement's id
+---@field private last_returns LastReturns
 local AchievementRules = {}
 AchievementRules.__index = AchievementRules
 
 ---@param session Session from its start
 function AchievementRules.new(session)
-  return setmetatable({ session = session, player = session:only_player(), plays = {} }, AchievementRules)
+  return setmetatable({
+    session = session, player = session:only_player(), plays = {}, last_returns = LastReturns.new(),
+  }, AchievementRules)
 end
 
 ---@private
 function AchievementRules:play_of(id)
-  local play = self.plays[id] or { session = self.session, player = self.player, rally = {}, match = {} }
+  local play = self.plays[id] or {
+    session = self.session, player = self.player, rally = {}, match = {}, last_returns = self.last_returns,
+  }
   self.plays[id] = play
   return play
 end
@@ -40,6 +47,7 @@ function AchievementRules:react(events, cpu_sides)
   if not self.player then return earned end
   local cpu_level = cpu_sides.cpus[3 - self.player].level
   for _, event in ipairs(events) do
+    self.last_returns:react(event)
     for _, achievement in ipairs(LIST) do
       local play, rule = self:play_of(achievement.id), achievement.on[event.type]
       play.cpu_level = cpu_level
