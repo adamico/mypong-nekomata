@@ -2,6 +2,7 @@
 -- one in tests/cpu_sides.lua.
 
 local Adaptive = require("src.adaptive")
+local Ball = require("src.ball")
 local Court = require("src.court")
 local Cpu = require("src.cpu")
 local CpuLevels = require("src.cpu_levels")
@@ -21,7 +22,7 @@ local FACE_X = Measures.PADDLE_X - Measures.PADDLE_W / 2 - Measures.BALL_R -- th
 local tests = {}
 
 ---@class Approach
----@field ball Session.Ball
+---@field ball Ball
 ---@field rally? Rally
 ---@field opponent_z? number
 ---@field half_h? number half the right Paddle's length, a new one's unless given
@@ -39,7 +40,7 @@ local function play_approach(cpu, approach)
   local events, shot = {}, nil
   local back_at
   for _ = 1, 6 / DT do
-    me:step(cpu:think({ ball = ball, me = me, opponent = opponent, rally = rally, in_rally = true }, DT), DT)
+    me:step(cpu:think({ balls = { ball }, me = me, opponent = opponent, rally = rally, in_rally = true }, DT), DT)
     shot = cpu.plan and cpu.plan.shot
     for _, event in ipairs(court:step(ball, { me }, DT)) do
       if event.type == "left" then return events, back_at, shot end
@@ -74,7 +75,7 @@ tests["a Placed shot sends the Ball further from its opponent than a Plain Retur
   for seed = 1, 40 do
     local opponent_z = (seed % 5 - 2) * 2
     local cpu = Cpu.new({ level = CHAMPION, random = Random.new(seed) })
-    local ball = { x = -4, z = opponent_z, vx = Rally.SERVE_DX, vz = 0 }
+    local ball = Ball.new({ x = -4, z = opponent_z, vx = Rally.SERVE_DX, vz = 0 })
     local events, back_at, shot = play_approach(cpu, { ball = ball, opponent_z = opponent_z })
     if shot == "place" then
       placed = placed + 1
@@ -88,14 +89,15 @@ tests["a Placed shot sends the Ball further from its opponent than a Plain Retur
   T.ok(placed >= 5, "only " .. placed .. " Placed shots")
 end
 
--- A Rally just Smashed past two full Speed steps by the left player: the Ball as it flies now
--- Staggers a Plain Return.
-local function staggering_rally()
-  local rally = Rally.new()
+-- A Rally just Smashed past two full Speed steps by the left player, and its Ball, now flying straight from `x`, `z`:
+-- it Staggers a Plain Return.
+local function staggering_rally(x, z)
+  local rally, ball = Rally.new(), Ball.new({ x = x, z = z })
   rally:set_steps(3)
-  rally:face_return({ player = T.CYAN, at = -0.5, swinging = true, face = -1, wound = 1 })
-  T.ok(rally:staggers())
-  return rally
+  rally:face_return(ball, { player = T.CYAN, at = -0.5, swinging = true, face = -1, wound = 1 })
+  ball.vx = rally.speed
+  T.ok(rally:staggers(ball))
+  return rally, ball
 end
 
 -- How the right Paddle met a staggering Ball flying from `x`, at a CPU level: each Return's `kind`,
@@ -103,9 +105,8 @@ end
 local function met_staggering(level, x)
   local met = {}
   for seed = 1, 30 do
-    local rally = staggering_rally()
+    local rally, ball = staggering_rally(x, (seed % 7 - 3) * 1.5)
     local cpu = Cpu.new({ level = level, random = Random.new(seed) })
-    local ball = { x = x, z = (seed % 7 - 3) * 1.5, vx = rally.speed, vz = 0 }
     local events, _, shot = play_approach(cpu, { ball = ball, rally = rally })
     local hit = first_of(events, "return")
     if hit then table.insert(met, { kind = hit.kind, shot = shot }) end
@@ -141,7 +142,7 @@ tests["a Ricochet touches the Ball with the Paddle's end, not its face"] = funct
     local ricochets = 0
     for seed = 1, 180 do
       local cpu = Cpu.new({ level = CHAMPION, random = Random.new(seed) })
-      local ball = { x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 }
+      local ball = Ball.new({ x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 })
       local events, _, shot = play_approach(cpu, { ball = ball, half_h = half_h })
       if first_of(events, "side_touch") then
         ricochets = ricochets + 1
@@ -157,13 +158,29 @@ end
 -- `touches` say, and goes back; then the Rally ends past the left Paddle.
 local function told_approach(cpu, touches)
   local me, opponent, rally = Paddle.new(T.RIGHT), Paddle.new(T.LEFT), Rally.new()
-  local ball = { x = 0, z = 0, vx = rally.speed, vz = 0 }
-  local view = { ball = ball, me = me, opponent = opponent, rally = rally, in_rally = true }
+  local ball = Ball.new({ x = 0, z = 0, vx = rally.speed, vz = 0 })
+  local view = { balls = { ball }, me = me, opponent = opponent, rally = rally, in_rally = true }
   cpu:think(view, DT)
   for _, touch in ipairs(touches) do cpu:touched(touch) end
   ball.vx = -ball.vx
   cpu:think(view, DT)
   return cpu:rally_over(false, false)
+end
+
+tests["with a Ball flying away and one coming, it plays the one coming, and counts where that one went"] = function()
+  local me, opponent, rally = Paddle.new(T.RIGHT), Paddle.new(T.LEFT), Rally.new()
+  local away, coming = Ball.new({ x = 0, z = -5, vx = -7.5 }), Ball.new({ x = 5, z = 6, vx = 7.5 })
+  local adaptive = Adaptive.new()
+  local cpu = Cpu.new({ adaptive = adaptive, learns = true, random = Random.new(1) })
+  local view = { balls = { away, coming }, me = me, opponent = opponent, rally = rally, in_rally = true }
+  cpu:think(view, DT)
+  T.equal(cpu.plan.ball, coming)
+  cpu:touched({ type = "return", kind = "plain" })
+  coming.vx = -7.5
+  cpu:think(view, DT)
+  cpu:rally_over(false, false)
+  T.equal(adaptive:kept().book.side.down.tries, 1)
+  T.equal(adaptive:kept().book.side.up.tries, 0)
 end
 
 local function learner(adaptive, seed)
@@ -221,8 +238,7 @@ tests["it counts the Shot as it met the Ball: a Smash wound up too late is a Pla
   local plain = 0
   for x = 4, 6 do
     for seed = 1, 30 do
-      local adaptive, rally = Adaptive.new({ skill = 3 }), staggering_rally()
-      local ball = { x = x, z = (seed % 7 - 3) * 1.5, vx = rally.speed, vz = 0 }
+      local adaptive, rally, ball = Adaptive.new({ skill = 3 }), staggering_rally(x, (seed % 7 - 3) * 1.5)
       local hit = first_of(play_approach(learner(adaptive, seed), { ball = ball, rally = rally }), "return")
       if hit then
         T.equal(counted(adaptive), hit.kind .. " 0/1")
@@ -239,7 +255,7 @@ local function ricochets_of(book)
   for seed = 1, 60 do
     local adaptive = Adaptive.new({ skill = 3, book = book })
     local before = adaptive:kept().book.shot.ricochet.tries
-    local ball = { x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 }
+    local ball = Ball.new({ x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 })
     local events = play_approach(learner(adaptive, seed), { ball = ball })
     if first_of(events, "side_touch") then
       ricochets = ricochets + 1
@@ -262,7 +278,7 @@ tests["it sends more Placed shots to the side its opponent Misses on"] = functio
     local down = 0
     for seed = 1, 60 do
       local adaptive = Adaptive.new({ skill = 3, book = { side = { [side] = { tries = 20, misses = 20 } } } })
-      local _, back_at, shot = play_approach(learner(adaptive, seed), { ball = { x = -4, z = 0, vx = Rally.SERVE_DX, vz = 0 } })
+      local _, back_at, shot = play_approach(learner(adaptive, seed), { ball = Ball.new({ x = -4, z = 0, vx = Rally.SERVE_DX, vz = 0 }) })
       if shot == "place" and back_at and back_at > 0 then down = down + 1 end
     end
     return down

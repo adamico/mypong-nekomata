@@ -35,13 +35,15 @@ function Opening.new(options)
   return setmetatable({ time = options.serves and 0 or PADDLES_ONLY_FROM, serves = options.serves }, Opening)
 end
 
--- One step of `dt`; adds an event for what has just arrived.
-function Opening:step(dt, events)
+-- One step of `dt`; adds an event for what has just arrived, with `ball` when it's that one.
+function Opening:step(dt, events, ball)
   local before = self.time
   self.time = math.min(BALL_IN, before + dt)
   for _, arrival in ipairs(ARRIVALS) do
     local arrives = arrival.type ~= "serves_in" or self.serves
-    if arrives and before < arrival.at and self.time >= arrival.at then table.insert(events, { type = arrival.type }) end
+    if arrives and before < arrival.at and self.time >= arrival.at then
+      table.insert(events, { type = arrival.type, ball = arrival.type == "ball_in" and ball or nil })
+    end
   end
 end
 

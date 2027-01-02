@@ -1,6 +1,7 @@
--- A Rally's rules: its Speed steps and speed (ADR-0008), its Rally length and each
--- player's Returns, the Fire look and a Block's slowness, and every Return's kind and
--- outgoing Ball. Players are 1 (cyan, on the left, returning towards +x) and 2 (orange).
+-- A Rally's rules, shared by its Balls: its Speed steps and speed (ADR-0008), its Rally length and
+-- each player's Returns, and every Return's kind and outgoing Ball. How a Ball looks, and who last
+-- returned it, is kept on that Ball (src/ball.lua). Players are 1 (cyan, on the left,
+-- returning towards +x) and 2 (orange).
 
 local JsMath = require("src.js_math")
 
@@ -11,8 +12,6 @@ local clamp, sign = JsMath.clamp, JsMath.sign
 ---@field speed number      its speed across the Court
 ---@field length integer    its Rally length
 ---@field returns integer[] each player's Returns
----@field smashed boolean   the Ball flies with the Fire look
----@field blocked boolean   the Ball flies slowed by a Block
 local Rally = {}
 Rally.__index = Rally
 
@@ -29,9 +28,7 @@ local RETURN_DY = { -15, -10, -5, -1.25, 1.25, 5, 10, 15 }
 local ENGLISH, ENGLISH_CLAMP = 0.5, 15
 
 function Rally.new()
-  return setmetatable({
-    steps = 0, speed = Rally.SERVE_DX, length = 0, returns = { 0, 0 }, smashed = false, blocked = false,
-  }, Rally)
+  return setmetatable({ steps = 0, speed = Rally.SERVE_DX, length = 0, returns = { 0, 0 } }, Rally)
 end
 
 -- The angle a Plain Return puts on the Ball along the face, from the segment it struck (1 top
@@ -52,18 +49,15 @@ local function put_steps(rally, steps)
   rally.speed = math.min(Rally.SERVE_DX + steps * Rally.SMASH_STEP, Rally.MAX_DX)
 end
 
-local function end_look(rally)
-  rally.smashed, rally.blocked = false, false
-end
-
-local function count(rally, player)
+-- `player` returned `ball`.
+local function count(rally, ball, player)
+  ball.returned_by = player
   rally.length = rally.length + 1
   rally.returns[player] = rally.returns[player] + 1
 end
 
 local function start_again(rally)
   rally.length, rally.returns = 0, { 0, 0 }
-  end_look(rally)
 end
 
 -- A Smash now would Stagger whatever meets it with a Plain Return or a Paddle's side.
@@ -71,13 +65,13 @@ function Rally:smashes_stagger()
   return self.speed >= Rally.STAGGER_DX - 0.01
 end
 
--- The Ball as it flies now would Stagger a Paddle meeting it with a Plain Return or its side.
-function Rally:staggers()
-  return self.smashed and self:smashes_stagger()
+-- `ball` as it flies now would Stagger a Paddle meeting it with a Plain Return or its side.
+function Rally:staggers(ball)
+  return ball.smashed and self:smashes_stagger()
 end
 
--- A new Serve: no Returns yet and no look. A Match starts again from a Serve's speed, the
--- Playground keeps the speed it was set to.
+-- A new Serve: no Returns yet. A Match starts again from a Serve's speed, the Playground
+-- keeps the speed it was set to.
 function Rally:serve(keep_speed)
   start_again(self)
   if not keep_speed then put_steps(self, 0) end
@@ -89,24 +83,21 @@ function Rally:set_steps(steps)
   return self.speed
 end
 
--- The Ball met a Playground end Wall: the look ends and the Rally length starts again. It goes
--- back at the Rally's speed, returned.
-function Rally:wall_bounce()
+-- `ball` met a Playground end Wall: its look ends, no one has returned it, and the Rally length
+-- starts again. Returns the Rally's speed, for it to go back at.
+function Rally:wall_bounce(ball)
   start_again(self)
+  ball:end_look()
+  ball.returned_by = nil
   return self.speed
 end
 
--- The Ball left the Court: the Fire look ends.
-function Rally:ball_left()
-  self.smashed = false
-end
-
--- `player`'s Paddle touched the Ball with its side: a Return that never speeds the Rally up
+-- `player`'s Paddle touched `ball` with its side: a Return that never speeds the Rally up
 -- (ADR-0013).
-function Rally:side_touch(player)
-  local outcome = { staggers = self:staggers() }
-  end_look(self)
-  count(self, player)
+function Rally:side_touch(ball, player)
+  local outcome = { staggers = self:staggers(ball) }
+  ball:end_look()
+  count(self, ball, player)
   return outcome
 end
 
@@ -120,17 +111,18 @@ end
 ---@field face_angle? number how far its face is turned
 ---@field incoming? number   the Ball's speed across the Court
 
--- `touch.player`'s Paddle met the Ball on its face. The forward swing Smashes off the Backward
+-- `touch.player`'s Paddle met `ball` on its face. The forward swing Smashes off the Backward
 -- half and Blocks off the Forward half (ADR-0012). Returns the Return's `kind`, how the Ball
 -- leaves (`vx`, `vz`), a Smash's `wound` and whether it `staggers` the Paddle.
+---@param ball Ball
 ---@param touch Rally.FaceTouch
-function Rally:face_return(touch)
+function Rally:face_return(ball, touch)
   local at, face = touch.at, touch.face or 0
   local incoming = touch.incoming or self.speed
   local kind = "plain"
   if touch.swinging then kind = JsMath.first_nonzero(sign(at), face) == face and "smash" or "block" end
-  local outcome = { kind = kind, staggers = kind == "plain" and self:staggers(), wound = 0 }
-  end_look(self)
+  local outcome = { kind = kind, staggers = kind == "plain" and self:staggers(ball), wound = 0 }
+  ball:end_look()
   local across, on_face = nil, 0
   if kind == "plain" then
     across = self.speed
@@ -140,14 +132,14 @@ function Rally:face_return(touch)
     outcome.wound = JsMath.first_nonzero(touch.wound or 0, 1)
     put_steps(self, self.steps + Rally.SMASH_GAIN[outcome.wound])
     across = self.speed
-    self.smashed = true
+    ball.smashed = true
   else
     across = math.max(Rally.SERVE_DX, incoming * Rally.BLOCK_FACTOR)
-    self.blocked = true
+    ball.blocked = true
   end
   outcome.vx = (touch.player == 1 and 1 or -1) * across
   outcome.vz = Rally.return_vz(across, on_face, touch.face_angle or 0)
-  count(self, touch.player)
+  count(self, ball, touch.player)
   return outcome
 end
 

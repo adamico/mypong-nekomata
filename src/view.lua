@@ -168,13 +168,12 @@ function View.draw_ball_at(x, y, r, look, time)
   end
 end
 
--- The Ball in play, once it arrives.
-local function draw_ball(session, blend, time)
-  local ball, rally = session.ball, session.rally
+-- A Ball in play, once it arrives.
+local function draw_ball(ball, session, blend, time)
   local x, y = View.to_screen(util.lerp(ball.prev_x, ball.x, blend), util.lerp(ball.prev_z, ball.z, blend))
   local r = View.BALL_R * View.pop(session.opening:since_ball(), Opening.BALL_POP)
   if r <= 0 then return end
-  View.draw_ball_at(x, y, r, rally.smashed and "smashed" or rally.blocked and "blocked", time)
+  View.draw_ball_at(x, y, r, ball.smashed and "smashed" or ball.blocked and "blocked", time)
 end
 
 -- Both Walls, for a screen with no pieces in play.
@@ -191,7 +190,9 @@ function View.draw_pieces(session, looks, blend, time)
   for _, paddle in ipairs(session:paddles_in_play()) do
     draw_paddle(paddle, looks[paddle.player], session.opening, blend, time)
   end
-  if session.phase ~= "out" then draw_ball(session, blend, time) end
+  if session.phase ~= "out" then
+    for _, ball in ipairs(session.balls) do draw_ball(ball, session, blend, time) end
+  end
   draw_wall(BOTTOM)
   if session.court.end_walls then
     draw_end_wall(LEFT - WALL_H)

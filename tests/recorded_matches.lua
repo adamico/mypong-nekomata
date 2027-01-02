@@ -25,13 +25,13 @@ local MEASURES = { x = true, z = true, vx = true, vz = true, rot = true, nx = tr
 
 -- How things stand in `session`, under the recordings' names.
 local function session_state(session)
-  local ball, rally, match = session.ball, session.rally, session.match
+  local ball, rally, match = session.balls[1], session.rally, session.match
   local state = {
     phase = session.phase, frozen = session.hitstop > 0,
     serve_to = session.serve_to, pattern = session.backdrop_pattern, serves_left = match and match.serves_left,
     ["ball.x"] = ball.x, ["ball.z"] = ball.z, ["ball.vx"] = ball.vx, ["ball.vz"] = ball.vz,
     ["rally.steps"] = rally.steps, ["rally.length"] = rally.length,
-    ["rally.smashed"] = rally.smashed, ["rally.blocked"] = rally.blocked,
+    ["rally.smashed"] = ball.smashed, ["rally.blocked"] = ball.blocked,
   }
   for player, colour in ipairs(COLOURS) do
     local paddle = session.paddles[player]
@@ -127,12 +127,14 @@ local function step(run, recording)
 end
 
 -- An event's fields, under the recordings' names: a Paddle is its player's number, and what each
--- player has goes by their colour.
+-- player has goes by their colour. The recordings have one Ball, so none of their events says which.
 local function flat(event)
   local fields = {}
   for name, value in pairs(event) do
     if name == "paddle" then
       fields.paddle = value.player
+    elseif name == "ball" then
+      -- only here
     elseif type(value) == "table" then
       for player, colour in ipairs(COLOURS) do fields[colour .. "." .. name] = value[player] end
     else

@@ -1,8 +1,8 @@
--- The Court's rules for one Rally: each step moves the Ball against the Walls and the Paddles
+-- The Court's rules for one Rally: each step moves a Ball against the Walls and the Paddles
 -- in play, asks the Rally about every Return, and returns what happened as events. With
 -- `end_walls` (the Playground) the Ball bounces off both ends instead of leaving the Court.
 --
--- The Ball is a table with `x`, `z`, `vx` and `vz`. The events, by `type`:
+-- It remembers nothing of a Ball: that's all in src/ball.lua. The events, by `type`, each with its `ball`:
 --   wall       at `x`, `z`
 --   end_wall   at its `side` and `z`
 --   return     by `paddle`, of a `kind` ("plain", "smash" or "block"), `wound`, at `x`, `z`
@@ -25,18 +25,17 @@ local SIDE_PUSH = 0.35
 ---@class Court
 ---@field rally Rally
 ---@field end_walls boolean
----@field touching table<Paddle, boolean> the Paddles the Ball is against, so a Side touch counts once
 local Court = {}
 Court.__index = Court
 
 function Court.new(rally, options)
-  return setmetatable({ rally = rally, end_walls = options ~= nil and options.end_walls == true, touching = {} }, Court)
+  return setmetatable({ rally = rally, end_walls = options ~= nil and options.end_walls == true }, Court)
 end
 
 -- Staggers a Paddle, as a Return or a Side touch of a fast enough Ball does.
-local function stagger(paddle, events)
+local function stagger(paddle, ball, events)
   paddle:stagger()
-  table.insert(events, { type = "stagger", paddle = paddle })
+  table.insert(events, { type = "stagger", paddle = paddle, ball = ball })
 end
 
 -- A touch of a Paddle's body, its capsule turned as drawn, where the face test can't see it: the
@@ -56,7 +55,7 @@ local function side_touch(court, ball, paddle, events)
   local nx, nz = ball.x - (px + ax * along), ball.z - (paddle.z + az * along)
   local dist, reach = hypot(nx, nz), BALL_R + CAPSULE_R
   if dist >= reach + 0.02 then
-    court.touching[paddle] = nil
+    ball.touching[paddle] = nil
     return
   end
   if dist >= reach then return end
@@ -93,14 +92,14 @@ local function side_touch(court, ball, paddle, events)
     ball.vz = first_nonzero(sign(ball.vz), sign(nz), 1) * math.sqrt(now * now - min_vx * min_vx)
   end
   if dot < 0 or nz == 0 then
-    local first = not court.touching[paddle]
+    local first = not ball.touching[paddle]
     table.insert(events, {
-      type = "side_touch", paddle = paddle, first = first,
+      type = "side_touch", ball = ball, paddle = paddle, first = first,
       x = ball.x - nx * BALL_R, z = ball.z - nz * BALL_R, nx = nx, nz = nz,
     })
     if first then
-      court.touching[paddle] = true
-      if court.rally:side_touch(paddle.player).staggers then stagger(paddle, events) end
+      ball.touching[paddle] = true
+      if court.rally:side_touch(ball, paddle.player).staggers then stagger(paddle, ball, events) end
     end
   end
 end
@@ -109,8 +108,8 @@ end
 -- starts again.
 local function end_wall(court, ball, side, events)
   ball.x = 2 * side * (HALF_W - BALL_R) - ball.x
-  ball.vx = -side * court.rally:wall_bounce()
-  table.insert(events, { type = "end_wall", side = side, z = ball.z })
+  ball.vx = -side * court.rally:wall_bounce(ball)
+  table.insert(events, { type = "end_wall", ball = ball, side = side, z = ball.z })
 end
 
 -- The face test, in the Paddle's turned frame: a Return when the Ball's leading edge crosses the
@@ -133,15 +132,15 @@ end
 -- leaves as the Rally says, and a Paddle the Return Staggers is Staggered.
 local function face_return(court, ball, paddle, along, events)
   local stroke = paddle.stroke
-  local outcome = court.rally:face_return({
+  local outcome = court.rally:face_return(ball, {
     player = paddle.player, at = along / (paddle.half_h + BALL_R), swinging = stroke:is_swinging(), face = stroke.face,
     wound = stroke.wound, paddle_vz = paddle.vz, face_angle = paddle.side * paddle:rot(), incoming = math.abs(ball.vx),
   })
   ball.vx, ball.vz = outcome.vx, outcome.vz
   table.insert(events, {
-    type = "return", paddle = paddle, kind = outcome.kind, wound = outcome.wound, x = ball.x, z = ball.z,
+    type = "return", ball = ball, paddle = paddle, kind = outcome.kind, wound = outcome.wound, x = ball.x, z = ball.z,
   })
-  if outcome.staggers then stagger(paddle, events) end
+  if outcome.staggers then stagger(paddle, ball, events) end
 end
 
 -- A Paddle not in play forgets its touch.
@@ -154,17 +153,19 @@ local function forget_absent(touching, paddles_in_play)
 end
 
 -- Moves `ball` for `dt` against the Walls and the Paddles in play; returns the step's events.
+---@param ball Ball
+---@param paddles_in_play Paddle[]
 function Court:step(ball, paddles_in_play, dt)
   local events = {}
   local x_before, z_before = ball.x, ball.z
-  forget_absent(self.touching, paddles_in_play)
+  forget_absent(ball.touching, paddles_in_play)
   ball.x = ball.x + ball.vx * dt
   ball.z = ball.z + ball.vz * dt
   if ball.z < BALL_TOP or ball.z > BALL_BOTTOM then
     local s = ball.z < BALL_TOP and -1 or 1
     ball.z = 2 * (s < 0 and BALL_TOP or BALL_BOTTOM) - ball.z
     ball.vz = -s * math.abs(ball.vz)
-    table.insert(events, { type = "wall", x = ball.x, z = s * HALF_H })
+    table.insert(events, { type = "wall", ball = ball, x = ball.x, z = s * HALF_H })
   end
   for _, paddle in ipairs(paddles_in_play) do
     local along = face_hit(ball, paddle, x_before, z_before)
@@ -183,9 +184,9 @@ function Court:step(ball, paddles_in_play, dt)
     return events
   end
   if ball.x < -EDGE_X then
-    table.insert(events, { type = "left", side = -1 })
+    table.insert(events, { type = "left", ball = ball, side = -1 })
   elseif ball.x > EDGE_X then
-    table.insert(events, { type = "left", side = 1 })
+    table.insert(events, { type = "left", ball = ball, side = 1 })
   end
   return events
 end

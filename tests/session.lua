@@ -57,9 +57,9 @@ tests["the Serves left, the Paddles and the Ball arrive in turn, and the first S
   T.near(at.paddles_in, 1.6, 2 * DT)
   T.near(at.ball_in, 2.02, 2 * DT)
   T.near(at.served, FIRST_SERVE, 2 * DT)
-  T.equal(session.ball.x, 0)
-  T.equal(session.ball.z, 0)
-  T.equal(session.ball.vx, -7.5, "the first Serve goes to cyan")
+  T.equal(session.balls[1].x, 0)
+  T.equal(session.balls[1].z, 0)
+  T.equal(session.balls[1].vx, -7.5, "the first Serve goes to cyan")
 end
 
 tests["no Paddle moves or Twists before it has arrived"] = function()
@@ -86,14 +86,14 @@ tests["a Serve leaves up or down the Court, between 0.6 and 3.7 along it"] = fun
   for _, case in ipairs({ { 0, 0, -0.6 }, { 0, 0.9, 0.6 }, { 1, 0, -3.7 }, { 1, 0.9, 3.7 } }) do
     local session = new_match(numbers(0, case[1], case[2]))
     until_event(session, "served", 4)
-    T.near(session.ball.vz, case[3], 1e-9)
+    T.near(session.balls[1].vz, case[3], 1e-9)
   end
 end
 
 -- Each player's direction for a Rally of `returns` Returns: they go after the Ball until it has
 -- had that many, then keep out of its way.
 local function directions(session, returns)
-  local inputs, ball = {}, session.ball
+  local inputs, ball = {}, session.balls[1]
   for i, paddle in ipairs(session.paddles) do
     local off, dir = ball.z - paddle.z, 0
     if session.rally.length >= returns then
@@ -221,7 +221,7 @@ end
 -- The scripted players of the recorded Matches: they follow the Ball, but for a while each plays
 -- to Miss, and in turns they wind up as it comes and let go as it arrives.
 local function scripted_input(session, player, step)
-  local paddle, ball = session.paddles[player], session.ball
+  local paddle, ball = session.paddles[player], session.balls[1]
   local off, dir = ball.z - paddle.z, 0
   if step // 600 % 5 == (player == CYAN and 4 or 2) then
     dir = ball.z > 0 and -1 or 1
@@ -266,7 +266,7 @@ tests["two players can keep a Rally going"] = function()
   for _ = 1, 60 / DT do
     local inputs = {}
     for i, paddle in ipairs(session.paddles) do
-      local off = session.ball.z - paddle.z
+      local off = session.balls[1].z - paddle.z
       inputs[i] = { dir = math.abs(off) < 0.3 and 0 or off > 0 and 1 or -1, fire = false }
     end
     for _, event in ipairs(session:step(inputs, DT)) do
@@ -290,13 +290,13 @@ tests["each step keeps where the Ball was, and a new Serve doesn't drag it back 
   local session = new_match(numbers(0.5))
   until_event(session, "served", 4)
   session:step(TOP, DT)
-  local x = session.ball.x
+  local x = session.balls[1].x
   session:step(TOP, DT)
-  T.equal(session.ball.prev_x, x)
+  T.equal(session.balls[1].prev_x, x)
   until_event(session, "ace", 5, TOP)
   while session.phase == "out" do session:step(TOP, DT) end
-  T.equal(session.ball.prev_x, 0)
-  T.equal(session.ball.x, 0)
+  T.equal(session.balls[1].prev_x, 0)
+  T.equal(session.balls[1].x, 0)
 end
 
 tests["a Twist, each step it winds up and its Swing are reported, with the Paddle"] = function()
@@ -321,7 +321,7 @@ end
 -- Backward half will be, and lets go just before the Ball arrives.
 local function smash_serve(session)
   until_event(session, "served", 4)
-  local cyan, ball = session.paddles[T.CYAN], session.ball
+  local cyan, ball = session.paddles[T.CYAN], session.balls[1]
   while cyan.z < 2.4 do session:step({ { dir = 1, fire = false }, IDLE }, DT) end
   for _ = 1, 240 do
     local let_go = ball.x < -12.7
@@ -335,7 +335,7 @@ end
 tests["a Smash freezes play for its hitstop, then play goes on"] = function()
   local session = new_match(numbers(0.5))
   T.equal(smash_serve(session).kind, "smash")
-  local ball, cyan, orange = session.ball, session.paddles[1], session.paddles[2]
+  local ball, cyan, orange = session.balls[1], session.paddles[1], session.paddles[2]
   local x, z, rot, orange_z = ball.x, ball.z, cyan:rot(), orange.z
   local frozen = 0
   while true do
