@@ -16,7 +16,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Rules**: `src/session.lua` is the one module that runs them (ADR-0015). Each step takes both
   players' inputs and returns events, listed at its top. `court`, `match`, `paddle`, `stroke` and
   `rally` are the Omarchy version's files of the same name, `random` is its generator, `opening`
-  times the Opening, and `measures` holds the sizes they and the drawing share.
+  times the Opening, and `measures` holds the sizes they and the drawing share. A Paddle's length is its own: ask it
+  (`half_h`, `max_z`, `capsule_half`), and change it with `resize`.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.

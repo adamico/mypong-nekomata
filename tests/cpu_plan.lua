@@ -23,8 +23,13 @@ local function level(changes)
 end
 
 -- The right Paddle's plan for a Ball, with every random number `roll`.
-local function plan_for(ball, changes, roll)
+-- `halves` are half its own Paddle's length and its opponent's, a new one's unless given.
+local function plan_for(ball, changes, roll, halves)
   local view = { ball = ball, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true }
+  if halves then
+    view.me:resize(halves[1])
+    view.opponent:resize(halves[2])
+  end
   return CpuPlan.new(view, level(changes), always(roll or 0), T.DT)
 end
 
@@ -51,6 +56,31 @@ tests["it plans a Smash only with the time to wind one up, and else a Plain Retu
   T.equal(plan_for({ x = 12, z = 0, vx = 7.5, vz = 0 }, { smash = 1 }).shot, "plain")
 end
 
+tests["it Places a shot with the whole of its own face, and only where its Paddle can go"] = function()
+  -- A Ball along the middle, and one beside the Wall that a Paddle meets with its end.
+  for _, case in ipairs({ { 2.1, 0 }, { 3.2, 0 }, { 2.1, 9 }, { 3.2, 9 } }) do
+    local half_h, z = case[1], case[2]
+    local plan = plan_for({ x = -12, z = z, vx = 7.5, vz = 0 }, { place = 1 }, 0, { half_h, 2.1 })
+    T.equal(plan.shot, "place")
+    local segment = (plan.rel + half_h + 0.4) / ((half_h + 0.4) / 4) + 0.5
+    T.near(segment, math.floor(segment + 0.5), 1e-9, "the middle of a segment of its own")
+    T.ok(math.abs(z - plan.rel) <= 9.6 - half_h, "it would meet the Ball through the Wall")
+  end
+end
+
+tests["it judges what its opponent can't reach by the length of their Paddle, not its own"] = function()
+  -- It has time for little: off the segments beside its centre the Ball would reach the other end 4.4 from
+  -- the middle, and nearer it off the others. A Paddle that covers all of those leaves it nothing to prefer.
+  local function off_centre(halves)
+    local plan = plan_for({ x = 12, z = 0, vx = 7.5, vz = 0 }, { place = 1 }, 0, halves)
+    T.equal(plan.shot, "place")
+    return math.abs(plan.rel)
+  end
+  T.near(off_centre({ 2.1, 2.1 }), 0.3125, 1e-9)
+  T.ok(off_centre({ 2.1, 6 }) > 0.9, "against a Paddle that covers the middle of its end")
+  T.near(off_centre({ 6, 2.1 }), 0.8, 1e-9, "with a longer Paddle of its own")
+end
+
 tests["however likely its Shots are, a few Balls get a Plain Return"] = function()
   local ball = { x = 0, z = 0, vx = 7.5, vz = 0 }
   T.equal(plan_for(ball, { smash = 1 }, 0.94).shot, "smash")
@@ -59,8 +89,11 @@ end
 
 tests["a Ricochet waits with its end half a unit clear of the Ball, wherever that passes nearest"] = function()
   -- A Paddle's half, 2.1, the Ball's radius, 0.4, and the gap, 0.5: 3 from the line the Ball takes.
-  T.near(CpuPlan.ricochet_spot(1, 2, 1), -2, 1e-9)
-  T.near(CpuPlan.ricochet_spot(-1, 2, 1), 5, 1e-9)
+  local me = Paddle.new(T.RIGHT)
+  T.near(CpuPlan.ricochet_spot(me, 1, 2, 1), -2, 1e-9)
+  T.near(CpuPlan.ricochet_spot(me, -1, 2, 1), 5, 1e-9)
+  me:resize(3.1)
+  T.near(CpuPlan.ricochet_spot(me, 1, 2, 1), -3, 1e-9, "with a Paddle a unit longer each way")
 end
 
 tests["it knows which side of its opponent the Ball will reach, bounces and all"] = function()

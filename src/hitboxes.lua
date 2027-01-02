@@ -19,7 +19,7 @@ end
 -- A Paddle's body, the capsule a Side touch is a touch of: its outline's corners, in order.
 ---@param paddle Paddle
 function Hitboxes.body(paddle)
-  local points, half, r = {}, Measures.CAPSULE_HALF, Measures.CAPSULE_R
+  local points, half, r = {}, paddle:capsule_half(), Measures.CAPSULE_R
   for _, way in ipairs({ 1, -1 }) do
     for i = 0, ROUND_STEPS do
       local angle = math.pi * i / ROUND_STEPS
@@ -37,7 +37,7 @@ function Hitboxes.face(paddle)
   local across, halves = -paddle.side * Measures.PADDLE_W / 2, {}
   for i, way in ipairs({ -1, 1 }) do
     halves[i] = {
-      from = on_court(paddle, across, 0), to = on_court(paddle, across, way * (Measures.PADDLE_HALF_H + Measures.BALL_R)),
+      from = on_court(paddle, across, 0), to = on_court(paddle, across, way * (paddle.half_h + Measures.BALL_R)),
       forward = paddle.stroke:is_turned() and way ~= paddle.stroke.face,
     }
   end

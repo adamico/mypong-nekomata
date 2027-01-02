@@ -17,8 +17,7 @@ local Rally = require("src.rally")
 local clamp, sign, hypot, first_nonzero = JsMath.clamp, JsMath.sign, JsMath.hypot, JsMath.first_nonzero
 local HALF_W, HALF_H, EDGE_X = Measures.HALF_W, Measures.HALF_H, Measures.EDGE_X
 local BALL_R, PADDLE_X = Measures.BALL_R, Measures.PADDLE_X
-local PADDLE_HALF_H, PADDLE_W = Measures.PADDLE_HALF_H, Measures.PADDLE_W
-local CAPSULE_HALF, CAPSULE_R = Measures.CAPSULE_HALF, Measures.CAPSULE_R
+local PADDLE_W, CAPSULE_R = Measures.PADDLE_W, Measures.CAPSULE_R
 
 local BALL_TOP, BALL_BOTTOM = -HALF_H + BALL_R, HALF_H - BALL_R
 local SIDE_PUSH = 0.35
@@ -51,8 +50,9 @@ local function side_touch(court, ball, paddle, events)
   local rot = paddle:rot()
   local ax, az = math.sin(rot), math.cos(rot)
   local lx, lz = paddle:to_local(ball.x, ball.z)
-  if ball.vx * s > 0 and lx * s < -PADDLE_W / 2 - BALL_R * 0.25 and math.abs(lz) <= PADDLE_HALF_H + BALL_R then return end
-  local along = clamp((ball.x - px) * ax + (ball.z - paddle.z) * az, -CAPSULE_HALF, CAPSULE_HALF)
+  if ball.vx * s > 0 and lx * s < -PADDLE_W / 2 - BALL_R * 0.25 and math.abs(lz) <= paddle.half_h + BALL_R then return end
+  local half = paddle:capsule_half()
+  local along = clamp((ball.x - px) * ax + (ball.z - paddle.z) * az, -half, half)
   local nx, nz = ball.x - (px + ax * along), ball.z - (paddle.z + az * along)
   local dist, reach = hypot(nx, nz), BALL_R + CAPSULE_R
   if dist >= reach + 0.02 then
@@ -124,7 +124,7 @@ local function face_hit(ball, paddle, x_before, z_before)
   local lx_before = paddle:to_local(x_before, z_before, paddle.prev_z, paddle.prev_rot)
   local lx, lz = paddle:to_local(ball.x, ball.z)
   local before, after = lx_before * s + BALL_R + PADDLE_W / 2, lx * s + BALL_R + PADDLE_W / 2
-  if not (before <= 0 and after > 0 and math.abs(lz) <= PADDLE_HALF_H + BALL_R) then return nil end
+  if not (before <= 0 and after > 0 and math.abs(lz) <= paddle.half_h + BALL_R) then return nil end
   ball.x, ball.z = paddle:from_local(-s * (PADDLE_W / 2 + BALL_R), lz)
   return lz
 end
@@ -134,7 +134,7 @@ end
 local function face_return(court, ball, paddle, along, events)
   local stroke = paddle.stroke
   local outcome = court.rally:face_return({
-    player = paddle.player, at = along / (PADDLE_HALF_H + BALL_R), swinging = stroke:is_swinging(), face = stroke.face,
+    player = paddle.player, at = along / (paddle.half_h + BALL_R), swinging = stroke:is_swinging(), face = stroke.face,
     wound = stroke.wound, paddle_vz = paddle.vz, face_angle = paddle.side * paddle:rot(), incoming = math.abs(ball.vx),
   })
   ball.vx, ball.vz = outcome.vx, outcome.vz

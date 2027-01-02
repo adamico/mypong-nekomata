@@ -120,9 +120,9 @@ local function draw_turned_body(player, face, x, y, along, r, rot)
   gfx.line_ex(x, y, end_x, end_y, STRIPE_W, Colours.YELLOW)
 end
 
--- A Paddle in a Stroke at a pixel, for a picture of one: `rot` as on the Court, `face` as its Stroke's.
+-- A Paddle in a Stroke at a pixel, as long as one starts, for a picture of one: `rot` as on the Court, `face` as its Stroke's.
 function View.draw_turned_paddle(player, face, x, y, rot)
-  local along, r = Measures.CAPSULE_HALF * SCALE, Measures.CAPSULE_R * SCALE
+  local along, r = (Measures.PADDLE_HALF_H - Measures.CAPSULE_R) * SCALE, Measures.CAPSULE_R * SCALE
   draw_turned_body(player, face, x, y, along, r, rot)
 end
 
@@ -134,7 +134,7 @@ local function draw_paddle(paddle, look, opening, blend, time)
   local z = util.lerp(paddle.prev_z, paddle.z, blend)
   local rot = util.lerp(paddle.prev_rot, paddle:rot(), blend)
   local x, y = View.to_screen(paddle.side * Measures.PADDLE_X, z)
-  local along = Measures.CAPSULE_HALF * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
+  local along = paddle:capsule_half() * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
   local r = Measures.CAPSULE_R * SCALE * View.pop(since, Opening.PADDLE_POP)
   x = x + paddle.side * (look.squash * SQUASH_BACK + look.give * GIVE_BACK)
   along, r = along * (1 + look.squash * SQUASH_LONG), r * (1 - look.squash * SQUASH_THIN)
