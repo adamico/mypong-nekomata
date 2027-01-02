@@ -5,28 +5,37 @@
 ---@field player integer who made it
 ---@field kind "plain"|"smash"|"block"|"side_touch" any touch of a Paddle's side is the last, as the Adaptive CPU level
 --- counts it as a Ricochet
+---@field of_smash boolean  the Ball still had its Fire look as the Paddle met it
 
 ---@class LastReturns
 ---@field private last table<Ball, LastReturns.Return>
+---@field private burning table<Ball, boolean> those with the Fire look
 local LastReturns = {}
 LastReturns.__index = LastReturns
 
 function LastReturns.new()
-  return setmetatable({ last = {} }, LastReturns)
+  return setmetatable({ last = {}, burning = {} }, LastReturns)
 end
 
 local function returned(returns, event, kind)
-  returns.last[event.ball] = { player = event.paddle.player, kind = kind }
+  returns.last[event.ball] = { player = event.paddle.player, kind = kind, of_smash = returns.burning[event.ball] == true }
+  returns.burning[event.ball] = kind == "smash"
 end
+
+local function put_out(returns, event) returns.burning[event.ball] = false end
 
 -- What each type of event changes.
 local TAKES_IN = {
-  served = function(returns) returns.last = {} end,
+  served = function(returns) returns.last, returns.burning = {}, {} end,
   ["return"] = function(returns, event) returned(returns, event, event.kind) end,
   side_touch = function(returns, event)
     if event.first then returned(returns, event, "side_touch") end
   end,
-  split = function(returns, event) returns.last[event.second] = returns.last[event.ball] end,
+  catch = put_out,
+  shield_save = put_out,
+  split = function(returns, event)
+    for _, each in ipairs({ returns.last, returns.burning }) do each[event.second] = each[event.ball] end
+  end,
 }
 
 -- Takes in one event of the Session's.

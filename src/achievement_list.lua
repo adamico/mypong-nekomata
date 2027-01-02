@@ -24,6 +24,7 @@ return {
   -- How a Rally is won.
   require("src.achievements.hold_that_thought"),
   require("src.achievements.off_the_rim"),
+  require("src.achievements.extinguisher"),
 
   -- A long Rally, and its Pick-ups.
 

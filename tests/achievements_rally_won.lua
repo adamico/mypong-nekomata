@@ -91,6 +91,12 @@ local function split(game, ball, player)
   return game:until_event("split", function() return PickupSupport.IDLE end).second
 end
 
+-- Has `player`'s Shield save `ball`.
+local function shield_save(game, ball, player)
+  PickupSupport.give(game.session, player, "shield")
+  leave(game, ball, player, "shield_save")
+end
+
 -- Goes on to the next Serve. Returns its Ball.
 local function next_serve(game)
   return game:until_event("served", function() return PickupSupport.IDLE end).ball
@@ -150,6 +156,72 @@ tests["both Balls of a Split were last returned as the one that was Split"] = fu
     T.equal(game:times("off_the_rim"), 0, "a Lost Ball wins no Rally")
     leave(game, balls[3 - first], ORANGE)
     T.equal(game:times("off_the_rim"), 1)
+  end
+end
+
+tests["a Rally won with a Block of a Smash as the last Return earns Extinguisher as the Ball leaves"] = function()
+  for _, player in ipairs({ CYAN, ORANGE }) do
+    local game, ball = in_rally(player)
+    play_return(game, ball, 3 - player, "smash")
+    play_return(game, ball, player, "block")
+    T.equal(game:times("extinguisher"), 0, "before it leaves")
+    leave(game, ball, 3 - player)
+    T.equal(game:times("extinguisher"), 1)
+  end
+end
+
+tests["a Block of a Ball with no Fire look doesn't earn it"] = function()
+  local game, ball = in_rally()
+  play_return(game, ball, ORANGE, "plain")
+  play_return(game, ball, CYAN, "block")
+  leave(game, ball, ORANGE)
+
+  ball = next_serve(game)
+  play_return(game, ball, CYAN, "smash")
+  play_return(game, ball, ORANGE, "side")
+  play_return(game, ball, CYAN, "block")
+  leave(game, ball, ORANGE)
+
+  -- A Shield puts the Fire look out, and so does a Catch.
+  ball = next_serve(game)
+  play_return(game, ball, ORANGE, "smash")
+  shield_save(game, ball, CYAN)
+  shield_save(game, ball, ORANGE)
+  play_return(game, ball, CYAN, "block")
+  leave(game, ball, ORANGE)
+
+  ball = next_serve(game)
+  play_return(game, ball, ORANGE, "smash")
+  T.equal(catch_and_let_go(game, ball, CYAN, -1, true).kind, "block")
+  leave(game, ball, ORANGE)
+  T.equal(game:times("extinguisher"), 0)
+end
+
+tests["a Block of a Smash before the last Return doesn't earn it"] = function()
+  local game, ball = in_rally()
+  play_return(game, ball, ORANGE, "smash")
+  play_return(game, ball, CYAN, "block")
+  play_return(game, ball, ORANGE, "plain")
+  play_return(game, ball, CYAN, "plain")
+  leave(game, ball, ORANGE)
+  T.equal(game:times("extinguisher"), 0)
+end
+
+tests["each Ball of a Split has a Fire look of its own"] = function()
+  for first = 1, 2 do
+    for times, put_out in pairs({ [0] = true, [1] = false }) do
+      local game, ball = in_rally()
+      play_return(game, ball, ORANGE, "smash")
+      local balls = { ball, (split(game, ball, ORANGE)) }
+      local saved, burning = balls[first], balls[3 - first]
+      shield_save(game, saved, CYAN)
+      shield_save(game, saved, ORANGE) -- or it would fly through cyan's Paddle
+      local blocked, other = put_out and saved or burning, put_out and burning or saved
+      play_return(game, blocked, CYAN, "block")
+      leave(game, other, CYAN, "lost_ball")
+      leave(game, blocked, ORANGE)
+      T.equal(game:times("extinguisher"), times)
+    end
   end
 end
 
