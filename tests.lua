@@ -43,6 +43,7 @@ local GAME = {
   "controls",
   "backdrop",
   "feedback",
+  "growth",
   "help_pages",
   "hitboxes",
   "leaderboard",

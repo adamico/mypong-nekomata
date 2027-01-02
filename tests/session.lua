@@ -21,7 +21,7 @@ local function numbers(...)
 end
 
 local function new_match(random, sides)
-  return Session.new({ kind = "match", sides = sides or TWO_PLAYERS, random = random })
+  return Session.new({ kind = "match", sides = sides or TWO_PLAYERS, random = random, pickup_random = Random.new(1) })
 end
 
 -- Steps `session` until an event of `type` or `seconds` run out; returns that event and how long it took.
@@ -193,7 +193,7 @@ end
 tests["only a one-player Match gives Points for the Highscore, its player's own"] = function()
   T.equal(play_match(new_match(numbers(0.5), { "player", "cpu" })).highscore, 50)
   T.equal(play_match(new_match(numbers(0.5), { "player", "player" })).highscore, nil)
-  local attract = Session.new({ kind = "attract", sides = { "cpu", "cpu" }, random = numbers(0.5) })
+  local attract = Session.new({ kind = "attract", sides = { "cpu", "cpu" }, random = numbers(0.5), pickup_random = Random.new(1) })
   T.equal(play_match(attract).highscore, nil)
 end
 

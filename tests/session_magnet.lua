@@ -9,6 +9,7 @@ local T = require("tests.support")
 local DT, CYAN, ORANGE = T.DT, T.CYAN, T.ORANGE
 local IDLE = PickupSupport.IDLE
 local rally_with, until_event, give = PickupSupport.rally_with, PickupSupport.until_event, PickupSupport.give
+local play = PickupSupport.play
 local STILL, FIRE = { dir = 0, fire = false }, { dir = 0, fire = true }
 local UP, DOWN = { dir = -1, fire = false }, { dir = 1, fire = false }
 local TWIST_UP, TWIST_DOWN = { dir = -1, fire = true }, { dir = 1, fire = true }
@@ -19,16 +20,6 @@ local tests = {}
 local function at_face(player, z)
   local side = player == CYAN and -1 or 1
   return Ball.new({ x = side * 13, z = z or 0, vx = side * 7.5 })
-end
-
--- Steps `session` `count` times with `input` from `player` alone; returns the events.
-local function play(session, player, input, count)
-  local inputs, all = { STILL, STILL }, {}
-  inputs[player] = input
-  for _ = 1, count or 1 do
-    for _, event in ipairs(session:step(inputs, DT)) do table.insert(all, event) end
-  end
-  return all
 end
 
 local function types(events) return T.pluck(events, "type") end
@@ -137,7 +128,7 @@ end
 
 tests["a Smash that Staggers isn't caught, and the Magnet is kept"] = function()
   local ball = at_face(CYAN)
-  ball.smashed = true
+  ball.smashed, ball.vx = true, -18.75
   local session = rally_with(ball)
   session.rally:set_steps(3)
   give(session, CYAN, "magnet")
@@ -145,6 +136,15 @@ tests["a Smash that Staggers isn't caught, and the Magnet is kept"] = function()
   T.same_list(types(events), { "return", "stagger" })
   T.ok(session.paddles[CYAN].stroke:is_staggered())
   T.ok(session.pickups:has(CYAN, "magnet"))
+end
+
+tests["a Smash too slow to Stagger is caught, however fast the Rally is by then"] = function()
+  local ball = at_face(CYAN)
+  ball.smashed, ball.vx = true, -15
+  local session = rally_with(ball)
+  session.rally:set_steps(4)
+  give(session, CYAN, "magnet")
+  T.same_list(types(play(session, CYAN, STILL, 20)), { "catch" })
 end
 
 tests["the held Ball moves with the Paddle"] = function()
@@ -342,7 +342,7 @@ end
 
 -- A Playground with a player at each side, where cyan holds a Catch.
 local function playground_holding()
-  local session = Session.new({ kind = "playground", sides = { "player", "player" }, random = Random.new(1) })
+  local session = Session.new({ kind = "playground", sides = { "player", "player" }, random = Random.new(1), pickup_random = Random.new(1) })
   while session.phase ~= "rally" do session:step(IDLE, DT) end
   local ball = at_face(CYAN)
   session.balls = { ball }

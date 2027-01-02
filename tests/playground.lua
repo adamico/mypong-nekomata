@@ -18,7 +18,7 @@ local tests = {}
 -- A Playground as it starts from the title, with what its controls change.
 local function new_run(cpu_level)
   local random = Random.new(3)
-  local session = Session.new({ kind = "playground", sides = { "player", "cpu" }, random = random })
+  local session = Session.new({ kind = "playground", sides = { "player", "cpu" }, random = random, pickup_random = Random.new(1) })
   local saved = { highscore = 120, cpu_level = cpu_level or 2 }
   return {
     session = session, saved = saved,

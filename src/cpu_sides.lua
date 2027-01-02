@@ -99,6 +99,18 @@ end
 ---@field level string     its new level's name
 ---@field steps_up boolean or it eases off
 
+-- Tells `cpu`, which plays `player`'s side, of an event of both sides. Returns its new level's name, if that changed it.
+local function tell(cpu, player, event)
+  local lost = event.player == player
+  if event.type == "split" then
+    cpu:split(event.ball, event.second)
+  elseif event.type == "lost_ball" then
+    cpu:lost_ball(event.ball, lost)
+  elseif event.type == "miss" or event.type == "ace" then
+    return cpu:rally_over(event.ball, lost, event.type == "ace")
+  end
+end
+
 -- Tells each CPU opponent what happened in the Session's last step. Returns the changes of level.
 ---@return CpuSides.Change[]
 function CpuSides:react(events)
@@ -106,12 +118,10 @@ function CpuSides:react(events)
   for _, event in ipairs(events) do
     local touched = event.paddle and self.cpus[event.paddle.player]
     if touched then touched:touched(event) end
-    if event.type == "miss" or event.type == "ace" then
-      for player = 1, 2 do
-        local cpu, lost = self.cpus[player], event.player == player
-        local level = cpu and cpu:rally_over(lost, event.type == "ace")
-        if level then table.insert(changes, { player = player, level = level, steps_up = lost }) end
-      end
+    for player = 1, 2 do
+      local cpu = self.cpus[player]
+      local level = cpu and tell(cpu, player, event)
+      if level then table.insert(changes, { player = player, level = level, steps_up = event.player == player }) end
     end
   end
   return changes

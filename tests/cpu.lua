@@ -96,7 +96,7 @@ local function staggering_rally(x, z)
   rally:set_steps(3)
   rally:face_return(ball, { player = T.CYAN, at = -0.5, swinging = true, face = -1, wound = 1 })
   ball.vx = rally.speed
-  T.ok(rally:staggers(ball))
+  T.ok(Rally.staggers(ball))
   return rally, ball
 end
 
@@ -191,7 +191,7 @@ local function told_approach(cpu, touches)
   end
   ball.vx = -ball.vx
   cpu:think(view, DT)
-  return cpu:rally_over(false, false)
+  return cpu:rally_over(ball, false, false)
 end
 
 tests["with a Ball flying away and one coming, it plays the one coming, and counts where that one went"] = function()
@@ -205,7 +205,7 @@ tests["with a Ball flying away and one coming, it plays the one coming, and coun
   cpu:touched({ type = "return", kind = "plain", ball = coming })
   coming.vx = -7.5
   cpu:think(view, DT)
-  cpu:rally_over(false, false)
+  cpu:rally_over(coming, false, false)
   T.equal(adaptive:kept().book.side.down.tries, 1)
   T.equal(adaptive:kept().book.side.up.tries, 0)
 end
@@ -278,11 +278,11 @@ local function counted(adaptive)
 end
 
 tests["the end of a Rally tells an Adaptive opponent's level when its name changes, and nothing otherwise"] = function()
-  local function told(skill, lost) return learner(Adaptive.new({ skill = skill }), 1):rally_over(lost, false) end
+  local function told(skill, lost) return learner(Adaptive.new({ skill = skill }), 1):rally_over(Ball.new(), lost, false) end
   T.equal(told(1.4, true), "PRO")
   T.equal(told(1.6, false), "CLUB")
   T.equal(told(1.1, true), nil)
-  T.equal(Cpu.new({ level = 3, random = Random.new(1) }):rally_over(true, true), nil, "a fixed CPU level's news")
+  T.equal(Cpu.new({ level = 3, random = Random.new(1) }):rally_over(Ball.new(), true, true), nil, "a fixed CPU level's news")
 end
 
 tests["a Side touch and then a Return off the face in one approach count one try, for the Return"] = function()
@@ -309,7 +309,7 @@ tests["one that doesn't learn leaves the Adaptive state it follows as it was"] =
   local adaptive = Adaptive.new({ skill = 1.4 })
   local cpu = Cpu.new({ adaptive = adaptive, learns = false, random = Random.new(3) })
   T.equal(told_approach(cpu, { { type = "return", kind = "smash" } }), nil)
-  T.equal(cpu:rally_over(true, true), nil)
+  T.equal(cpu:rally_over(Ball.new(), true, true), nil)
   T.equal(adaptive.skill, 1.4)
   T.equal(counted(adaptive), "")
 end
@@ -370,7 +370,7 @@ end
 -- A Session with the CPU on both sides, and its CpuSides.
 local function cpu_match(level, seed)
   local sides, random = { "cpu", "cpu" }, Random.new(seed)
-  return Session.new({ kind = "match", sides = sides, random = random }),
+  return Session.new({ kind = "match", sides = sides, random = random, pickup_random = Random.new(1) }),
     CpuSides.new({ kind = "match", sides = sides, level = level, random = random })
 end
 
@@ -402,7 +402,7 @@ tests["a Champion beats a Rookie"] = function()
   local wins = 0
   for seed = 1, 3 do
     local sides, random = { "cpu", "cpu" }, Random.new(seed)
-    local session = Session.new({ kind = "match", sides = sides, random = random })
+    local session = Session.new({ kind = "match", sides = sides, random = random, pickup_random = Random.new(1) })
     local rookie = CpuSides.new({ kind = "match", sides = { "cpu", "player" }, level = 1, random = random })
     local champion = CpuSides.new({ kind = "match", sides = { "player", "cpu" }, level = CHAMPION, random = random })
     for _ = 1, 600 / DT do

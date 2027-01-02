@@ -5,7 +5,7 @@ local JsMath = require("src.js_math")
 local Measures = require("src.measures")
 
 local clamp = JsMath.clamp
-local HIGHEST = Measures.HALF_H - Measures.BALL_R -- how far up or down the Court a Ball's centre can be
+local BALL_MAX_Z = Measures.BALL_MAX_Z
 local OFF_FACE = Measures.PADDLE_W / 2 + Measures.BALL_R
 
 ---@class Catch
@@ -34,9 +34,9 @@ function Catch:place()
   local reach, across = paddle.half_h + Measures.BALL_R, -paddle.side * OFF_FACE
   local along = clamp(self.along, -reach, reach)
   local x, z = paddle:from_local(across, along)
-  if math.abs(z) > HIGHEST then
+  if math.abs(z) > BALL_MAX_Z then
     local rot = paddle:rot()
-    along = (clamp(z, -HIGHEST, HIGHEST) - paddle.z + across * math.sin(rot)) / math.cos(rot)
+    along = (clamp(z, -BALL_MAX_Z, BALL_MAX_Z) - paddle.z + across * math.sin(rot)) / math.cos(rot)
     x, z = paddle:from_local(across, along)
   end
   return x, z, along

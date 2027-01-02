@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from statistics import median
 
 LEVELS = ["", "Rookie", "Club", "Pro", "Champion", "Adaptive"]
-KINDS = {"shield": "Shield", "magnet": "Magnet", "long_paddle": "Long Paddle", "split": "Split"}
+KINDS = {}  # the name of each kind of Pick-up by its key, in the game's order, as the simulation says them
 
 
 class Group:
@@ -24,6 +24,9 @@ def read(path):
         if not line.startswith("SIM "):
             sys.exit("A simulation failed: " + line)
         _, what, left, right, pickups, seed, *rest = line.split()
+        if what == "kind":
+            KINDS[rest[0]] = " ".join(rest[1:])
+            continue
         group = groups[int(left), int(right), pickups]
         if what == "match":
             winner, seconds, *points = map(float, rest)

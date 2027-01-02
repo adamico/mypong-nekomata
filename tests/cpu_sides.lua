@@ -16,7 +16,7 @@ local tests = {}
 -- A Session with the CPU on both sides, and its CpuSides.
 local function cpu_match(level, seed)
   local sides, random = { "cpu", "cpu" }, Random.new(seed)
-  return Session.new({ kind = "match", sides = sides, random = random }),
+  return Session.new({ kind = "match", sides = sides, random = random, pickup_random = Random.new(1) }),
     CpuSides.new({ kind = "match", sides = sides, level = level, random = random })
 end
 
@@ -38,7 +38,7 @@ end
 
 tests["a player's own side keeps their input"] = function()
   local sides, random = { "player", "cpu" }, Random.new(1)
-  local session = Session.new({ kind = "match", sides = sides, random = random })
+  local session = Session.new({ kind = "match", sides = sides, random = random, pickup_random = Random.new(1) })
   local cpu_sides = CpuSides.new({ kind = "match", sides = sides, level = 1, random = random })
   local mine = { dir = -1, fire = true }
   local inputs = cpu_sides:inputs(session, { mine, NOTHING[2] }, DT)
@@ -49,7 +49,7 @@ end
 -- A Session of a kind at the Adaptive CPU level, with the CPU opponents of its sides.
 local function adaptive_session(kind, sides, seed)
   local random, adaptive = Random.new(seed), Adaptive.new()
-  local session = Session.new({ kind = "match", sides = sides, random = random })
+  local session = Session.new({ kind = "match", sides = sides, random = random, pickup_random = Random.new(1) })
   return session, CpuSides.new({ kind = kind, sides = sides, level = Adaptive.LEVEL, adaptive = adaptive, random = random })
 end
 
@@ -177,6 +177,123 @@ tests["the Adaptive level counts a Catch's Shot once, as it let go of it"] = fun
     end
   end
   T.ok(kinds.smash and kinds.plain, "not both Shots seen")
+end
+
+-- How often each of `counts` came up, by name: its `tries` or its `misses`.
+local function tally(counts, field)
+  local tally = {}
+  for name, count in pairs(counts) do tally[name] = count[field] end
+  return tally
+end
+
+-- The one name that came up more often in `now` than in `before`, or nil.
+local function gained(before, now)
+  for name, count in pairs(now) do
+    if count > before[name] then return name end
+  end
+end
+
+-- A one-player Match in which an Adaptive CPU opponent, orange, has returned two Balls in turn. Returns the two, with
+-- the `shot` it counted for each and the `side` it sent it to, or nil if it didn't return both.
+local function two_returned(seed)
+  local session, cpu_sides = adaptive_session("match", { "player", "cpu" }, seed)
+  while session.phase ~= "rally" do session:step(NOTHING, DT) end
+  session.balls = { Ball.new({ x = 9, vx = 7.5 }), Ball.new({ x = 2, vx = 7.5 }) }
+  local sent, touched, before = {}, {}, cpu_sides:learnt().book
+  for _ = 1, 2.5 / DT do
+    local inputs = cpu_sides:inputs(session, NOTHING, DT)
+    local now = cpu_sides:learnt().book
+    local shot = gained(tally(before.shot, "tries"), tally(now.shot, "tries"))
+    if shot then
+      table.insert(sent, {
+        ball = touched[#sent + 1], shot = shot, side = gained(tally(before.side, "tries"), tally(now.side, "tries")),
+      })
+    end
+    before = now
+    if #sent == 2 then return session, cpu_sides, sent end
+    local events = session:step(inputs, DT)
+    cpu_sides:react(events)
+    for _, event in ipairs(events) do
+      if event.type == "return" or event.type == "side_touch" and event.first then table.insert(touched, event.ball) end
+    end
+  end
+end
+
+-- Has `ball` fly past `player`, and the CPU opponents know of it. Returns the event.
+local function let_past(session, cpu_sides, ball, player)
+  local side = player == T.CYAN and -1 or 1
+  ball.x, ball.z, ball.vx, ball.vz = side * 16.5, 8, side * 7.5, 0
+  for _ = 1, 60 do
+    local events = session:step(NOTHING, DT)
+    cpu_sides:react(events)
+    for _, event in ipairs(events) do
+      if event.ball == ball and (event.type == "lost_ball" or event.type == "miss") then return event end
+    end
+  end
+  error("it never left", 2)
+end
+
+-- Fails unless these Shots and sides, each with its number, are all that counts as having worked.
+local function worked(cpu_sides, shots, sides)
+  local book = cpu_sides:learnt().book
+  for name, misses in pairs(tally(book.shot, "misses")) do T.equal(misses, shots[name] or 0, name) end
+  for name, misses in pairs(tally(book.side, "misses")) do T.equal(misses, sides[name] or 0, name) end
+end
+
+tests["with two Balls, each Shot that the opponent lets past counts as having worked, for a Lost Ball too"] = function()
+  local differ = 0
+  for seed = 1, 60 do
+    local session, cpu_sides, sent = two_returned(seed)
+    if session and sent[1].shot ~= sent[2].shot then
+      differ = differ + 1
+      local first, second = sent[1], sent[2]
+      local skill = cpu_sides:learnt().skill
+      T.equal(let_past(session, cpu_sides, first.ball, T.CYAN).type, "lost_ball")
+      worked(cpu_sides, { [first.shot] = 1 }, { [first.side] = 1 })
+      T.equal(cpu_sides:learnt().skill, skill, "a Lost Ball ends no Rally")
+      T.equal(let_past(session, cpu_sides, second.ball, T.CYAN).type, "miss")
+      local sides = { [first.side] = 1 }
+      sides[second.side] = (sides[second.side] or 0) + 1
+      worked(cpu_sides, { [first.shot] = 1, [second.shot] = 1 }, sides)
+    end
+  end
+  T.ok(differ >= 5, "only " .. differ .. " with two Shots")
+end
+
+-- The first Match above to come up, whatever the Shots.
+local function first_two_returned()
+  for seed = 1, 60 do
+    local session, cpu_sides, sent = two_returned(seed)
+    if session then return session, cpu_sides, sent end
+  end
+end
+
+tests["a Lost Ball of its own teaches it no Shot, and the other Ball's still counts"] = function()
+  local session, cpu_sides, sent = first_two_returned()
+  T.equal(let_past(session, cpu_sides, sent[2].ball, T.ORANGE).type, "lost_ball")
+  worked(cpu_sides, {}, {})
+  let_past(session, cpu_sides, sent[1].ball, T.CYAN)
+  worked(cpu_sides, { [sent[1].shot] = 1 }, { [sent[1].side] = 1 })
+end
+
+tests["a Shot that collects a Split counts as having worked once, whichever Ball gets past"] = function()
+  local session, cpu_sides, sent = first_two_returned()
+  local first = sent[1]
+  local second = Ball.new()
+  cpu_sides:react({ { type = "split", ball = first.ball, second = second, player = T.ORANGE } })
+  session.balls = { second, first.ball }
+  let_past(session, cpu_sides, second, T.CYAN)
+  worked(cpu_sides, { [first.shot] = 1 }, { [first.side] = 1 })
+  let_past(session, cpu_sides, first.ball, T.CYAN)
+  worked(cpu_sides, { [first.shot] = 1 }, { [first.side] = 1 })
+end
+
+tests["a Ball that touched its Paddle while it played the other one has no Shot of its any more"] = function()
+  local session, cpu_sides, sent = first_two_returned()
+  local first = sent[1].ball
+  cpu_sides:react({ { type = "return", kind = "plain", paddle = session.paddles[T.ORANGE], ball = first } })
+  let_past(session, cpu_sides, first, T.CYAN)
+  worked(cpu_sides, {}, {})
 end
 
 tests["a CPU opponent lets go of its Catch in time to meet the other Ball"] = function()

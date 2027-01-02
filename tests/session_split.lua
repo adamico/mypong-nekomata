@@ -106,6 +106,19 @@ tests["a Smash on one Ball speeds the other up only from its next Return"] = fun
   T.near(other.vx, -13.125, 1e-9)
 end
 
+tests["a Ball smashed before the other's Smash still Staggers by its own speed, not the Rally's"] = function()
+  for _, case in ipairs({ { 15, false }, { 18.75, true } }) do
+    for _, place in ipairs({ { x = 13, z = 0, vz = 0 }, { x = 13.7, z = 3, vz = -18 } }) do -- its face, and its side
+      local ball = Ball.new({ x = place.x, z = place.z, vx = case[1], vz = place.vz })
+      ball.smashed = true
+      local session = rally_with(ball, Ball.new({ x = 0, vx = 1 }))
+      session.rally:set_steps(4)
+      while session.rally.length == 0 do session:step(IDLE, DT) end
+      T.equal(session.paddles[ORANGE].stroke:is_staggered(), case[2], ("at %g, from %g"):format(case[1], place.x))
+    end
+  end
+end
+
 tests["a Lost Ball pays the opponent 50 Points, and the Rally goes on with its Serve unused"] = function()
   for _, player in ipairs({ CYAN, ORANGE }) do
     local lost, other = leaving(player), Ball.new({ x = 0, vx = 1 })
@@ -168,20 +181,33 @@ tests["a Shield saves one of two Balls that reach it together"] = function()
   T.ok(until_event(session, "lost_ball").ball ~= saved)
 end
 
-tests["no Pick-up appears while there are two Balls, and one that's due does once there's one"] = function()
-  local one, two = Ball.new({ x = 3 }), Ball.new({ x = 5 })
-  local session = rally_with(one, two)
-  session.rally.length = 20
-  for _ = 1, 60 do session:step(IDLE, DT) end
-  T.equal(session.pickups.waiting, nil)
-  session.balls = { one }
-  session:step(IDLE, DT)
+tests["a Pick-up that falls due with two Balls in play waits for the next Return after one is left"] = function()
+  local lost, other = leaving(CYAN, 2), Ball.new({ x = 6, z = 0, vx = 7.5 })
+  local session = rally_with(lost, other)
+  session.rally.length = 6
+  until_event(session, "lost_ball")
+  T.equal(session.pickups.waiting, nil, "as the Ball is lost")
+  local returned
+  repeat
+    for _, event in ipairs(session:step(IDLE, DT)) do
+      if event.type == "return" then returned = true end
+      if event.type == "pickup_appeared" then T.ok(returned, "before the Return") end
+    end
+  until returned
+  T.ok(session.pickups.waiting, "at the Return")
+end
+
+tests["one that isn't due yet when a Ball is lost still comes at the sixth Return"] = function()
+  local session = rally_with(leaving(CYAN), Ball.new({ x = 6, z = 0, vx = 7.5 }))
+  session.rally.length = 5
+  until_event(session, "lost_ball")
+  until_event(session, "return")
   T.ok(session.pickups.waiting)
 end
 
 -- The Playground with no one at the Paddles, a Split just collected from the kind chosen.
 local function split_in_playground()
-  local session = Session.new({ kind = "playground", sides = { "empty", "empty" }, random = Random.new(1) })
+  local session = Session.new({ kind = "playground", sides = { "empty", "empty" }, random = Random.new(1), pickup_random = Random.new(1) })
   until_event(session, "served")
   session:choose_pickup("split")
   session:step(IDLE, DT)

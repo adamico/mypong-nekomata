@@ -23,7 +23,7 @@ local HALF_W, HALF_H, EDGE_X = Measures.HALF_W, Measures.HALF_H, Measures.EDGE_X
 local BALL_R, PADDLE_X = Measures.BALL_R, Measures.PADDLE_X
 local PADDLE_W, CAPSULE_R = Measures.PADDLE_W, Measures.CAPSULE_R
 
-local BALL_TOP, BALL_BOTTOM = -HALF_H + BALL_R, HALF_H - BALL_R
+local BALL_TOP, BALL_BOTTOM = -Measures.BALL_MAX_Z, Measures.BALL_MAX_Z
 local SIDE_PUSH = 0.35
 
 ---@class Court
@@ -95,7 +95,7 @@ local function side_touch(court, ball, paddle, events)
     nx, nz = first_nonzero(sign(ball.x - px), -s), 0
     ball.x = px + nx * reach
   end
-  local speed_before = hypot(ball.vx, ball.vz)
+  local speed_before, staggers = hypot(ball.vx, ball.vz), Rally.staggers(ball)
   local rz = ball.vz - paddle.vz
   local dot = ball.vx * nx + rz * nz
   if dot < 0 then
@@ -123,7 +123,8 @@ local function side_touch(court, ball, paddle, events)
     })
     if first then
       ball.touching[paddle] = true
-      if court.rally:side_touch(ball, paddle.player).staggers then stagger(paddle, ball, events) end
+      court.rally:side_touch(ball, paddle.player)
+      if staggers then stagger(paddle, ball, events) end
     end
   end
 end
@@ -197,8 +198,8 @@ end
 
 -- Whether a Ball that met `paddle`'s face is caught, by a player who has a Magnet: one that would be a Plain Return, unless
 -- it Staggers the Paddle.
-local function is_caught(court, ball, paddle, magnets)
-  return magnets ~= nil and magnets[paddle.player] and not paddle.stroke:is_swinging() and not court.rally:staggers(ball)
+local function is_caught(ball, paddle, magnets)
+  return magnets ~= nil and magnets[paddle.player] and not paddle.stroke:is_swinging() and not Rally.staggers(ball)
 end
 
 -- Moves a held Ball along with its Paddle. Returns where along the face it is.
@@ -262,7 +263,7 @@ function Court:step(ball, paddles_in_play, dt, shields, magnets)
   for _, paddle in ipairs(paddles_in_play) do
     local along = face_hit(ball, paddle, x_before, z_before)
     if along then
-      if is_caught(self, ball, paddle, magnets) then
+      if is_caught(ball, paddle, magnets) then
         catch(self, ball, paddle, along, events)
       else
         face_return(self, ball, paddle, along, math.abs(ball.vx), events)

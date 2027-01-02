@@ -11,7 +11,7 @@ PickupSupport.IDLE = { STILL, STILL }
 
 -- A Match between two players in its first Rally, both Paddles at the middle, with these Balls in play.
 function PickupSupport.rally_with(...)
-  local session = Session.new({ kind = "match", sides = { "player", "player" }, random = Random.new(1) })
+  local session = Session.new({ kind = "match", sides = { "player", "player" }, random = Random.new(1), pickup_random = Random.new(1) })
   while session.phase ~= "rally" do session:step(PickupSupport.IDLE, T.DT) end
   session.balls = { ... }
   return session
@@ -42,6 +42,16 @@ function PickupSupport.follow(session)
     inputs[player] = { dir = math.abs(off) > 0.3 and (off > 0 and 1 or -1) or 0, fire = false }
   end
   return inputs
+end
+
+-- Steps `session` `count` times, once unless given, with `input` from `player` alone; returns the events.
+function PickupSupport.play(session, player, input, count)
+  local inputs, all = { STILL, STILL }, {}
+  inputs[player] = input
+  for _ = 1, count or 1 do
+    for _, event in ipairs(session:step(inputs, T.DT)) do table.insert(all, event) end
+  end
+  return all
 end
 
 -- Steps `session` with no one at the keys until an event of `type`, for `seconds` at most (3 unless given); returns it.

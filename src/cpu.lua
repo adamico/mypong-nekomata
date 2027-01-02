@@ -114,7 +114,7 @@ local function count_shot(cpu, view)
   local shot = cpu.touch
   if shot == "plain" and cpu.plan.shot == "place" then shot = "place" end
   if shot == "block" then shot = "plain" end
-  cpu.adaptive:sent(shot, CpuPlan.side_reached(view.opponent, cpu.plan.ball))
+  cpu.adaptive:sent(cpu.plan.ball, shot, CpuPlan.side_reached(view.opponent, cpu.plan.ball))
 end
 
 -- Between Returns, it may head back to the middle.
@@ -149,7 +149,7 @@ end
 -- The Ball held on its Paddle's face, if one is.
 local function held_ball(view)
   for _, ball in ipairs(view.balls) do
-    if ball.catch and ball.catch.paddle == view.me then return ball end
+    if ball:is_held_by(view.me) then return ball end
   end
 end
 
@@ -203,21 +203,37 @@ end
 -- Told of a Court event of its own Paddle: a `return`, or a `side_touch`, of which only the first counts. A touch of a
 -- Ball it wasn't playing is no Shot of its.
 function Cpu:touched(event)
-  if not self.plan or event.ball ~= self.plan.ball then return end
+  local touch
   if event.type == "return" then
-    self.touch = event.kind
+    touch = event.kind
   elseif event.type == "side_touch" and event.first then
-    self.touch = "ricochet"
+    touch = "ricochet"
+  end
+  if not touch then return end
+  if self.plan and event.ball == self.plan.ball then
+    self.touch = touch
+  elseif self.learns then
+    self.adaptive:forget(event.ball)
   end
 end
 
--- Told that a Rally of a Match ended: `lost` if past its Paddle, `ace` if by an Ace. One that learns
+-- Told that `ball` became two, `second` the other one.
+function Cpu:split(ball, second)
+  if self.learns then self.adaptive:split(ball, second) end
+end
+
+-- Told of a Lost Ball: `lost` if past its Paddle.
+function Cpu:lost_ball(ball, lost)
+  if self.learns then self.adaptive:lost_ball(ball, lost) end
+end
+
+-- Told that a Rally of a Match ended with `ball`: `lost` if past its Paddle, `ace` if by an Ace. One that learns
 -- steps up or eases off. Returns the name of the CPU level it now plays nearest to, if that changed.
 ---@return string?
-function Cpu:rally_over(lost, ace)
+function Cpu:rally_over(ball, lost, ace)
   if not self.learns then return nil end
   local was = self:strength().name
-  self.adaptive:rally_ended(lost, ace)
+  self.adaptive:rally_ended(ball, lost, ace)
   local now = self:strength().name
   return now ~= was and now or nil
 end

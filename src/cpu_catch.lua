@@ -12,7 +12,7 @@ local Rally = require("src.rally")
 local Stroke = require("src.stroke")
 
 local clamp = JsMath.clamp
-local HIGHEST = Measures.HALF_H - Measures.BALL_R -- how far up or down the Court a Ball's centre can be
+local BALL_MAX_Z = Measures.BALL_MAX_Z
 
 local LONGEST = 0.9 -- seconds it holds a Ball at most
 local SPACING = 1 -- between the places it thinks of letting go from
@@ -58,7 +58,7 @@ end
 local function placed_shots(view, along, hustle, time, adaptive)
   local me, speed, options = view.me, view.rally.speed, {}
   for _, z in ipairs(places(me, hustle, time)) do
-    local ball_z = clamp(z + along, -HIGHEST, HIGHEST)
+    local ball_z = clamp(z + along, -BALL_MAX_Z, BALL_MAX_Z)
     local segment = Rally.segment_at((ball_z - z) / (me.half_h + Measures.BALL_R))
     local vz = Rally.return_vz(speed, Rally.english_on_face(segment, 0), 0)
     table.insert(options, {
@@ -78,7 +78,7 @@ local function smashes(view, along, half, hustle, time, adaptive)
     local vz = Rally.return_vz(speed, 0, half * Paddle.twist_angle(wind))
     if wind_time(wind) <= time then
       for _, z in ipairs(places(view.me, hustle, time - wind_time(wind))) do
-        local worth = CpuAim.worth(view, clamp(z + along, -HIGHEST, HIGHEST), speed, vz, adaptive)
+        local worth = CpuAim.worth(view, clamp(z + along, -BALL_MAX_Z, BALL_MAX_Z), speed, vz, adaptive)
         table.insert(options, { z = z, wind = wind, score = worth, order = #options })
       end
     end

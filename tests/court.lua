@@ -182,7 +182,8 @@ tests["a Plain Return of a fast Smash Staggers the Paddle that made it, reported
     on.rally:set_steps(2)
     local ball = ball_at_face(paddle, 0)
     on.rally:face_return(ball, { player = side < 0 and T.ORANGE or T.CYAN, at = 0.5, swinging = true, face = 1, wound = 2 })
-    T.ok(on.rally:staggers(ball))
+    ball.vx = side * on.rally.speed
+    T.ok(Rally.staggers(ball))
     local events = on.court:step(ball, on.paddles, DT)
     T.same_list(T.pluck(events, "type"), { "return", "stagger" })
     T.equal(events[1].kind, "plain")

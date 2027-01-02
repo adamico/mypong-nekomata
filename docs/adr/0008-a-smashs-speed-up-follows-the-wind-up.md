@@ -1,6 +1,6 @@
 # The Rally speeds up only on Smashes, by how far the Paddle was wound up
 
-Only a Smash makes a Rally faster, for the rest of the Rally, and the Smashed Ball leaves at the Rally's new speed. How much faster depends on how far the Paddle was wound up in the Twist before Fire was released: half a step for a quick flick, one step for a middle wind-up, a step and a half for a full one. Once the Rally has climbed 3 steps (two full Smashes), a Smashed Ball Staggers any Paddle that meets it with a Plain Return; only a Smash or a Block answers it without one. The aim is to make speed something a player chooses and pays for: a longer wind-up raises the stakes more, but leaves the Paddle standing still for longer.
+Only a Smash makes a Rally faster, for the rest of the Rally, and the Smashed Ball leaves at the Rally's new speed. How much faster depends on how far the Paddle was wound up in the Twist before Fire was released: half a step for a quick flick, one step for a middle wind-up, a step and a half for a full one. A Smashed Ball that flies 3 steps faster than a Serve (two full Smashes) Staggers any Paddle that meets it with a Plain Return; only a Smash or a Block answers it without one. The aim is to make speed something a player chooses and pays for: a longer wind-up raises the stakes more, but leaves the Paddle standing still for longer.
 
 ## Considered Options
 

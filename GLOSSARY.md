@@ -46,7 +46,7 @@ _Avoid_: Grab, hold, stick
 
 **Long Paddle**:
 A Pick-up that makes its collector's Paddle longer, its segments with it, until the Rally ends.
-_Avoid_: Big Paddle, stretch, grow
+_Avoid_ (as its name): Big Paddle, stretch, grow
 
 **Split**:
 A Pick-up that makes the Ball two, both flying on towards the collector's opponent at different angles. They share the Rally, and each has its own Fire look and Block.
@@ -91,7 +91,7 @@ A Serve that goes past the receiving player with no Return; the opponent earns b
 _Avoid_: Missed serve, let
 
 **Points**:
-What a player earns on every Miss for their Returns in that Rally: the full rate per Return when the opponent missed, half the rate when they missed themselves; plus a bonus for every Ace the opponent concedes.
+What a player earns on every Miss for their Returns in that Rally: the full rate per Return when the opponent missed, half the rate when they missed themselves; plus a bonus for every Ace and every Lost Ball the opponent concedes.
 _Avoid_: Score, prize
 
 **Match**:
@@ -127,7 +127,7 @@ The machine playing one Paddle in a one-player Match, either side in the Playgro
 _Avoid_: AI, computer, bot
 
 **CPU level**:
-How well the CPU opponent plays: Rookie, Club, Pro or Champion, each reacting faster, reading the Ball's arrival better, moving faster and playing Placed shots, Ricochets and Smashes more often than the one before; or Adaptive, which steps up each time it Misses or is Aced and eases off each time its opponent is, and leans towards the Shots, and the side of its opponent, that have made its opponent Miss.
+How well the CPU opponent plays: Rookie, Club, Pro or Champion, each reacting faster, reading the Ball's arrival better, moving faster and playing Placed shots, Ricochets and Smashes more often than the one before; or Adaptive, which steps up each time it Misses or is Aced and eases off each time its opponent is, and leans towards the Shots, and the side of its opponent, that have made its opponent Miss or let a Lost Ball past.
 _Avoid_: Difficulty, skill, AI level, Ace (an Ace is a Serve)
 
 **Shot**:
@@ -213,7 +213,7 @@ A Return made in a Swing's forward swing off the Forward half, which gives way a
 _Avoid_: Mishit, Miss (the Ball leaving the Court), dud, soft shot, drop shot, guard, parry
 
 **Stagger**:
-A Paddle locked upright for a few moments, unable to move or Twist, after a Smash fast enough meets it with a Plain Return or its side; only a Smash or a Block answers one without it. The Ball still goes back.
+A Paddle locked upright for a few moments, unable to move or Twist, after a Smashed Ball meets it with a Plain Return or its side, if that Ball itself flies fast enough across the Court; only a Smash or a Block answers one without it. The Ball still goes back.
 _Avoid_: Stun, recoil, jolt
 
 ## Input
@@ -229,7 +229,7 @@ All of the game's Sound effects and its Music, each with its own volume for play
 _Avoid_: Audio
 
 **Sound effect**:
-A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, or Shield save) or one step in a menu: moving, confirming or going back.
+A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, Shield save, Catch or Lost Ball) or one step in a menu: moving, confirming or going back.
 _Avoid_: SFX (in prose), beep, jingle
 
 **Music**:

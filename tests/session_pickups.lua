@@ -16,7 +16,7 @@ local function match(options)
   options = options or {}
   return Session.new({
     kind = options.kind or "match", sides = { "player", "player" }, random = Random.new(1),
-    pickups = options.pickups, pickup_random = options.pickup_random,
+    pickups = options.pickups, pickup_random = options.pickup_random or Random.new(1),
   })
 end
 
@@ -226,7 +226,8 @@ end
 local function practise(key, options)
   options = options or {}
   local session = Session.new({
-    kind = "playground", sides = options.sides or { "player", "empty" }, random = Random.new(1), pickup_random = options.random,
+    kind = "playground", sides = options.sides or { "player", "empty" }, random = Random.new(1),
+    pickup_random = options.random or Random.new(1),
   })
   until_event(session, "served")
   local ball = Ball.new({ x = -2, vx = 7.5 })
@@ -298,6 +299,13 @@ end
 tests["switched off, none ever appears, and they draw no random number"] = function()
   local session = match({ pickups = false, pickup_random = function() error("a number was drawn") end })
   T.equal(#play_to(session, 14), 0)
+end
+
+tests["a Session with Pick-ups isn't made without random numbers for them"] = function()
+  local options = { kind = "match", sides = { "player", "player" }, random = Random.new(1) }
+  T.ok(not pcall(Session.new, options), "with none")
+  options.pickups = false
+  T.ok(Session.new(options), "switched off")
 end
 
 tests["they never draw from the Session's random numbers"] = function()

@@ -26,4 +26,4 @@ How code is written in `main.lua`, `src/` and `tests/`, beyond the Lua style and
 
 ## Tests
 
-- One file per module in `tests/`, listed in `tests.lua`. It returns a table of tests by name, and a name is a sentence about what a player would notice.
+- One file per module in `tests/`, listed in `tests.lua`. The modules of a feature of the rules can be tested through the Session's step instead, in `session_<feature>` files. Every module is reached by a test. It returns a table of tests by name, and a name is a sentence about what a player would notice.
