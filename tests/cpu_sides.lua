@@ -1,7 +1,9 @@
 -- The CPU opponents of a Session: whose input they give, and when the Adaptive CPU level learns.
 
 local Adaptive = require("src.adaptive")
+local Ball = require("src.ball")
 local CpuSides = require("src.cpu_sides")
+local PickupSupport = require("tests.pickup_support")
 local Random = require("src.random")
 local Session = require("src.session")
 local T = require("tests.support")
@@ -93,6 +95,42 @@ tests["outside a one-player Match it plays at its level and learns nothing"] = f
     T.equal(#play_on(session, cpu_sides, 60), 0, case[1] .. "'s news")
     T.equal(cpu_sides:learnt(), nil)
     T.equal(cpu_sides.cpus[T.ORANGE].adaptive.skill, 1)
+  end
+end
+
+-- Serves the CPU opponent on orange's side a Ball while it has a Magnet. Returns how long it held its Catch, in steps, or
+-- nil if it played a Shot that isn't caught.
+local function held_for(session, cpu_sides)
+  while session.phase ~= "rally" do session:step(NOTHING, DT) end
+  session.balls = { Ball.new({ x = 0, vx = 7.5 }) }
+  PickupSupport.give(session, T.ORANGE, "magnet")
+  local caught
+  for step = 1, 5 / DT do
+    local events = session:step(cpu_sides:inputs(session, NOTHING, DT), DT)
+    cpu_sides:react(events)
+    for _, event in ipairs(events) do
+      if event.type == "catch" then caught = step end
+      if event.type == "return" then return caught and step - caught end
+    end
+  end
+end
+
+tests["a CPU opponent with a Magnet can hold a Catch, and lets go of it in time"] = function()
+  for level = 1, Adaptive.LEVEL do
+    local catches = 0
+    for seed = 1, 10 do
+      local steps
+      if level == Adaptive.LEVEL then
+        steps = held_for(adaptive_session("match", { "player", "cpu" }, seed))
+      else
+        steps = held_for(cpu_match(level, seed))
+      end
+      if steps then
+        catches = catches + 1
+        T.ok(steps <= 180, steps .. " steps")
+      end
+    end
+    T.ok(catches > 0, "no Catch at level " .. level)
   end
 end
 

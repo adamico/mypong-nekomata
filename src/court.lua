@@ -1,5 +1,5 @@
 -- The Court's rules for one Rally: each step moves a Ball against the Walls and the Paddles
--- in play and the Shields, asks the Rally about every Return, and returns what happened as events. With
+-- in play, the Shields and the Magnets, asks the Rally about every Return, and returns what happened as events. With
 -- `end_walls` (the Playground) the Ball bounces off both ends instead of leaving the Court.
 --
 -- It remembers nothing of a Ball: that's all in src/ball.lua. The events, by `type`, each with its `ball`:
@@ -9,8 +9,11 @@
 --   side_touch by `paddle`, `first` once per touch, at `x`, `z`, pushed towards `nx`, `nz`
 --   stagger    of `paddle`
 --   shield_save by `player`'s Shield, at its `side` and `z`
+--   catch      on `paddle`'s face by its player's Magnet, at `x`, `z`
+--   let_go     by `paddle` of the Ball it caught; its `return` comes next
 --   left       past `side`
 
+local Catch = require("src.catch")
 local JsMath = require("src.js_math")
 local Measures = require("src.measures")
 local Rally = require("src.rally")
@@ -159,17 +162,53 @@ end
 
 -- The Return of a Ball that met the face `along` from its centre, as the Rally rules it: the Ball
 -- leaves as the Rally says, and a Paddle the Return Staggers is Staggered.
-local function face_return(court, ball, paddle, along, events)
+local function face_return(court, ball, paddle, along, incoming, events)
   local stroke = paddle.stroke
   local outcome = court.rally:face_return(ball, {
     player = paddle.player, at = along / (paddle.half_h + BALL_R), swinging = stroke:is_swinging(), face = stroke.face,
-    wound = stroke.wound, paddle_vz = paddle.vz, face_angle = paddle.side * paddle:rot(), incoming = math.abs(ball.vx),
+    wound = stroke.wound, paddle_vz = paddle.vz, face_angle = paddle.side * paddle:rot(), incoming = incoming,
   })
   ball.vx, ball.vz = outcome.vx, outcome.vz
   table.insert(events, {
     type = "return", ball = ball, paddle = paddle, kind = outcome.kind, wound = outcome.wound, x = ball.x, z = ball.z,
   })
   if outcome.staggers then stagger(paddle, ball, events) end
+end
+
+-- Whether a Ball that met `paddle`'s face is caught, by a player who has a Magnet: one that would be a Plain Return, unless
+-- it Staggers the Paddle.
+local function is_caught(court, ball, paddle, magnets)
+  return magnets ~= nil and magnets[paddle.player] and not paddle.stroke:is_swinging() and not court.rally:staggers(ball)
+end
+
+-- Moves a held Ball along with its Paddle. Returns where along the face it is.
+---@param ball Ball
+---@return number along
+function Court:carry(ball)
+  local along
+  ball.x, ball.z, along = ball.catch:place()
+  return along
+end
+
+-- It's no Return until it's let go of, but it ends the Ball's look as any touch does.
+local function catch(court, ball, paddle, along, events)
+  ball.catch = Catch.new(paddle, along, math.abs(ball.vx))
+  ball.vx, ball.vz = 0, 0
+  ball:end_look()
+  court:carry(ball)
+  table.insert(events, { type = "catch", ball = ball, paddle = paddle, x = ball.x, z = ball.z })
+end
+
+-- Lets go of a held Ball: it leaves from where it's on the face, as a Ball that met it there and now would. Returns the
+-- events. A Swing may overtake the Ball and push it on, which is no touch of its own.
+---@param ball Ball
+function Court:let_go(ball)
+  local held, along = ball.catch, self:carry(ball)
+  ball.catch = nil
+  ball.touching[held.paddle] = true
+  local events = { { type = "let_go", ball = ball, paddle = held.paddle } }
+  face_return(self, ball, held.paddle, along, held.incoming, events)
+  return events
 end
 
 -- A Paddle not in play forgets its touch.
@@ -181,11 +220,13 @@ local function forget_absent(touching, paddles_in_play)
   end
 end
 
--- Moves `ball` for `dt` against the Walls, the Paddles in play and the Shields; returns the step's events.
+-- Moves a Ball that isn't held for `dt` against the Walls, the Paddles in play, the Shields and the Magnets; returns the
+-- step's events.
 ---@param ball Ball
 ---@param paddles_in_play Paddle[]
 ---@param shields? boolean[] whether each player has one
-function Court:step(ball, paddles_in_play, dt, shields)
+---@param magnets? boolean[] the same
+function Court:step(ball, paddles_in_play, dt, shields, magnets)
   paddles_in_play = without_saved(ball, paddles_in_play)
   local events = {}
   local x_before, z_before = ball.x, ball.z
@@ -201,7 +242,11 @@ function Court:step(ball, paddles_in_play, dt, shields)
   for _, paddle in ipairs(paddles_in_play) do
     local along = face_hit(ball, paddle, x_before, z_before)
     if along then
-      face_return(self, ball, paddle, along, events)
+      if is_caught(self, ball, paddle, magnets) then
+        catch(self, ball, paddle, along, events)
+      else
+        face_return(self, ball, paddle, along, math.abs(ball.vx), events)
+      end
       return events
     end
   end

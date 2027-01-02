@@ -74,6 +74,7 @@ tests["each sound comes from its place on the Court"] = function()
     { { type = "shield_save", player = 1, side = -1, z = 0 }, -1 },
     { { type = "pickup_appeared", kind = "shield", z = 0 }, 0 },
     { { type = "pickup_collected", kind = "shield", player = 1, z = 0 }, 0 },
+    { { type = "catch", paddle = ORANGE, x = 8, z = 0 }, 0.5 },
   }) do
     T.near(sound_of(case[1]).options.pan or 0, case[2], 1e-9, case[1].kind or case[1].type)
   end

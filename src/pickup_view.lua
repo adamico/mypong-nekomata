@@ -25,6 +25,18 @@ local function shield_icon(x, y)
   gfx.rect_fill(x - 1, y - 6, 2, 11, Colours.WHITE)
 end
 
+-- A horseshoe magnet, its ends up.
+local function magnet_icon(x, y)
+  for _, part in ipairs({ { 8, 2, Colours.WHITE }, { 7, 3, Colours.MAGENTA } }) do
+    local r, inner, colour = part[1], part[2], part[3]
+    gfx.rect_fill(x - r, y - r, r * 2, r + 1, colour)
+    gfx.circ_fill(x, y, r, colour)
+    gfx.circ_fill(x, y, inner, Colours.SHADOW)
+    gfx.rect_fill(x - inner, y - 9, inner * 2, 9, Colours.SHADOW)
+  end
+  for _, left in ipairs({ x - 7, x + 3 }) do gfx.rect_fill(left, y - 7, 4, 3, Colours.WHITE) end
+end
+
 -- The glowing line across `player`'s end of the Court, where their Shield meets the Ball.
 local function draw_shield(player, session, time)
   local x = View.to_screen(session.paddles[player].side * Measures.HALF_W, 0)
@@ -42,7 +54,7 @@ end
 local LOOKS = {
   shield = { icon = shield_icon, effect = draw_shield },
 
-  -- Magnet: #40
+  magnet = { icon = magnet_icon }, -- and src/view.lua tints the Paddle's face
 
   -- Long Paddle: #39
 

@@ -28,9 +28,10 @@ function PlaygroundHud.new()
   return {}
 end
 
--- One frame of `dt`. A Serve's launch and its end aren't changes.
+-- One frame of `dt`. A Serve's launch and its end aren't changes, nor is a Catch until the Ball leaves.
 function PlaygroundHud.update(hud, session, dt)
-  local before, now = hud.speed, session.phase == "rally" and math.abs(session.balls[1].vx) or nil
+  local before, ball = hud.speed, session.balls[1]
+  local now = session.phase == "rally" and (ball.catch and before or math.abs(ball.vx)) or nil
   hud.speed = now
   local mark = hud.mark
   if mark then

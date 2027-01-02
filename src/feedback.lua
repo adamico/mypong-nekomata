@@ -86,6 +86,8 @@ local REACTIONS = {
   wall = function(feedback, event) play(feedback, "wall_bounce", { pan = pan(event.x) }) end,
   end_wall = function(feedback, event) play(feedback, "wall_bounce", { pan = event.side }) end,
   shield_save = function(feedback, event) play(feedback, "shield_save", { pan = event.side }) end,
+  catch = function(feedback, event) play(feedback, "catch", { pan = pan(event.x) }) end,
+  let_go = function() end, -- its Return sounds
   pickup_appeared = function(feedback) play(feedback, "pickup_appeared") end,
   pickup_collected = function(feedback) play(feedback, "pickup_collected") end,
   ["return"] = function(feedback, event, session)

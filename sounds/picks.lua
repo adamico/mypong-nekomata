@@ -20,6 +20,7 @@ return {
   pickup_appeared = "bubble",
   pickup_collected = "leap",
   shield_save = "zap",
+  catch = "clasp",
   opening = "beep",
   match_end = "anthem",
   menu_move = "blip",
