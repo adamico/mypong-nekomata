@@ -10,6 +10,7 @@
 -- fourth test. Without it, all of them run.
 
 local RULES = {
+  "achievement_rules",
   "activity",
   "adaptive",
   "attract",
