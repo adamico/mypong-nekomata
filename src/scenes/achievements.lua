@@ -8,6 +8,7 @@ local Controls = require("src.controls")
 local Effects = require("sounds.effects")
 local EmptyCourt = require("src.empty_court")
 local LIST = require("src.achievement_list")
+local Numbers = require("src.numbers")
 local Prompt = require("src.prompt")
 local Text = require("src.text")
 local View = require("src.view")
@@ -34,10 +35,6 @@ function Achievements.update(state, dt)
   end
 end
 
-local function draw_right(text, right, y, colour)
-  gfx.text(text, right - neko.measure_text(text), y, colour)
-end
-
 ---@param achievement Achievement
 ---@param book Achievements.Book
 local function draw_one(achievement, book, x, y)
@@ -47,8 +44,8 @@ local function draw_one(achievement, book, x, y)
   local words_x = x + WORDS_X
   gfx.text(achievement.name, words_x, y, is_locked and Colours.GREY or Colours.YELLOW)
   if achievement.goal then
-    local count = Text.with_commas(book.counts[achievement.id] or 0) .. " / " .. Text.with_commas(achievement.goal)
-    draw_right(count, words_x + WORDS_W, y, is_locked and Colours.WALL or Colours.WHITE)
+    local count = Numbers.with_commas(book.counts[achievement.id] or 0) .. " / " .. Numbers.with_commas(achievement.goal)
+    Text.right(count, words_x + WORDS_W, y, is_locked and Colours.WALL or Colours.WHITE)
   end
   for i, line in ipairs(Text.wrapped(achievement.how, WORDS_W)) do
     gfx.text(line, words_x, y + i * LINE_H, is_locked and Colours.GREY or Colours.WHITE)
@@ -60,7 +57,7 @@ function Achievements.draw(state)
   gfx.rect_fill(PANEL.x, PANEL.y, PANEL.w, PANEL.h, Colours.BLACK, 0.88)
   gfx.rect(PANEL.x, PANEL.y, PANEL.w, PANEL.h, Colours.WALL_DARK)
   Text.centred("ACHIEVEMENTS", View.WIDTH / 2, TITLE_Y, Colours.CYAN, 2)
-  draw_right(AchievementBook.progress(state.saved), LEFT + COLUMN_W + WORDS_X + WORDS_W, TITLE_Y - 6, Colours.WALL)
+  Text.right(AchievementBook.progress(state.saved), LEFT + COLUMN_W + WORDS_X + WORDS_W, TITLE_Y - 6, Colours.WALL)
   for i, achievement in ipairs(LIST) do
     local column, row = (i - 1) // COLUMN_H, (i - 1) % COLUMN_H
     draw_one(achievement, state.achievements, LEFT + column * COLUMN_W, TOP + row * ROW_H)

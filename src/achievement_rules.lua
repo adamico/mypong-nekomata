@@ -45,7 +45,7 @@ end
 function AchievementRules:react(events, cpu_sides)
   local earned = {}
   if not self.player then return earned end
-  local cpu_level = cpu_sides.cpus[3 - self.player].level
+  local cpu_level = cpu_sides:level_of(3 - self.player)
   for _, event in ipairs(events) do
     self.last_returns:react(event)
     for _, achievement in ipairs(LIST) do

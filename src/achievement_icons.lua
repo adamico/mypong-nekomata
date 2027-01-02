@@ -109,8 +109,8 @@ AchievementIcons.ICONS = {
     for i = 0, 5 do
       local angle = i * math.pi / 3
       local function at(along, across)
-        local cos, sin = math.sin(angle), -math.cos(angle)
-        return x + cos * along - sin * across, y + sin * along + cos * across
+        local way_x, way_y = math.sin(angle), -math.cos(angle) -- along this arm: the first points up
+        return x + way_x * along - way_y * across, y + way_y * along + way_x * across
       end
       local tip_x, tip_y = at(8, 0)
       local fork_x, fork_y = at(4, 0)

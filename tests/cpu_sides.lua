@@ -46,6 +46,16 @@ tests["a player's own side keeps their input"] = function()
   T.ok(inputs[T.ORANGE] ~= NOTHING[2], "orange's comes from the CPU opponent")
 end
 
+tests["it says at which CPU level each side is played, Adaptive being one of its own"] = function()
+  for _, level in ipairs({ CHAMPION, Adaptive.LEVEL }) do
+    local cpu_sides = CpuSides.new({
+      kind = "match", sides = { "player", "cpu" }, level = level, adaptive = Adaptive.new({ skill = 3 }), random = Random.new(1),
+    })
+    T.equal(cpu_sides:level_of(T.ORANGE), level)
+    T.equal(cpu_sides:level_of(T.CYAN), nil, "the player's own side")
+  end
+end
+
 -- A Session of a kind at the Adaptive CPU level, with the CPU opponents of its sides.
 local function adaptive_session(kind, sides, seed)
   local random, adaptive = Random.new(seed), Adaptive.new()

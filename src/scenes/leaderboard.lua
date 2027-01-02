@@ -85,10 +85,6 @@ function Leaderboard.update(state, dt)
   return scene
 end
 
-local function draw_right(text, right, y, colour)
-  gfx.text(text, right - neko.measure_text(tostring(text)), y, colour)
-end
-
 local function draw_list(online)
   local list, own = online.list, online.list and online.list.own
   if not list then
@@ -101,9 +97,9 @@ local function draw_list(online)
     local is_own = entry and own and entry.rank == own.rank
     local colour = is_own and Colours.YELLOW or entry and Colours.WHITE or Colours.WALL_DARK
     if is_own then gfx.rect_fill(LIST_X - 6, y, LIST_W, LINE_H, Colours.WHITE, 0.08) end
-    draw_right(i, LETTERS_X - 10, y, entry and Colours.GREY or colour)
+    Text.right(i, LETTERS_X - 10, y, entry and Colours.GREY or colour)
     gfx.text(entry and entry.letters or "---", LETTERS_X, y, colour)
-    if entry then draw_right(entry.score, POINTS_RIGHT, y, colour) end
+    if entry then Text.right(entry.score, POINTS_RIGHT, y, colour) end
   end
 end
 
