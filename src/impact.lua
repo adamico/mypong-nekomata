@@ -1,8 +1,9 @@
 -- The weight of a Return, a Wall bounce or a Miss: turns the Session's events into sparks, ripples and shake, and into how a
--- Paddle squashes and gives way. It only reads the Session. Its state is the `impact` table from
+-- Paddle squashes, gives way and grows. It only reads the Session. Its state is the `impact` table from
 -- `Impact.new`, kept in `State`.
 
 local Colours = require("src.colours")
+local Growth = require("src.growth")
 local Measures = require("src.measures")
 local Ripples = require("src.ripples")
 local Sparks = require("src.sparks")
@@ -23,7 +24,7 @@ local STAGGER_SHAKE, MISS_SHAKE, SAVE_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }, { 0.
 function Impact.new()
   return {
     sparks = {}, ripples = {}, trails = {}, flashes = {}, shaking = { left = 0, most = 0 },
-    paddles = { { squash = 0, give = 0 }, { squash = 0, give = 0 } },
+    paddles = { { squash = 0, give = 0, growth = Growth.new() }, { squash = 0, give = 0, growth = Growth.new() } },
   }
 end
 
@@ -173,6 +174,7 @@ function Impact.react(impact, events, session)
     local look = LOOKS[event.type]
     if look then look(impact, event, session) end
   end
+  for player, paddle in ipairs(session.paddles) do Growth.follow(impact.paddles[player].growth, paddle) end
   Trail.follow(impact.trails, session)
   shed_embers(impact, session)
 end
@@ -185,6 +187,7 @@ function Impact.update(impact, dt)
   for _, look in ipairs(impact.paddles) do
     look.squash = math.max(0, look.squash - dt / SQUASH_T)
     look.give = math.max(0, look.give - dt / GIVE_T)
+    Growth.update(look.growth, dt)
   end
   for i = #impact.flashes, 1, -1 do
     local flash = impact.flashes[i]

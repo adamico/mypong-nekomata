@@ -12,6 +12,11 @@
 -- One that only changes another rule needs neither `start` nor `stop`: that rule asks
 -- `session.pickups:has(player, key)`, and `use` takes it away.
 
+local Court = require("src.court")
+local Measures = require("src.measures")
+
+local LONGER = 1.5 -- a Long Paddle's length, in usual ones
+
 ---@class PickupKind
 ---@field key string
 ---@field name string
@@ -30,7 +35,17 @@ return {
 
   -- Magnet: #40
 
-  -- Long Paddle: #39
+  -- The Court and the CPU opponent ask the Paddle how long it is, so nothing else changes.
+  {
+    key = "long_paddle", name = "Long Paddle",
+    help = { "Your Paddle is half as long again", "until the Rally ends." },
+    start = function(session, player)
+      local paddle = session.paddles[player]
+      paddle:resize(Measures.PADDLE_HALF_H * LONGER)
+      Court.grown_over(paddle, session.balls)
+    end,
+    stop = function(session, player) session.paddles[player]:resize(Measures.PADDLE_HALF_H) end,
+  },
 
   -- Split: #41
 }

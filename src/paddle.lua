@@ -39,11 +39,11 @@ function Paddle.new(side)
   }, Paddle)
 end
 
--- Makes the Paddle `half_h` long either side of its centre. Beside a Wall it moves in, to stay inside the Court.
+-- Makes the Paddle `half_h` long either side of its centre. Beside a Wall it moves in at once, to stay inside the Court.
 ---@param half_h number
 function Paddle:resize(half_h)
   self.half_h = half_h
-  self.z = self:within_reach(self.z)
+  self.z, self.prev_z = self:within_reach(self.z), self:within_reach(self.prev_z)
 end
 
 -- How far from the middle its centre can go, up or down the Court.
