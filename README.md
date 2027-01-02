@@ -4,7 +4,7 @@ Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing back int
 
 ![A Rally against the CPU opponent: cyan winds up, Smashes the Ball and wins the Serve](docs/play.gif)
 
-Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua. It plays by the same rules as the [Omarchy version](https://github.com/adamico/omarchy-mypong-game), itself a version of the Commodore 64 game mypong.
+Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua. It began as a port of the [Omarchy version](https://github.com/adamico/omarchy-mypong-game), itself a version of the Commodore 64 game mypong.
 
 ## How to play
 
