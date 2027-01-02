@@ -1,6 +1,7 @@
 -- The pop-up that says which Achievement was unlocked: when it shows, and where it never does.
 
 local AchievementBook = require("src.achievement_book")
+local AchievementIcons = require("src.achievement_icons")
 local AchievementPopup = require("src.achievement_popup")
 local AchievementSupport = require("tests.achievement_support")
 local Activity = require("src.activity")
@@ -13,6 +14,7 @@ local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 local SaveClearing = require("src.save_clearing")
 local T = require("tests.support")
+local View = require("src.view")
 
 local tests = {}
 
@@ -143,15 +145,31 @@ tests["those of a Match's last Rally are told one after another on its end scree
   end)
 end
 
-tests["leaving the end screen early loses nothing: what it didn't tell to the end waits for the next Match"] = function()
+tests["one that's cut short once its Sound effect has played isn't told again"] = function()
   with_game(function(game)
     game.start(ONE_PLAYER)
     game.end_rally(1)
     game.unlock("first", "second")
-    T.same_list(game.run(1.5), { "The first" })
+    repeat game.run(DT) until game.heard.achievement_unlocked
+    T.equal(AchievementPopup.showing(game.state), "The first")
     Scenes:change(game.state, "title")
     game.start(ONE_PLAYER)
+    T.same_list(game.run(3.5), { "The second" }, "before the first Serve")
+  end)
+end
+
+tests["leaving the end screen early loses nothing: what it has yet to tell with its Sound effect waits for the next Match"] = function()
+  with_game(function(game)
+    game.start(ONE_PLAYER)
+    game.end_rally(1)
+    game.unlock("first", "second")
+    repeat game.run(DT) until AchievementPopup.showing(game.state)
+    T.equal(game.state.scene, "match_end")
+    Scenes:change(game.state, "title")
+    T.equal(game.heard.achievement_unlocked, nil, "times its Sound effect played by then")
+    game.start(ONE_PLAYER)
     T.same_list(game.run(3.5), { "The first" }, "before the first Serve")
+    T.equal(game.heard.achievement_unlocked, 1, "times its Sound effect played")
     game.end_rally(5)
     T.same_list(game.run(2.5), { "The second" }, "after the first Rally")
   end)
@@ -188,13 +206,49 @@ tests["Clear Save Data takes away the one being told"] = function()
   end)
 end
 
-tests["one that an update unlocked is in the file once it's told"] = function()
+tests["telling one saves nothing: it was saved as it was unlocked"] = function()
   with_game(function(game)
     game.start(ONE_PLAYER)
     game.unlock("first")
     game.run(1)
     T.equal(AchievementPopup.showing(game.state), "The first")
-    T.equal(game.stored, 1, "times something was saved")
+    T.equal(game.stored, 0, "times something was saved")
+  end)
+end
+
+-- What the end screen draws, by the function of `gfx` that draws it.
+local function drawn(state)
+  local calls, real = {}, gfx
+  gfx = setmetatable({}, { __index = function(_, name)
+    calls[name] = calls[name] or {}
+    return function(...) table.insert(calls[name], { ... }) end
+  end })
+  local ok, message = pcall(Scenes.draw, Scenes, state)
+  gfx = real
+  if not ok then error(message, 0) end
+  return calls
+end
+
+tests["on the end screen it's clear of the Serves left, the Points and the result"] = function()
+  with_game(function(game)
+    game.start(ONE_PLAYER)
+    game.end_rally(1)
+    game.unlock("first")
+    repeat game.run(DT) until game.heard.achievement_unlocked
+    local calls = drawn(game.state)
+    local panel, result, serve_left
+    for _, rect in ipairs(calls.rect) do
+      local width = rect[3]
+      if width == 292 then result = rect elseif width ~= AchievementIcons.SIZE then panel = rect end
+    end
+    for _, circle in ipairs(calls.circ_fill) do
+      if circle[1] == View.WIDTH / 2 and circle[2] < View.COURT.y then serve_left = serve_left or circle end
+    end
+    local top, bottom = panel[2], panel[2] + panel[4]
+    T.ok(top > serve_left[2] + serve_left[3], "the Serves left")
+    T.ok(bottom < result[2], "the result")
+    local _, points_y = View.to_screen(0, -7)
+    T.ok(bottom < points_y - 9, "the Points, whose digits reach 9 pixels above their middle")
   end)
 end
 
