@@ -49,7 +49,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   never connects.
 - **Achievements**: `src/achievement_list.lua` lists them in the order of their screen and says what an entry holds. Each is a file
   in `src/achievements/` with its words and its rule, and its icon is in `src/achievement_icons.lua`, by its id. Never change an id: it's in
-  players' saves. `src/achievement_rules.lua` hands them the Session's events, in one-player Matches only, and the Session doesn't know of
+  players' saves. `src/achievement_rules.lua` hands them the Session's events and the CPU level now played, in one-player Matches only, and the Session doesn't know of
   it. `src/achievement_book.lua` unlocks and saves what they earn: `State.achievements` is the library's book, and
   `State.saved.achievements` what's kept of it, whatever the rules version. `scenes/achievements` is the screen, with room for twelve.
   `libraries/achievements.lua` is a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/achievements):

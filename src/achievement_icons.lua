@@ -33,12 +33,16 @@ AchievementIcons.ICONS = {
 
   -- A whole Match.
 
-  -- A Paddle that shines, and the Ball in front of it.
+  -- Two sparkles, as on something just cleaned.
   spotless = function(x, y, paint)
-    gfx.rect_fill(x - 7, y - 8, 4, 16, paint.CYAN)
-    gfx.circ_fill(x + 3, y + 4, 3, paint.WHITE)
-    gfx.line(x + 4, y - 8, x + 4, y - 2, paint.YELLOW)
-    gfx.line(x + 1, y - 5, x + 7, y - 5, paint.YELLOW)
+    for _, sparkle in ipairs({ { x - 2, y + 1, 7, paint.WHITE }, { x + 6, y - 6, 2, paint.YELLOW } }) do
+      local mid_x, mid_y, reach, colour = table.unpack(sparkle)
+      for off = -reach, reach do
+        local half = (reach - math.abs(off)) ^ 2 // (reach * 2) -- thin arms, and a wide middle
+        gfx.rect_fill(mid_x + off, mid_y - half, 1, half * 2 + 1, colour)
+        gfx.rect_fill(mid_x - half, mid_y + off, half * 2 + 1, 1, colour)
+      end
+    end
   end,
 
   -- A snowflake.
@@ -69,12 +73,15 @@ AchievementIcons.ICONS = {
     end
   end,
 
-  -- A crown that falls, upside down.
+  -- A crown knocked over, its points to the right.
   dethroned = function(x, y, paint)
-    gfx.rect_fill(x - 7, y - 7, 14, 3, paint.ORANGE)
-    gfx.rect_fill(x - 7, y - 4, 14, 4, paint.YELLOW)
-    for _, left in ipairs({ -7, -3, 2 }) do gfx.tri_fill(x + left, y, x + left + 2.5, y + 7, x + left + 5, y, paint.YELLOW) end
-    for _, gem in ipairs({ -5, 0, 5 }) do gfx.rect_fill(x + gem - 1, y - 3, 2, 2, paint.RED) end
+    gfx.rect_fill(x - 8, y - 7, 3, 15, paint.ORANGE)
+    gfx.rect_fill(x - 5, y - 7, 4, 15, paint.YELLOW)
+    for row = -7, 7 do
+      local from_point = math.min(math.abs(row), 7 - math.abs(row)) -- a point at each end and one in the middle
+      gfx.rect_fill(x - 1, y + row, 7 - from_point * 2, 1, paint.YELLOW)
+    end
+    for _, point in ipairs({ -7, 0, 7 }) do gfx.rect_fill(x + 6, y + point - 1, 3, 3, paint.WHITE) end
   end,
 
   -- Over all Matches.
