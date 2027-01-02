@@ -1,5 +1,6 @@
 -- "Clear Save Data", chosen in Nekomata's pause menu: what it takes away stays away.
 
+local AchievementBook = require("src.achievement_book")
 local Activity = require("src.activity")
 local CpuProgress = require("src.cpu_progress")
 local Devices = require("src.devices")
@@ -39,6 +40,7 @@ local function with_file(file, play)
   local ok, message = pcall(function()
     game.state = { time = 0, saved = Saved.load(), devices = Devices.new(), activity = Activity.new() }
     game.state.online = Online.new(game.state.saved)
+    AchievementBook.start(game.state)
     play(game)
   end)
   neko = real
@@ -86,6 +88,19 @@ tests["who the player is online is cleared too, and what the server was asked fo
     T.equal(game.state.online.player.posting, nil)
     T.equal(game.state.online.player.id, nil)
     T.equal(game.state.online.phase, "idle")
+  end)
+end
+
+tests["the Achievements are cleared, in what the game holds as in the file"] = function()
+  local file = kept()
+  file.achievements = { unlocked = { game_and_match = true } }
+  with_file(file, function(game)
+    start_match(game)
+    T.equal(AchievementBook.count(game.state.saved), 1)
+    game.pause(function() game.file = nil end)
+    T.equal(AchievementBook.count(game.state.saved), 0)
+    AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN } })
+    T.equal(AchievementBook.count(game.file), 1, "it can be earned again")
   end)
 end
 

@@ -40,6 +40,7 @@ local RULES = {
   "title_menu",
 }
 local GAME = {
+  "achievement_book",
   "attract_scene",
   "impact",
   "match_end",

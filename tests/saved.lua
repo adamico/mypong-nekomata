@@ -134,6 +134,7 @@ tests["after 1.1.1 the Highscore starts again, and everything else is kept"] = f
   T.equal(saved.leaderboard.player.letters, "NEK")
   T.equal(saved.leaderboard.player.id, "ebf2c27c241cd1a839369848d6714a10")
   T.equal(saved.leaderboard.unsent, nil, "the Points that waited")
+  T.equal(next(saved.achievements), nil, "there were no Achievements yet")
 end
 
 tests["a Highscore made since comes back on the next visit"] = function()

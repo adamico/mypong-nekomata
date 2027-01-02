@@ -2,6 +2,7 @@
 -- the file as a pause begins and as it ends: if it went, what the game holds goes too, or the next thing saved would
 -- bring it all back. A file that was never there, as in a browser that keeps none, wasn't cleared.
 
+local AchievementBook = require("src.achievement_book")
 local CpuSides = require("src.cpu_sides")
 local Online = require("src.online")
 local Saved = require("src.saved")
@@ -21,6 +22,7 @@ function SaveClearing.update(state)
   if not was_there or Saved.exists() then return end
   state.saved = Saved.load()
   Online.start_afresh(state)
+  AchievementBook.start(state)
   if state.session then state.cpu_sides = CpuSides.from_saved(state.session, state.saved) end
 end
 

@@ -1,6 +1,8 @@
 -- A Session being played: `State.setup` says its kind and who plays each side. Entering starts
 -- a new one, and a Match that finishes goes to its end screen.
 
+local AchievementBook = require("src.achievement_book")
+local AchievementRules = require("src.achievement_rules")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
 local Controls = require("src.controls")
@@ -33,6 +35,7 @@ function Play.enter(state)
   }
   state.cpu_sides = CpuSides.from_saved(options, state.saved) -- before the Session: see there
   state.session = Session.new(options)
+  state.achievement_rules = AchievementRules.new(state.session)
   state.clock, state.hud = Clock.new(), Hud.new()
   state.feedback = Feedback.new({ silent = setup.kind == "attract" })
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
@@ -75,6 +78,7 @@ function Play.update(state, dt)
     Feedback.react(state.feedback, events, session)
     Impact.react(state.impact, events, session)
     CpuProgress.react(state, events)
+    AchievementBook.react(state, events)
     for _, event in ipairs(events) do
       if event.type == "finished" then finish(state, event) end
     end
