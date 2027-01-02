@@ -110,11 +110,11 @@ function PHASES.stagger(stroke, _, _, dt)
 end
 
 -- One step of `dt` with Fire held or not and the direction pressed (-1, 0 or 1). Returns what
--- happened: whether a Twist `began`, the step it `stepped` up to (0 for none) and whether a
--- Swing began (`swung`).
+-- happened: whether a Twist `began`, the step it `stepped` up to (0 for none), whether a
+-- Swing began (`swung`) and whether Fire was freshly `pressed`.
 function Stroke:step(fire, dir, dt)
-  local outcome = { began = false, stepped = 0, swung = false }
   local new_press = fire and not self.fire_was
+  local outcome = { began = false, stepped = 0, swung = false, pressed = new_press }
   self.fire_was = fire
   PHASES[self.phase](self, fire, dir, dt, new_press, outcome)
   return outcome

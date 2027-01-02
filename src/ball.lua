@@ -12,6 +12,7 @@
 ---@field blocked boolean it flies slowed by a Block
 ---@field returned_by? integer the last player to return it: none since the Serve, or since an end Wall
 ---@field saved_by? integer the player whose Shield sent it back: it flies through their Paddle until the next Return
+---@field catch? Catch the Catch it's held in (src/catch.lua): it doesn't fly until it's let go of
 ---@field touching table<Paddle, boolean|"grown"> the Paddles it's against, so a Side touch counts once: "grown" for one
 --- that grew over it, which it flies through until it's clear
 local Ball = {}

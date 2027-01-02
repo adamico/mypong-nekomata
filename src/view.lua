@@ -27,6 +27,7 @@ local TREMBLE, TREMBLE_RATE = 1.5, 90 -- a Staggered Paddle's, in pixels and rad
 local FLASH_HZ, FLICKER_HZ = 12, 20
 local STAGGER_RIM = 2 -- how much of a Staggered Paddle keeps its colour, in pixels
 local SQUASH_THIN, SQUASH_LONG = 0.35, 0.12 -- how much of its size a squashed Paddle loses and gains
+local TINT_W, TINT_GLOW_W, TINT_RATE = 3, 5, 8 -- a Magnet's tint along the face and its glow, in pixels, and how fast it wavers
 local SQUASH_BACK, GIVE_BACK = 2, 6 -- how far a Return and a Block push a Paddle back, in pixels
 
 -- Where a point of the Court is on the screen.
@@ -131,10 +132,18 @@ function View.draw_turned_paddle(player, face, x, y, rot)
   draw_turned_body(player, face, x, y, along, r, rot)
 end
 
+-- A Magnet's tint along the face of a Paddle at a pixel, the side towards the Net.
+local function draw_tint(side, x, y, along, r, rot, time)
+  local off = -side * (r - TINT_W / 2)
+  local face_x, face_y = x + math.cos(rot) * off, y - math.sin(rot) * off
+  draw_capsule(face_x, face_y, along, TINT_GLOW_W / 2, rot, Colours.MAGENTA, 0.35 + 0.2 * math.sin(time * TINT_RATE))
+  draw_capsule(face_x, face_y, along, TINT_W / 2, rot, Colours.MAGENTA)
+end
+
 -- In the Opening a Paddle pops up as a ball, then grows to its length. A Return squashes it against
 -- its end of the Court, and a Block makes it give way: `look` says how much of each is left (0 to 1),
--- and its `growth` how much of a change of length is still to show.
-local function draw_paddle(paddle, look, opening, blend, time)
+-- and its `growth` how much of a change of length is still to show. `magnet` tints the face.
+local function draw_paddle(paddle, look, magnet, opening, blend, time)
   local since = opening:since_paddles()
   if since <= 0 then return end
   local growth = look.growth
@@ -153,6 +162,7 @@ local function draw_paddle(paddle, look, opening, blend, time)
   else
     draw_body(paddle.player, x, y, along, r, rot)
   end
+  if magnet then draw_tint(paddle.side, x, y, along, r, rot, time) end
   -- A Stagger flashes inside the Paddle's own colour, so it's still clear whose it is.
   if paddle.stroke:is_staggered() and not util.flash(time, FLASH_HZ) then
     draw_capsule(x, y, along, r - STAGGER_RIM, rot, Colours.WHITE)
@@ -195,7 +205,7 @@ end
 function View.draw_pieces(session, looks, blend, time)
   draw_wall(TOP - WALL_H)
   for _, paddle in ipairs(session:paddles_in_play()) do
-    draw_paddle(paddle, looks[paddle.player], session.opening, blend, time)
+    draw_paddle(paddle, looks[paddle.player], session.pickups:has(paddle.player, "magnet"), session.opening, blend, time)
   end
   if session.phase ~= "out" then
     for _, ball in ipairs(session.balls) do draw_ball(ball, session, blend, time) end

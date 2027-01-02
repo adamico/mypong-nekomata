@@ -39,6 +39,7 @@ Effects.LIST = {
   { key = "pickup_appeared", title = "Pick-up appears", versions = { "bubble", "ping" } },
   { key = "pickup_collected", title = "Collected", versions = { "leap", "chime" } },
   { key = "shield_save", title = "Shield save", versions = { "zap", "gong" } },
+  { key = "catch", title = "Catch", versions = { "clasp", "hum" } },
   { key = "opening", title = "Opening", versions = { "beep", "pop" }, by = "arrival", values = { 1, 2, 3 } },
   { key = "match_end", title = "End of a Match", versions = { "anthem", "whistle" } },
   { key = "menu_move", title = "Menu: move", versions = { "blip", "knock", "puck" } },

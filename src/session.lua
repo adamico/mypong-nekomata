@@ -115,6 +115,7 @@ local function step_paddle(paddle, input, dt, events)
   if outcome.began then table.insert(events, { type = "twist", paddle = paddle }) end
   if outcome.stepped > 0 then table.insert(events, { type = "wind_up", paddle = paddle, step = outcome.stepped }) end
   if outcome.swung then table.insert(events, { type = "swing", paddle = paddle }) end
+  return outcome
 end
 
 -- `ball` left the Court past `side`, which ends its Fire look and the Rally, and the Match scores it.
@@ -141,19 +142,42 @@ function Session:paddles_in_play()
   return paddles
 end
 
-local function play_ball(session, ball, dt, events)
+-- Whether each player has a Pick-up of this kind.
+local function who_has(pickups, key)
+  return { pickups:has(1, key), pickups:has(2, key) }
+end
+
+-- Takes in what the Court says happened to `ball`.
+local function take_in(session, ball, court_events, events)
   local pickups = session.pickups
-  local shields = { pickups:has(1, "shield"), pickups:has(2, "shield") }
-  for _, event in ipairs(session.court:step(ball, session:paddles_in_play(), dt, shields)) do
+  for _, event in ipairs(court_events) do
     if event.type == "left" then
       ball_left(session, ball, event.side, events)
     else
       table.insert(events, event)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
       if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
+      if event.type == "catch" then pickups:use(session, event.paddle.player, "magnet") end
       if event.type == "end_wall" then pickups:end_effects(session) end
     end
   end
+end
+
+-- Lets go of a held Ball now, as the Paddle that holds it is now: a Plain Return, unless that Paddle swings.
+local function let_go(session, ball, events)
+  take_in(session, ball, session.court:let_go(ball), events)
+end
+
+-- One step of a Ball in play. `strokes` is the outcome of each Paddle's step, nil for one no one plays.
+local function play_ball(session, ball, inputs, strokes, dt, events)
+  local court, held = session.court, ball.catch
+  if not held then
+    local shields, magnets = who_has(session.pickups, "shield"), who_has(session.pickups, "magnet")
+    return take_in(session, ball, court:step(ball, session:paddles_in_play(), dt, shields, magnets), events)
+  end
+  court:carry(ball)
+  local player = held.paddle.player
+  if held:step(inputs[player], strokes[player] or {}, dt) then let_go(session, ball, events) end
 end
 
 -- The player of a one-player Match, or nil for any other Session.
@@ -191,12 +215,15 @@ function Session:step(inputs, dt)
     return events
   end
   if not self.opening:is_over() then self.opening:step(dt, events, self.balls[1]) end
+  local strokes = {}
   if self.opening:paddles_are_in() then
-    for _, paddle in ipairs(self:paddles_in_play()) do step_paddle(paddle, inputs[paddle.player], dt, events) end
+    for _, paddle in ipairs(self:paddles_in_play()) do
+      strokes[paddle.player] = step_paddle(paddle, inputs[paddle.player], dt, events)
+    end
   end
   self.pickups:bring_back(dt, events)
   if self.phase == "rally" then
-    for _, ball in ipairs(self.balls) do play_ball(self, ball, dt, events) end
+    for _, ball in ipairs(self.balls) do play_ball(self, ball, inputs, strokes, dt, events) end
     if self.phase == "rally" then self.pickups:step(self, events) end
     return events
   end
@@ -226,25 +253,29 @@ function Session:serve_again()
   new_serve(self)
 end
 
--- Sets the Playground's speed in Speed steps. Balls in flight take it at once, but for one a Block slows.
+-- Sets the Playground's speed in Speed steps. Balls in flight take it at once, but for one a Block slows. A held one
+-- leaves at it.
 ---@param steps number
 function Session:set_steps(steps)
   only_in_playground(self)
   local speed = self.rally:set_steps(steps)
   if self.phase ~= "rally" then return end
   for _, ball in ipairs(self.balls) do
-    if not ball.blocked then ball.vx = ball.vx < 0 and -speed or speed end
+    if not (ball.blocked or ball.catch) then ball.vx = ball.vx < 0 and -speed or speed end
   end
 end
 
 -- `who` plays `player`'s side of the Playground from now on. The Paddle stays where it is, stopped and
--- upright, and in play for the Court: a Ball resting against it stays one Side touch.
+-- upright, and in play for the Court: a Ball resting against it stays one Side touch. One it holds leaves.
 ---@param player integer
 ---@param who Session.Side
 function Session:change_hands(player, who)
   only_in_playground(self)
   self.sides[player] = who
   self.paddles[player]:release()
+  for _, ball in ipairs(self.balls) do
+    if ball.catch and ball.catch.paddle.player == player then ball.catch:run_out() end
+  end
 end
 
 -- The kind of Pick-up that waits on the Playground's Net from now on, or none if `key` is nil.

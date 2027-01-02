@@ -25,6 +25,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
   draws them. A new kind is an entry in each, which puts it in the Playground and on the Help page (`src/help/pickups.lua`,
   with room for four) too. The Session's `pickups = false` switches them off, for the tests only.
+- **Catch**: `src/catch.lua` is one, kept on the Ball it holds (`ball.catch`, and the Ball's speed is 0 meanwhile): where
+  the Ball is on its Paddle, and when its player lets go. The Court catches it and lets go of it, and the Session's `let_go`
+  does that from outside a Catch's own step.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
@@ -63,7 +66,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   which is in use, for prompts. It's `State.devices` while the game runs.
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
   steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
-  floor and the Backdrop), `pickup_view` (the Pick-up waiting and the Shields), `view` (the Net, Walls, Paddles and Balls), `impact` (under and over
+  floor and the Backdrop), `pickup_view` (the Pick-up waiting and the Shields), `view` (the Net, Walls, Paddles and Balls, and a Magnet's tint), `impact` (under and over
   those pieces), `feedback` (what shows over the Court for a moment) and `hud` (the Points, Serves
   left, Rally length and tags).
 - **Backdrop patterns**: `python3 tools/make_backdrop.py` draws their tiles into

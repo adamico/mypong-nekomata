@@ -12,6 +12,7 @@
 -- One that only changes another rule needs neither `start` nor `stop`: that rule asks
 -- `session.pickups:has(player, key)`, and `use` takes it away.
 
+local Catch = require("src.catch")
 local Court = require("src.court")
 local Measures = require("src.measures")
 
@@ -33,7 +34,11 @@ return {
     help = { "Your end is closed behind your Paddle:", "it sends back one Ball you miss." },
   },
 
-  -- Magnet: #40
+  -- It makes its player's next Plain Return a Catch: src/court.lua's `catch`, and src/catch.lua.
+  {
+    key = "magnet", name = "Magnet",
+    help = { "Your next Plain Return is a Catch: aim", ("and let go with Fire in %g seconds."):format(Catch.TIME) },
+  },
 
   -- The Court and the CPU opponent ask the Paddle how long it is, so nothing else changes.
   {

@@ -134,6 +134,10 @@ local LOOKS = {
     Ripples.start(impact.ripples, 0, event.z, 44, colour)
     Sparks.throw(impact.sparks, { x = 0, z = event.z, count = 24, colours = { colour }, speed = 20, life = 0.5 })
   end,
+  catch = function(impact, event)
+    squash(impact, event.paddle, 0.4)
+    Ripples.start(impact.ripples, event.x, event.z, 26, Colours.MAGENTA)
+  end,
   ["return"] = function(impact, event) RETURNS[event.kind](impact, event) end,
   side_touch = function(impact, event)
     if not event.first then return end

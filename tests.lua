@@ -27,6 +27,7 @@ local RULES = {
   "session",
   "session_balls",
   "session_long_paddle",
+  "session_magnet",
   "session_pickups",
   "session_playground",
   "stroke",

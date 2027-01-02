@@ -5,6 +5,7 @@ local KINDS = require("src.pickup_kinds")
 local PickupSupport = require("tests.pickup_support")
 local PickupView = require("src.pickup_view")
 local T = require("tests.support")
+local View = require("src.view")
 
 local tests = {}
 
@@ -32,6 +33,19 @@ tests["a Shield shows across its collector's end"] = function()
     local session = PickupSupport.rally_with(Ball.new({ x = 5 }))
     PickupSupport.give(session, player, "shield")
     T.ok(drawn_by(function() PickupView.draw(session, 0) end) > 0)
+  end
+end
+
+tests["a Magnet tints its collector's Paddle until the Catch"] = function()
+  local still = { { squash = 0, give = 0 }, { squash = 0, give = 0 } }
+  for _, player in ipairs({ T.CYAN, T.ORANGE }) do
+    local session = PickupSupport.rally_with(Ball.new({ x = player == T.CYAN and -12 or 12, vx = player == T.CYAN and -7.5 or 7.5 }))
+    local function count() return drawn_by(function() View.draw_pieces(session, still, 1, 0) end) end
+    local without = count()
+    PickupSupport.give(session, player, "magnet")
+    T.ok(count() > without, "the tint")
+    PickupSupport.until_event(session, "catch")
+    T.equal(count(), without)
   end
 end
 
