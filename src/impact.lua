@@ -203,10 +203,10 @@ function Impact.update(impact, dt)
   end
 end
 
--- What lies under the Walls and the pieces in play. `time` is how long the game has run.
-function Impact.draw_under(impact, time)
+-- What lies under the Walls and the pieces in play, `blend` of the last step. `time` is how long the game has run.
+function Impact.draw_under(impact, blend, time)
   Ripples.draw(impact.ripples)
-  Trail.draw(impact.trails, time)
+  Trail.draw(impact.trails, blend, time)
 end
 
 -- What flies over them.

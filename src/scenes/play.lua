@@ -96,7 +96,8 @@ function Play.draw(state)
   Hud.draw_on_floor(session)
   if playground then PlaygroundHud.draw_on_floor(state.playground_hud, session) end
   PickupView.draw(session, state.time)
-  Impact.draw_under(state.impact, state.time)
+  -- In a Smash's hitstop nothing moves, the trails neither.
+  Impact.draw_under(state.impact, session.hitstop > 0 and 1 or blend, state.time)
   View.draw_pieces(session, state.impact.paddles, blend, state.time)
   Impact.draw_over(state.impact)
   if playground and state.show_hitboxes then Hitboxes.draw(session) end

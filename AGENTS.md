@@ -80,7 +80,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   `images/backdrop.png`. Change the shapes there, never in the picture (ADR-0018).
 - **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its notice.
 - **Impact**: `src/impact.lua` turns each event into its weight: screen shake, how a Paddle squashes
-  or gives way, `sparks` and `ripples`. `growth` shows a Paddle growing and shrinking. `trail` is what each Ball leaves behind it. They use
+  or gives way, `sparks` and `ripples`. `growth` shows a Paddle growing and shrinking. `trail` is what each Ball leaves behind it. `soft_circle` draws both between
+  two pixels, as `gfx.circ_fill` can't, so that they move evenly at any speed. They use
   `math.random`, which the rules never do.
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says

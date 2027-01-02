@@ -4,6 +4,7 @@
 local Colours = require("src.colours")
 local Measures = require("src.measures")
 local Opening = require("src.opening")
+local SoftCircle = require("src.soft_circle")
 
 local View = {}
 
@@ -172,16 +173,16 @@ end
 -- A Ball at a pixel, `r` pixels around: burning when `smashed` (the Fire look), dull when `blocked`,
 -- white otherwise.
 function View.draw_ball_at(x, y, r, look, time)
-  gfx.circ_fill(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
+  SoftCircle.draw(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
   if look == "smashed" then
     local flicker = util.flash(time, FLICKER_HZ)
-    gfx.circ_fill(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
-    gfx.circ_fill(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
+    SoftCircle.draw(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
+    SoftCircle.draw(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
   elseif look == "blocked" then
-    gfx.circ_fill(x, y, r, Colours.WALL_DARK)
-    gfx.circ_fill(x, y, r - 1, Colours.GREY)
+    SoftCircle.draw(x, y, r, Colours.WALL_DARK)
+    SoftCircle.draw(x, y, r - 1, Colours.GREY)
   else
-    gfx.circ_fill(x, y, r, Colours.WHITE)
+    SoftCircle.draw(x, y, r, Colours.WHITE)
   end
 end
 
