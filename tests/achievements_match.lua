@@ -2,6 +2,7 @@
 
 local AchievementSupport = require("tests.achievement_support")
 local Ball = require("src.ball")
+local PickupSupport = require("tests.pickup_support")
 local T = require("tests.support")
 
 local tests = {}
@@ -9,13 +10,40 @@ local tests = {}
 local CYAN, ORANGE = T.CYAN, T.ORANGE
 local CYAN_WINS, ORANGE_WINS = AchievementSupport.won_by(CYAN), AchievementSupport.won_by(ORANGE)
 
+-- Both players' inputs when `player` alone does anything.
+local function only(player, dir, fire)
+  local inputs = { { dir = 0, fire = false }, { dir = 0, fire = false } }
+  inputs[player] = { dir = dir, fire = fire }
+  return inputs
+end
+
 -- The inputs of a Rally in which `player` keeps out of the Serve's way.
 local function aced(player)
-  return function(session)
-    local inputs = { { dir = 0, fire = false }, { dir = 0, fire = false } }
-    inputs[player].dir = session.balls[1].z > 0 and -1 or 1
-    return inputs
+  return function(session) return only(player, session.balls[1].z > 0 and -1 or 1, false) end
+end
+
+-- Plays on until `player` Smashes, or Blocks, a Ball that comes at their Paddle's middle. With a Magnet they catch it
+-- first and let go of it that way.
+---@param kind "smash"|"block"
+local function stroke(game, player, kind, with_magnet)
+  game:until_event("served", CYAN_WINS)
+  local session, side = game.session, player == CYAN and -1 or 1
+  local ball, paddle = session.balls[1], session.paddles[player]
+  paddle.z = 0
+  ball.x, ball.z, ball.vx, ball.vz = side * 11.5, kind == "smash" and 1 or -0.3, side * 7.5, 0
+  -- The Backward half leans away from the Net, so the Ball meets it later: Fire is let go of just before.
+  local let_go_at, held = kind == "smash" and 13.2 or 12.7, 0
+  if with_magnet then
+    PickupSupport.give(session, player, "magnet")
+    game:until_event("catch", function() return only(player, 0, false) end)
   end
+  local returned = game:until_event("return", function()
+    held = held + 1
+    if with_magnet then return only(player, 1, held < 40) end
+    return only(player, 1, side * ball.x < let_go_at)
+  end)
+  T.equal(returned.kind, kind)
+  T.equal(returned.paddle.player, player)
 end
 
 -- A second Ball, already past `player`'s Paddle, in the Rally that starts next.
@@ -60,6 +88,32 @@ tests["the CPU opponent's own Match without a Ball past it earns nobody Spotless
   local game = AchievementSupport.start({ serves = 2 })
   game:play_match(ORANGE)
   T.equal(game:times("spotless"), 0)
+end
+
+tests["winning a Match without a Smash of the player's earns Cold Hands, whatever else they or the CPU opponent play"] = function()
+  local game = AchievementSupport.start({ serves = 4 })
+  stroke(game, CYAN, "block")
+  game:until_event("miss", CYAN_WINS)
+  stroke(game, ORANGE, "smash")
+  game:until_event("miss", CYAN_WINS)
+  T.equal(game:times("cold_hands"), 0, "before the end")
+  game:play_match(CYAN)
+  T.equal(game:times("cold_hands"), 1)
+end
+
+tests["one Smash of the player's spoils Cold Hands for that Match, a Catch let go of as one too"] = function()
+  for _, with_magnet in ipairs({ false, true }) do
+    local game = AchievementSupport.start({ serves = 3 })
+    stroke(game, CYAN, "smash", with_magnet)
+    game:play_match(CYAN)
+    T.equal(game:times("cold_hands"), 0, with_magnet and "after a Catch" or "after a Smash")
+  end
+end
+
+tests["a Match lost without a Smash doesn't earn Cold Hands"] = function()
+  local game = AchievementSupport.start({ serves = 2 })
+  game:play_match(ORANGE)
+  T.equal(game:times("cold_hands"), 0)
 end
 
 return tests

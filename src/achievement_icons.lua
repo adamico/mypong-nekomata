@@ -41,6 +41,24 @@ AchievementIcons.ICONS = {
     gfx.line(x + 1, y - 5, x + 7, y - 5, paint.YELLOW)
   end,
 
+  -- A snowflake.
+  cold_hands = function(x, y, paint)
+    for i = 0, 5 do
+      local angle = i * math.pi / 3
+      local function at(along, across)
+        local cos, sin = math.sin(angle), -math.cos(angle)
+        return x + cos * along - sin * across, y + sin * along + cos * across
+      end
+      local tip_x, tip_y = at(8, 0)
+      local fork_x, fork_y = at(4, 0)
+      gfx.line_ex(x, y, tip_x, tip_y, 1.5, paint.WHITE)
+      for _, way in ipairs({ -1, 1 }) do
+        local branch_x, branch_y = at(7, way * 3)
+        gfx.line(fork_x, fork_y, branch_x, branch_y, paint.CYAN)
+      end
+    end
+  end,
+
   -- Over all Matches.
 }
 

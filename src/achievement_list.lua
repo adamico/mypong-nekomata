@@ -27,6 +27,7 @@ return {
 
   -- A whole Match.
   require("src.achievements.spotless"),
+  require("src.achievements.cold_hands"),
 
   -- Over all Matches.
 }
