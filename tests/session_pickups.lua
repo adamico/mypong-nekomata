@@ -1,6 +1,7 @@
 -- Pick-ups through a Session's step: when one appears, who collects it, and what a Shield does.
 
 local Ball = require("src.ball")
+local KINDS = require("src.pickup_kinds")
 local PickupSupport = require("tests.pickup_support")
 local Random = require("src.random")
 local Session = require("src.session")
@@ -74,6 +75,19 @@ tests["it appears at any height that leaves it wholly inside the Court"] = funct
     local session = match({ pickup_random = function() return case[1] end })
     T.near(play_to(session, 6)[1].z, case[2], 1e-9)
   end
+end
+
+tests["it's never the same kind twice running, from one Rally to the next too, and every kind comes"] = function()
+  local session, last, seen = match({ pickup_random = Random.new(1) }), nil, {}
+  for _ = 1, 24 do
+    session.match.serves_left = 9
+    local kind = play_to(session, 6)[1].kind
+    T.ok(kind ~= last, "twice running: " .. kind)
+    last, seen[kind] = kind, true
+    session.balls = { Ball.new({ x = 15, z = 8, vx = 7.5 }) }
+    until_event(session, "served")
+  end
+  for _, kind in ipairs(KINDS) do T.ok(seen[kind.key], "never a " .. kind.name) end
 end
 
 tests["a Ball that flies through it collects it for the last player to return it, and flies on unchanged"] = function()

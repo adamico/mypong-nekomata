@@ -132,14 +132,16 @@ function View.draw_turned_paddle(player, face, x, y, rot)
 end
 
 -- In the Opening a Paddle pops up as a ball, then grows to its length. A Return squashes it against
--- its end of the Court, and a Block makes it give way: `look` says how much of each is left (0 to 1).
+-- its end of the Court, and a Block makes it give way: `look` says how much of each is left (0 to 1),
+-- and its `growth` how much of a change of length is still to show.
 local function draw_paddle(paddle, look, opening, blend, time)
   local since = opening:since_paddles()
   if since <= 0 then return end
-  local z = util.lerp(paddle.prev_z, paddle.z, blend)
+  local growth = look.growth
+  local z = util.lerp(paddle.prev_z, paddle.z, blend) + growth.slide
   local rot = util.lerp(paddle.prev_rot, paddle:rot(), blend)
   local x, y = View.to_screen(paddle.side * Measures.PADDLE_X, z)
-  local along = paddle:capsule_half() * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
+  local along = (paddle:capsule_half() - growth.length) * SCALE * View.pop(since - Opening.PADDLE_POP, Opening.PADDLE_GROW)
   local r = Measures.CAPSULE_R * SCALE * View.pop(since, Opening.PADDLE_POP)
   x = x + paddle.side * (look.squash * SQUASH_BACK + look.give * GIVE_BACK)
   along, r = along * (1 + look.squash * SQUASH_LONG), r * (1 - look.squash * SQUASH_THIN)
@@ -188,7 +190,7 @@ function View.draw_walls()
 end
 
 -- Draws the Walls and the pieces in play, `blend` (0 to 1) of the way from the Session's last step
--- but one to its last. `looks` is each Paddle's `squash` and `give`, and `time` how long the game has
+-- but one to its last. `looks` is each Paddle's `squash`, `give` and `growth`, and `time` how long the game has
 -- run, for what flickers.
 function View.draw_pieces(session, looks, blend, time)
   draw_wall(TOP - WALL_H)

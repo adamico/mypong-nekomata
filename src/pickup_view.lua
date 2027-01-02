@@ -25,6 +25,14 @@ local function shield_icon(x, y)
   gfx.rect_fill(x - 1, y - 6, 2, 11, Colours.WHITE)
 end
 
+-- A Paddle upright, an arrow past either end.
+local function long_paddle_icon(x, y)
+  gfx.rect_fill(x - 2, y - 4, 4, 8, Colours.GREEN)
+  for _, way in ipairs({ -1, 1 }) do
+    gfx.tri_fill(x - 5, y + way * 5, x, y + way * 10, x + 5, y + way * 5, Colours.WHITE)
+  end
+end
+
 -- The glowing line across `player`'s end of the Court, where their Shield meets the Ball.
 local function draw_shield(player, session, time)
   local x = View.to_screen(session.paddles[player].side * Measures.HALF_W, 0)
@@ -44,7 +52,7 @@ local LOOKS = {
 
   -- Magnet: #40
 
-  -- Long Paddle: #39
+  long_paddle = { icon = long_paddle_icon }, -- it shows as the Paddle's own length
 
   -- Split: #41
 }

@@ -39,6 +39,30 @@ local function stagger(paddle, ball, events)
   table.insert(events, { type = "stagger", paddle = paddle, ball = ball })
 end
 
+-- From the nearest point of a Paddle's body line to the Ball: across, along and how far.
+local function from_body(ball, paddle)
+  local px = paddle.side * PADDLE_X
+  local rot = paddle:rot()
+  local ax, az = math.sin(rot), math.cos(rot)
+  local half = paddle:capsule_half()
+  local along = clamp((ball.x - px) * ax + (ball.z - paddle.z) * az, -half, half)
+  local nx, nz = ball.x - (px + ax * along), ball.z - (paddle.z + az * along)
+  return nx, nz, hypot(nx, nz)
+end
+
+local TOUCH, CLEAR = BALL_R + CAPSULE_R, 0.02 -- how near the Ball touches that line, and how much further it's clear of it
+
+-- `paddle` has just grown: the Balls it now lies over fly through it until they're clear, as its change of length is
+-- never a touch by itself.
+---@param paddle Paddle
+---@param balls Ball[]
+function Court.grown_over(paddle, balls)
+  for _, ball in ipairs(balls) do
+    local _, _, dist = from_body(ball, paddle)
+    if dist < TOUCH + CLEAR then ball.touching[paddle] = "grown" end
+  end
+end
+
 -- A touch of a Paddle's body, its capsule turned as drawn, where the face test can't see it: the
 -- Ball against a Paddle's ends or sides, or a Paddle driven onto a Ball beside it. The touch is a
 -- Return (ADR-0013): the Ball deflects off the surface, carried along by SIDE_PUSH of the Paddle's
@@ -47,19 +71,15 @@ end
 local function side_touch(court, ball, paddle, events)
   local s = paddle.side
   local px = s * PADDLE_X
-  local rot = paddle:rot()
-  local ax, az = math.sin(rot), math.cos(rot)
   local lx, lz = paddle:to_local(ball.x, ball.z)
   if ball.vx * s > 0 and lx * s < -PADDLE_W / 2 - BALL_R * 0.25 and math.abs(lz) <= paddle.half_h + BALL_R then return end
-  local half = paddle:capsule_half()
-  local along = clamp((ball.x - px) * ax + (ball.z - paddle.z) * az, -half, half)
-  local nx, nz = ball.x - (px + ax * along), ball.z - (paddle.z + az * along)
-  local dist, reach = hypot(nx, nz), BALL_R + CAPSULE_R
-  if dist >= reach + 0.02 then
+  local nx, nz, dist = from_body(ball, paddle)
+  local reach = TOUCH
+  if dist >= reach + CLEAR then
     ball.touching[paddle] = nil
     return
   end
-  if dist >= reach then return end
+  if dist >= reach or ball.touching[paddle] == "grown" then return end
   if dist < 1e-6 then
     nx, nz = -s, 0
   else
