@@ -20,12 +20,15 @@ for _, kind in ipairs(KINDS) do BY_KEY[kind.key] = kind end
 ---@field private random fun(): number
 ---@field private due integer     the Rally length at which the next one appears
 ---@field private last? string    the kind of the last one that appeared
+---@field chosen? string           the kind that always comes back, in the Playground
+---@field private back_in number   seconds until it does, while none waits
 ---@field private active table<string, boolean>[] what each player has, by kind
 local Pickups = {}
 Pickups.__index = Pickups
 
 Pickups.R = 1.2 -- its radius, in Court units
 Pickups.EVERY = 6 -- Returns
+Pickups.BACK_AFTER = 2 -- seconds, in the Playground
 
 local HIGHEST = Measures.HALF_H - Pickups.R -- how far up or down the Net one still lies wholly inside the Court
 
@@ -33,7 +36,7 @@ local HIGHEST = Measures.HALF_H - Pickups.R -- how far up or down the Net one st
 ---@param options { appear: boolean, random: fun(): number }
 function Pickups.new(options)
   return setmetatable({
-    appear = options.appear, random = options.random, due = Pickups.EVERY, active = { {}, {} },
+    appear = options.appear, random = options.random, due = Pickups.EVERY, back_in = 0, active = { {}, {} },
   }, Pickups)
 end
 
@@ -60,6 +63,19 @@ function Pickups:place(key, events)
   table.insert(events, { type = "pickup_appeared", kind = key, z = z })
 end
 
+-- Has one of this kind wait on the Net from the next step on, and come back each time it's collected; none if `key` is nil.
+---@param key? string
+function Pickups:choose(key)
+  self.chosen, self.waiting, self.back_in = key, nil, 0
+end
+
+-- Brings the one chosen back once its time has passed.
+function Pickups:bring_back(dt, events)
+  if not self.chosen or self.waiting then return end
+  self.back_in = self.back_in - dt
+  if self.back_in <= 0 then self:place(self.chosen, events) end
+end
+
 -- Any kind but the last one that appeared, as soon as there are two.
 local function choose(pickups)
   local others = {}
@@ -82,6 +98,7 @@ local function collect(pickups, session, ball, events)
   local player, kind = ball.returned_by, BY_KEY[pickups.waiting.kind]
   table.insert(events, { type = "pickup_collected", kind = kind.key, player = player, ball = ball, z = pickups.waiting.z })
   pickups.waiting, pickups.due = nil, session.rally.length + Pickups.EVERY
+  pickups.back_in = Pickups.BACK_AFTER
   if pickups:has(player, kind.key) then return end
   if not kind.instant then pickups.active[player][kind.key] = true end
   if kind.start then kind.start(session, player, ball, events) end
@@ -103,6 +120,12 @@ end
 ---@param session Session
 function Pickups:end_rally(session)
   self.waiting, self.due = nil, Pickups.EVERY
+  self:end_effects(session)
+end
+
+-- No one has any more. The one waiting stays: in the Playground a Rally ends so, at an end Wall or as it's served again.
+---@param session Session
+function Pickups:end_effects(session)
   for player in ipairs(self.active) do
     for _, kind in ipairs(KINDS) do self:use(session, player, kind.key) end
   end

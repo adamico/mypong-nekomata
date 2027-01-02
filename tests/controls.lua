@@ -73,6 +73,14 @@ tests["X and a gamepad's back button both leave the Playground"] = function()
   end)
 end
 
+tests["U chooses the Playground's Pick-up, and its prompt says so"] = function()
+  with_devices(function(device)
+    device.keys = { [input.KEY_U] = true }
+    T.same_list(Controls.playground(device.devices), { "pickup" })
+    T.same_list(Controls.prompt_or_key(device.devices, "pickup"), { "U" })
+  end)
+end
+
 tests["the Playground's controls keep their keys on screen while a gamepad is in use"] = function()
   with_devices(function(device)
     device.pad, device.buttons = true, { [input.BTN1] = true }

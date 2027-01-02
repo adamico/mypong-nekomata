@@ -11,6 +11,7 @@ return {
   { keys = { { "D" } }, words = "CPU level" },
   { keys = { { "R" } }, words = "Serve again, at a Serve's speed" },
   { keys = { { "-", "+" } }, words = "The Rally's speed" },
+  { keys = { { "U" } }, words = "Change the Pick-up on the Net" },
   { keys = { { "H" } }, words = "Show where the Ball can touch" },
   {
     keys = function(devices) return { { "X" }, "or", Controls.gamepad_prompt(devices, "title") } end,

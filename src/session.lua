@@ -1,6 +1,6 @@
 -- One run of play: the one module that runs the rules (ADR-0015). Each step takes both players'
 -- inputs and returns what happened as events. It doesn't know who made an input. The Playground is
--- also run by hand between steps: `serve_again`, `set_steps` and `change_hands`.
+-- also run by hand between steps: `serve_again`, `set_steps`, `change_hands` and `choose_pickup`.
 --
 -- The events, by `type`, are the Court's (src/court.lua), except `left`, and:
 --   serves_in, paddles_in, ball_in   each in its place, in the Opening; no Serves in the Playground
@@ -151,6 +151,7 @@ local function play_ball(session, ball, dt, events)
       table.insert(events, event)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
       if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
+      if event.type == "end_wall" then pickups:end_effects(session) end
     end
   end
 end
@@ -193,6 +194,7 @@ function Session:step(inputs, dt)
   if self.opening:paddles_are_in() then
     for _, paddle in ipairs(self:paddles_in_play()) do step_paddle(paddle, inputs[paddle.player], dt, events) end
   end
+  self.pickups:bring_back(dt, events)
   if self.phase == "rally" then
     for _, ball in ipairs(self.balls) do play_ball(self, ball, dt, events) end
     if self.phase == "rally" then self.pickups:step(self, events) end
@@ -220,6 +222,7 @@ function Session:serve_again()
     self.serve_to = self.random() < 0.5 and -1 or 1
   end
   self.rally:set_steps(0)
+  self.pickups:end_effects(self)
   new_serve(self)
 end
 
@@ -242,6 +245,13 @@ function Session:change_hands(player, who)
   only_in_playground(self)
   self.sides[player] = who
   self.paddles[player]:release()
+end
+
+-- The kind of Pick-up that waits on the Playground's Net from now on, or none if `key` is nil.
+---@param key? string
+function Session:choose_pickup(key)
+  only_in_playground(self)
+  self.pickups:choose(key)
 end
 
 return Session

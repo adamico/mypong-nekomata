@@ -1,8 +1,9 @@
--- The Playground's hitboxes: the shapes the collisions of src/court.lua use, as outlines on the Court,
+-- The Playground's hitboxes: the shapes the collisions of src/court.lua and src/pickups.lua use, as outlines on the Court,
 -- drawn over the pieces in play where the rules have them now.
 
 local Colours = require("src.colours")
 local Measures = require("src.measures")
+local Pickups = require("src.pickups")
 local View = require("src.view")
 
 local Hitboxes = {}
@@ -50,10 +51,24 @@ local function draw_line(from, to, alpha)
   gfx.line(x1, y1, x2, y2, Colours.RED, alpha)
 end
 
--- Those of each Ball and of each Paddle someone plays, once they have arrived.
+-- The circle of the Pick-up waiting, and the line of each Shield: both meet the Ball's own circle.
+local function draw_pickups(session)
+  local pickups = session.pickups
+  if pickups.waiting then
+    local x, y = View.to_screen(0, pickups.waiting.z)
+    gfx.circ(x, y, View.from_court_length(Pickups.R), Colours.RED)
+  end
+  for player, paddle in ipairs(session.paddles) do
+    local x = paddle.side * Measures.HALF_W
+    if pickups:has(player, "shield") then draw_line({ x = x, z = -Measures.HALF_H }, { x = x, z = Measures.HALF_H }, 1) end
+  end
+end
+
+-- Those of the Pick-ups, of each Ball and of each Paddle someone plays, once they have arrived.
 ---@param session Session
 function Hitboxes.draw(session)
   local opening = session.opening
+  draw_pickups(session)
   if opening:is_over() then
     for _, ball in ipairs(session.balls) do
       local x, y = View.to_screen(ball.x, ball.z)

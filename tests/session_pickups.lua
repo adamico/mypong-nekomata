@@ -208,6 +208,79 @@ tests["the Playground has none by itself"] = function()
   T.equal(#play_to(match({ kind = "playground" }), 8), 0)
 end
 
+-- The Playground in its first Rally, with `key` chosen and a Ball that cyan returned going straight along the middle.
+local function practise(key, options)
+  options = options or {}
+  local session = Session.new({
+    kind = "playground", sides = options.sides or { "player", "empty" }, random = Random.new(1), pickup_random = options.random,
+  })
+  until_event(session, "served")
+  local ball = Ball.new({ x = -2, vx = 7.5 })
+  ball.returned_by = CYAN
+  session.balls = { ball }
+  session:choose_pickup(key)
+  return session, ball
+end
+
+tests["the one chosen in the Playground waits on the Net at once, even before the first Serve"] = function()
+  local session = match({ kind = "playground" })
+  session:choose_pickup("shield")
+  local event = session:step(PickupSupport.IDLE, DT)[1]
+  T.same_list({ event.type, event.kind }, { "pickup_appeared", "shield" })
+  T.equal(session.pickups.waiting.kind, "shield")
+  T.equal(session.pickups.waiting.z, event.z)
+end
+
+tests["it's back two seconds after it's collected, at another height"] = function()
+  local heights = { 0.5, 1 }
+  local session = practise("shield", { random = function() return table.remove(heights, 1) end })
+  T.equal(until_event(session, "pickup_appeared").z, 0)
+  until_event(session, "pickup_collected")
+  local steps, event = 0, nil
+  repeat
+    steps = steps + 1
+    for _, seen in ipairs(session:step(PickupSupport.IDLE, DT)) do
+      if seen.type == "pickup_appeared" then event = seen end
+    end
+  until event or steps > 600
+  T.near(steps * DT, 2, 2 * DT)
+  T.near(event.z, 8.4, 1e-9)
+end
+
+tests["choosing none takes it off the Net, and it doesn't come back"] = function()
+  local session = practise("shield", { random = function() return 1 end })
+  until_event(session, "pickup_appeared")
+  session:choose_pickup(nil)
+  T.equal(session.pickups.waiting, nil)
+  T.ok(not pcall(until_event, session, "pickup_appeared", 5))
+end
+
+tests["in the Playground a Shield saves the Ball before the end Wall, and the next end Wall ends effects but not the wait"] = function()
+  local session, ball = practise("shield", { random = function() return 1 end })
+  PickupSupport.give(session, CYAN, "shield")
+  PickupSupport.give(session, ORANGE, "shield")
+  until_event(session, "pickup_appeared", 6)
+  ball.x, ball.z, ball.vx, ball.vz = 15, 0, 7.5, 0
+  for _ = 1, 60 do
+    for _, event in ipairs(session:step(PickupSupport.IDLE, DT)) do T.ok(event.type ~= "end_wall", "an end Wall first") end
+  end
+  T.equal(session.pickups:has(ORANGE, "shield"), false, "used up")
+  T.equal(session.pickups:has(CYAN, "shield"), true, "a Shield save ends no Rally")
+  ball.x, ball.vx = 15, 7.5
+  until_event(session, "end_wall")
+  T.equal(session.pickups:has(CYAN, "shield"), false, "at the end Wall")
+  T.ok(session.pickups.waiting, "it still waits")
+end
+
+tests["serving again ends effects, and leaves the one on the Net there"] = function()
+  local session = practise("shield", { random = function() return 1 end })
+  PickupSupport.give(session, CYAN, "shield")
+  until_event(session, "pickup_appeared")
+  session:serve_again()
+  T.equal(session.pickups:has(CYAN, "shield"), false)
+  T.ok(session.pickups.waiting, "it still waits")
+end
+
 tests["switched off, none ever appears, and they draw no random number"] = function()
   local session = match({ pickups = false, pickup_random = function() error("a number was drawn") end })
   T.equal(#play_to(session, 14), 0)

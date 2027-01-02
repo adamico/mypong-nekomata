@@ -23,7 +23,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   it as its `ball`.
 - **Pick-ups**: `src/pickups.lua` says which one waits on the Net, when the next appears and what each player has, on
   random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
-  draws them. A new kind is an entry in each. The Session's `pickups = false` switches them off, for the tests only.
+  draws them. A new kind is an entry in each, which puts it in the Playground and on the Help page (`src/help/pickups.lua`,
+  with room for four) too. The Session's `pickups = false` switches them off, for the tests only.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.

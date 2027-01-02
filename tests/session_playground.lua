@@ -199,12 +199,13 @@ tests["a Ball resting against a Paddle that changes hands stays one Side touch"]
   T.equal(session.rally.length, 1, "Returns")
 end
 
-tests["only the Playground can be served again, sped up by hand or change hands"] = function()
+tests["only the Playground can be served again, sped up by hand, change hands or have its Pick-up chosen"] = function()
   local match = Session.new({ kind = "match", sides = { "player", "cpu" }, random = numbers() })
   for name, call in pairs({
     serve_again = function() match:serve_again() end,
     set_steps = function() match:set_steps(3) end,
     change_hands = function() match:change_hands(CYAN, "cpu") end,
+    choose_pickup = function() match:choose_pickup("shield") end,
   }) do
     T.ok(not pcall(call), name .. " in a Match")
   end
