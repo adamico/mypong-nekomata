@@ -25,6 +25,7 @@ return {
   require("src.achievements.hold_that_thought"),
   require("src.achievements.off_the_rim"),
   require("src.achievements.extinguisher"),
+  require("src.achievements.three_strikes"),
 
   -- A long Rally, and its Pick-ups.
 
