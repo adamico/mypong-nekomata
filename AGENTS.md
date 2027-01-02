@@ -28,7 +28,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   with room for four) too. The Session's `pickups = false` switches them off, for the tests only.
 - **Catch**: `src/catch.lua` is one, kept on the Ball it holds (`ball.catch`, and the Ball's speed is 0 meanwhile): where
   the Ball is on its Paddle, and when its player lets go. The Court catches it and lets go of it, and the Session's `let_go`
-  does that from outside a Catch's own step.
+  does that from outside a Catch's own step, as when the other Ball Staggers that Paddle.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.

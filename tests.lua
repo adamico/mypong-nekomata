@@ -31,6 +31,7 @@ local RULES = {
   "session_pickups",
   "session_playground",
   "session_split",
+  "session_two_balls_held",
   "stroke",
   "title_menu",
 }

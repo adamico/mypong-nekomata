@@ -171,6 +171,15 @@ local function who_has(pickups, key)
   return { pickups:has(1, key), pickups:has(2, key) }
 end
 
+local let_go
+
+-- A Paddle that's Staggered can't hold on to a Ball.
+local function drop_held(session, paddle, events)
+  for _, ball in ipairs(session.balls) do
+    if ball.catch and ball.catch.paddle == paddle then let_go(session, ball, events) end
+  end
+end
+
 -- Takes in what the Court says happened to `ball`.
 local function take_in(session, ball, court_events, events)
   local pickups = session.pickups
@@ -182,6 +191,7 @@ local function take_in(session, ball, court_events, events)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
       if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
       if event.type == "catch" then pickups:use(session, event.paddle.player, "magnet") end
+      if event.type == "stagger" then drop_held(session, event.paddle, events) end
       if event.type == "end_wall" then
         pickups:end_effects(session)
         event.gone = keep_only(session, ball)
@@ -191,7 +201,7 @@ local function take_in(session, ball, court_events, events)
 end
 
 -- Lets go of a held Ball now, as the Paddle that holds it is now: a Plain Return, unless that Paddle swings.
-local function let_go(session, ball, events)
+function let_go(session, ball, events)
   take_in(session, ball, session.court:let_go(ball), events)
 end
 
