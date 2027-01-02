@@ -1,5 +1,6 @@
 -- A Session's rules in the Playground: end Walls, a speed set by hand and sides that change hands.
 
+local Random = require("src.random")
 local Session = require("src.session")
 local T = require("tests.support")
 
@@ -19,7 +20,7 @@ local function numbers(...)
 end
 
 local function playground(cyan, orange, random)
-  return Session.new({ kind = "playground", sides = { cyan, orange }, random = random or numbers() })
+  return Session.new({ kind = "playground", sides = { cyan, orange }, random = random or numbers(), pickup_random = Random.new(1) })
 end
 
 -- Steps `session` until an event of `type`; returns it, how long it took and the events' types so far.
@@ -134,7 +135,7 @@ end
 
 tests["changing who plays a side leaves the list the Session was given as it was"] = function()
   local sides = { "player", "cpu" }
-  local session = Session.new({ kind = "playground", sides = sides, random = numbers() })
+  local session = Session.new({ kind = "playground", sides = sides, random = numbers(), pickup_random = Random.new(1) })
   session:change_hands(CYAN, "empty")
   T.same_list(session.sides, { "empty", "cpu" })
   T.same_list(sides, { "player", "cpu" })
@@ -200,7 +201,7 @@ tests["a Ball resting against a Paddle that changes hands stays one Side touch"]
 end
 
 tests["only the Playground can be served again, sped up by hand, change hands or have its Pick-up chosen"] = function()
-  local match = Session.new({ kind = "match", sides = { "player", "cpu" }, random = numbers() })
+  local match = Session.new({ kind = "match", sides = { "player", "cpu" }, random = numbers(), pickup_random = Random.new(1) })
   for name, call in pairs({
     serve_again = function() match:serve_again() end,
     set_steps = function() match:set_steps(3) end,

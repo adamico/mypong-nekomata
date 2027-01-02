@@ -2,10 +2,12 @@
 --
 -- SIMULATE, in the environment, is "left:right:pickups:first:count": each side's CPU level (5 is the Adaptive one; 5:5 is
 -- Attract mode's Match), "on" or "off", the first seed and how many Matches. With Pick-ups and without, a seed plays the same
--- until the first one appears. It prints a line for each thing that tools/simulation_report.py counts, its fields separated by spaces.
+-- until the first one appears. It prints a line for each kind of Pick-up, then one for each thing that
+-- tools/simulation_report.py counts, their fields separated by spaces.
 
 local Adaptive = require("src.adaptive")
 local CpuSides = require("src.cpu_sides")
+local KINDS = require("src.pickup_kinds")
 local Pickups = require("src.pickups")
 local Random = require("src.random")
 local Session = require("src.session")
@@ -84,6 +86,11 @@ local function take_in(rally, event, session)
   end
 end
 
+-- What the report calls each kind of Pick-up, in their order.
+local function name_kinds()
+  for _, kind in ipairs(KINDS) do say("kind", kind.key, kind.name) end
+end
+
 local function play_match()
   local random = Random.new(seed)
   local cpus, kind = seat(random)
@@ -104,6 +111,8 @@ local function play_match()
   local points = session.match:points()
   say("match", session.match.winner or 0, ("%.1f"):format(steps * DT), points[1], points[2])
 end
+
+name_kinds()
 
 -- One Match a frame, as the engine stops a frame that takes ten seconds.
 function _update()

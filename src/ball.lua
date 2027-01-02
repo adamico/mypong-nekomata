@@ -33,6 +33,12 @@ function Ball:hold()
   self.prev_x, self.prev_z = self.x, self.z
 end
 
+-- Whether it's held in a Catch on `paddle`.
+---@param paddle Paddle
+function Ball:is_held_by(paddle)
+  return self.catch ~= nil and self.catch.paddle == paddle
+end
+
 -- Ends the Fire look or a Block's slowness, as at any touch.
 function Ball:end_look()
   self.smashed, self.blocked = false, false

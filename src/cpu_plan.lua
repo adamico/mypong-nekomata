@@ -11,8 +11,7 @@ local Rally = require("src.rally")
 
 local clamp = JsMath.clamp
 local BALL_R = Measures.BALL_R
-local PADDLE_X = Measures.PADDLE_X
-local FACE = PADDLE_X - Measures.PADDLE_W / 2
+local PADDLE_X, FACE_X = Measures.PADDLE_X, Measures.FACE_X
 
 ---@class CpuPlan
 ---@field ball Ball         the one it's for
@@ -48,7 +47,7 @@ end
 
 -- The same for the face of the Paddle at `side`.
 function CpuPlan:arrival_at_face(ball, side)
-  return self:arrival(ball, side * (FACE - BALL_R))
+  return self:arrival(ball, side * (FACE_X - BALL_R))
 end
 
 -- The same for where a Ricochet meets the Ball.
@@ -58,7 +57,7 @@ end
 
 -- How long until the Ball reaches the face of the Paddle at `side`: below 0 once it's past.
 function CpuPlan.time_to_face(ball, side)
-  return (side * (FACE - BALL_R) - ball.x) / ball.vx
+  return (side * (FACE_X - BALL_R) - ball.x) / ball.vx
 end
 
 -- Where a Ricochet off the end of `me` at `way` waits for a Ball that passes the face at `face_z` and is met at `z`.
@@ -161,9 +160,9 @@ local MOST = 0.95 -- the chances together: even a Ball that would Stagger it isn
 
 -- Each Shot's chance against this Ball, in the order they're picked from. An Adaptive one leans
 -- them by what it has learnt.
-local function chances_of(rally, ball, level, adaptive)
+local function chances_of(ball, level, adaptive)
   local chances = {}
-  if rally:staggers(ball) then
+  if Rally.staggers(ball) then
     chances = { { "smash", level.counter } }
   else
     for i, shot in ipairs({ "smash", "place", "ricochet" }) do
@@ -200,7 +199,7 @@ function CpuPlan.new(ball, view, level, random, dt, adaptive)
   plan.foresees = random() < level.foresee
   plan.misread = (random() * 2 - 1) * level.misread
   local t, face_z = plan:arrival_at_face(ball, view.me.side)
-  local shot = pick_shot(chances_of(view.rally, ball, level, adaptive), random())
+  local shot = pick_shot(chances_of(ball, level, adaptive), random())
   PLANS[shot](plan, {
     ball = ball, view = view, level = level, adaptive = adaptive, random = random, dt = dt, face_z = face_z,
     time_left = t - level.react,

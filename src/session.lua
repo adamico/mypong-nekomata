@@ -24,7 +24,6 @@ local Opening = require("src.opening")
 local Paddle = require("src.paddle")
 local Pickups = require("src.pickups")
 local Rally = require("src.rally")
-local Random = require("src.random")
 
 local SERVE_PAUSE, PLAYGROUND_SERVE_PAUSE, OUT_PAUSE = 1, 0.35, 0.8
 -- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0023).
@@ -80,12 +79,13 @@ local KINDS = { match = true, playground = true, attract = true }
 ---@field kind Session.Kind
 ---@field sides Session.Side[]
 ---@field random fun(): number
----@field pickups? false      no Pick-ups, for the tests: every Match has them (ADR-0023)
----@field pickup_random? fun(): number the Pick-ups' own numbers, the same each time unless given
+---@field pickups? false      no Pick-ups, for the tests and the simulated Matches: every Match has them (ADR-0023)
+---@field pickup_random? fun(): number the Pick-ups' own numbers, which it needs unless it has none
 
 ---@param options Session.Options
 function Session.new(options)
   assert(KINDS[options.kind], "no such kind of Session")
+  assert(options.pickups == false or options.pickup_random, "Pick-ups need random numbers of their own")
   local rally, playground = Rally.new(), options.kind == "playground"
   local session = setmetatable({
     kind = options.kind, sides = { options.sides[1], options.sides[2] }, random = options.random,
@@ -93,7 +93,7 @@ function Session.new(options)
     match = not playground and Match.new() or nil, rally = rally,
     court = Court.new(rally, { end_walls = playground }), opening = Opening.new({ serves = not playground }),
     pickups = Pickups.new({
-      appear = options.pickups ~= false and not playground, random = options.pickup_random or Random.new(1),
+      appear = options.pickups ~= false and not playground, random = options.pickup_random,
     }),
     serve_to = -1, hitstop = 0, finished = false,
   }, Session)
@@ -176,26 +176,33 @@ local let_go
 -- A Paddle that's Staggered can't hold on to a Ball.
 local function drop_held(session, paddle, events)
   for _, ball in ipairs(session.balls) do
-    if ball.catch and ball.catch.paddle == paddle then let_go(session, ball, events) end
+    if ball:is_held_by(paddle) then let_go(session, ball, events) end
   end
 end
 
--- Takes in what the Court says happened to `ball`.
+-- What else the Court's events do, by their `type`.
+local TAKES_IN = {
+  ["return"] = function(session, _, event)
+    if event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
+  end,
+  shield_save = function(session, _, event) session.pickups:use(session, event.player, "shield") end,
+  catch = function(session, _, event) session.pickups:use(session, event.paddle.player, "magnet") end,
+  stagger = function(session, _, event, events) drop_held(session, event.paddle, events) end,
+  end_wall = function(session, ball, event)
+    session.pickups:end_effects(session)
+    event.gone = keep_only(session, ball)
+  end,
+}
+
+-- Takes in what the Court says happened to `ball`, and reports it, but for a Ball that left: that's an event of the Session's.
 local function take_in(session, ball, court_events, events)
-  local pickups = session.pickups
   for _, event in ipairs(court_events) do
     if event.type == "left" then
       ball_left(session, ball, event.side, events)
     else
       table.insert(events, event)
-      if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
-      if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
-      if event.type == "catch" then pickups:use(session, event.paddle.player, "magnet") end
-      if event.type == "stagger" then drop_held(session, event.paddle, events) end
-      if event.type == "end_wall" then
-        pickups:end_effects(session)
-        event.gone = keep_only(session, ball)
-      end
+      local take = TAKES_IN[event.type]
+      if take then take(session, ball, event, events) end
     end
   end
 end
@@ -316,9 +323,10 @@ end
 function Session:change_hands(player, who)
   only_in_playground(self)
   self.sides[player] = who
-  self.paddles[player]:release()
+  local paddle = self.paddles[player]
+  paddle:release()
   for _, ball in ipairs(self.balls) do
-    if ball.catch and ball.catch.paddle.player == player then ball.catch:run_out() end
+    if ball:is_held_by(paddle) then ball.catch:run_out() end
   end
 end
 

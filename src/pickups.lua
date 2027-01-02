@@ -4,6 +4,7 @@
 -- Its events, by `type`:
 --   pickup_appeared   of a `kind`, on the Net at `z`
 --   pickup_collected  that one, by `player`, with `ball`
+--   split             by a Split `player` collected: `ball` became two, `second` the other one (src/split.lua)
 
 local JsMath = require("src.js_math")
 local KINDS = require("src.pickup_kinds")
@@ -32,7 +33,9 @@ Pickups.BACK_AFTER = 2 -- seconds, in the Playground
 
 local HIGHEST = Measures.HALF_H - Pickups.R -- how far up or down the Net one still lies wholly inside the Court
 
--- With `appear`, one appears after every EVERY Returns, never while there are two Balls. `random` is theirs alone, never the Session's (ADR-0023).
+-- With `appear`, one appears after every EVERY Returns. One that falls due while there are two Balls
+-- waits for the next Return after one is left, so that it never appears right in front of that one. `random` is theirs
+-- alone, never the Session's (ADR-0023).
 ---@param options { appear: boolean, random: fun(): number }
 function Pickups.new(options)
   return setmetatable({
@@ -78,7 +81,7 @@ function Pickups:bring_back(session, dt, events)
 end
 
 -- Any kind but the last one that appeared, as soon as there are two.
-local function choose(pickups)
+local function next_kind(pickups)
   local others = {}
   for _, kind in ipairs(KINDS) do
     if kind.key ~= pickups.last or #KINDS == 1 then table.insert(others, kind.key) end
@@ -108,12 +111,14 @@ end
 -- After the Balls of a Rally have moved: one may be collected, by the last player to return the Ball, or appear.
 ---@param session Session
 function Pickups:step(session, events)
+  local length = session.rally.length
+  if #session.balls > 1 then self.due = math.max(self.due, length + 1) end
   if self.waiting then
     for _, ball in ipairs(session.balls) do
       if ball.returned_by and flew_through(ball, self.waiting) then return collect(self, session, ball, events) end
     end
-  elseif self.appear and #session.balls == 1 and session.rally.length >= self.due then
-    self:place(choose(self), events)
+  elseif self.appear and length >= self.due then
+    self:place(next_kind(self), events)
   end
 end
 

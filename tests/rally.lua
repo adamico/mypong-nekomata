@@ -8,9 +8,11 @@ local CYAN, ORANGE = T.CYAN, T.ORANGE
 
 local tests = {}
 
--- A Smash of `ball` by `player` off the Backward half, after a wind-up of `wound`.
+-- A Smash of `ball` by `player` off the Backward half, after a wind-up of `wound`. The Ball leaves as the Rally says.
 local function smash(rally, ball, player, wound)
-  return rally:face_return(ball, { player = player, at = 0.5, swinging = true, face = 1, wound = wound or 3 })
+  local outcome = rally:face_return(ball, { player = player, at = 0.5, swinging = true, face = 1, wound = wound or 3 })
+  ball.vx, ball.vz = outcome.vx, outcome.vz
+  return outcome
 end
 
 tests["a Rally starts at a Serve's speed, with no Returns"] = function()
@@ -63,11 +65,11 @@ end
 tests["past three Speed steps a Smashed Ball Staggers a Plain Return"] = function()
   local rally, ball = Rally.new(), Ball.new()
   smash(rally, ball, CYAN)
-  T.ok(not rally:staggers(ball))
+  T.ok(not Rally.staggers(ball))
   smash(rally, ball, ORANGE)
   T.equal(rally.speed, Rally.STAGGER_DX)
   T.ok(rally:smashes_stagger())
-  T.ok(rally:staggers(ball))
+  T.ok(Rally.staggers(ball))
   T.equal(rally:face_return(ball, { player = CYAN, at = 0 }).staggers, true)
 end
 
@@ -82,13 +84,13 @@ tests["a Smash or a Block answers a Stagger without one"] = function()
   end
 end
 
-tests["a Side touch Staggers like a Plain Return, but a slow Smash Staggers nothing"] = function()
-  local rally, ball = Rally.new(), Ball.new()
-  smash(rally, ball, CYAN)
-  T.equal(rally:side_touch(ball, ORANGE).staggers, false)
-  smash(rally, ball, CYAN)
-  smash(rally, ball, ORANGE)
-  T.equal(rally:side_touch(ball, CYAN).staggers, true)
+tests["a slow Smash still Staggers nothing once another Ball's has sped the Rally up"] = function()
+  local rally, slow, fast = Rally.new(), Ball.new(), Ball.new()
+  smash(rally, slow, CYAN)
+  smash(rally, fast, CYAN)
+  T.equal(Rally.staggers(fast), true)
+  T.equal(Rally.staggers(slow), false)
+  T.equal(rally:face_return(slow, { player = ORANGE, at = 0 }).staggers, false)
 end
 
 tests["a Block leaves slow, never slower than a Serve, and puts out the Fire look but keeps the Rally's speed"] = function()

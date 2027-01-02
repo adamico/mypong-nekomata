@@ -16,7 +16,7 @@ local TOP_SKILL = #CpuLevels - 1
 local FIRST_SKILL = 1 -- Club
 local STEP, ACE_WEIGHT = 0.25, 1.5
 
----@class Adaptive.Count how often it sent the Ball that way, and how often its opponent then Missed
+---@class Adaptive.Count how often it sent the Ball that way, and how often its opponent then let it past
 ---@field tries number
 ---@field misses number
 
@@ -28,10 +28,15 @@ local STEP, ACE_WEIGHT = 0.25, 1.5
 ---@field skill number
 ---@field book Adaptive.Book
 
+---@class Adaptive.Sent a Shot it played
+---@field shot string
+---@field side integer
+---@field worked? boolean it has counted as one that worked: once, even if it made the Ball two
+
 ---@class Adaptive
 ---@field skill number from 0, the weakest CPU level, to 3, the strongest, and anywhere between
 ---@field private book Adaptive.Book
----@field private last? { shot: string, side: integer } the Shot its opponent has yet to answer
+---@field private last table<Ball, Adaptive.Sent> the Shot its opponent has yet to answer, for each Ball
 local Adaptive = {}
 Adaptive.__index = Adaptive
 
@@ -68,6 +73,7 @@ function Adaptive.new(kept)
   local skill = field(kept, "skill")
   return setmetatable({
     skill = clamp(finite(skill) and skill or FIRST_SKILL, 0, TOP_SKILL), book = book_from(field(kept, "book")),
+    last = {},
   }, Adaptive)
 end
 
@@ -100,21 +106,42 @@ local function side_key(side)
   return side < 0 and "up" or "down"
 end
 
--- It played `shot`, sending the Ball to `side` of its opponent: -1 above them, 1 below.
-function Adaptive:sent(shot, side)
+-- It played `shot`, sending `ball` to `side` of its opponent: -1 above them, 1 below.
+function Adaptive:sent(ball, shot, side)
   for _, count in ipairs({ self.book.shot[shot], self.book.side[side_key(side)] }) do count.tries = count.tries + 1 end
-  self.last = { shot = shot, side = side }
+  self.last[ball] = { shot = shot, side = side }
 end
 
--- The Rally ended past it if it `lost`, by an Ace if `ace`. Its last Shot worked if its opponent Missed it.
-function Adaptive:rally_ended(lost, ace)
-  local last = self.last
-  if last and not lost and not ace then
-    for _, count in ipairs({ self.book.shot[last.shot], self.book.side[side_key(last.side)] }) do
-      count.misses = count.misses + 1
-    end
+-- Its Paddle met `ball` with no Shot of its, so that it hasn't played the last one on it any more.
+function Adaptive:forget(ball)
+  self.last[ball] = nil
+end
+
+-- A Split made `ball` two: its last Shot sent both.
+function Adaptive:split(ball, second)
+  self.last[second] = self.last[ball]
+end
+
+-- Its last Shot on `ball` worked: its opponent let it past.
+local function count_worked(adaptive, ball)
+  local last = adaptive.last[ball]
+  if not last or last.worked then return end
+  for _, count in ipairs({ adaptive.book.shot[last.shot], adaptive.book.side[side_key(last.side)] }) do
+    count.misses = count.misses + 1
   end
-  self.last = nil
+  last.worked = true
+end
+
+-- `ball` was a Lost Ball, past it if it `lost`. The Rally goes on, so its skill stays as it is.
+function Adaptive:lost_ball(ball, lost)
+  if not lost then count_worked(self, ball) end
+  self.last[ball] = nil
+end
+
+-- The Rally ended as `ball` went past it if it `lost`, by an Ace if `ace`. Its last Shot worked if its opponent Missed it.
+function Adaptive:rally_ended(ball, lost, ace)
+  if not lost and not ace then count_worked(self, ball) end
+  self.last = {}
   self.skill = clamp(self.skill + (lost and 1 or -1) * STEP * (ace and ACE_WEIGHT or 1), 0, TOP_SKILL)
 end
 

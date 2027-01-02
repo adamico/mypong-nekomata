@@ -10,6 +10,10 @@ Measures.BALL_R = 0.4
 Measures.PADDLE_HALF_H, Measures.PADDLE_W = 2.1, 0.8
 Measures.PADDLE_X = 14
 
+-- How far up or down the Court a Ball's centre can be, and how far across a Paddle's face is, upright.
+Measures.BALL_MAX_Z = Measures.HALF_H - Measures.BALL_R
+Measures.FACE_X = Measures.PADDLE_X - Measures.PADDLE_W / 2
+
 -- A Paddle's body is a capsule, a line along it this thick around.
 Measures.CAPSULE_R = Measures.PADDLE_W / 2
 

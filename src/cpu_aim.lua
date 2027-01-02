@@ -6,8 +6,7 @@ local Measures = require("src.measures")
 local Paddle = require("src.paddle")
 local Pickups = require("src.pickups")
 
-local HALF_H, BALL_R = Measures.HALF_H, Measures.BALL_R
-local FACE = Measures.PADDLE_X - Measures.PADDLE_W / 2
+local BALL_R, BALL_MAX_Z, FACE_X = Measures.BALL_R, Measures.BALL_MAX_Z, Measures.FACE_X
 
 local CpuAim = {}
 
@@ -17,14 +16,14 @@ CpuAim.PICKUP_WORTH = 0.3
 
 -- A z on the Court folded back between the Walls, as the Ball bounces.
 function CpuAim.fold_z(z)
-  local top, span = -HALF_H + BALL_R, 2 * (HALF_H - BALL_R)
+  local top, span = -BALL_MAX_Z, 2 * BALL_MAX_Z
   local u = math.fmod(math.fmod(z - top, 2 * span) + 2 * span, 2 * span)
   return top + (u > span and 2 * span - u or u)
 end
 
 -- Seconds from one face to the other for a Ball at this speed across the Court.
 function CpuAim.flight(speed)
-  return 2 * (FACE - BALL_R) / speed
+  return 2 * (FACE_X - BALL_R) / speed
 end
 
 -- What a Ball that leaves the face at `z`, at `speed` across the Court and `vz` along it, is worth: how far it passes
@@ -52,7 +51,7 @@ end
 ---@param pickup? { z: number }
 function CpuAim.pickup_worth(pickup, side, z, speed, vz)
   if not pickup then return 0 end
-  return CpuAim.goes_through(pickup, side * (FACE - BALL_R), z, -side * speed, vz) and CpuAim.PICKUP_WORTH or 0
+  return CpuAim.goes_through(pickup, side * (FACE_X - BALL_R), z, -side * speed, vz) and CpuAim.PICKUP_WORTH or 0
 end
 
 local function better(a, b)

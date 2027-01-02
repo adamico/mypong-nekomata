@@ -25,7 +25,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Pick-ups**: `src/pickups.lua` says which one waits on the Net, when the next appears and what each player has, on
   random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
   draws them. A new kind is an entry in each, which puts it in the Playground and on the Help page (`src/help/pickups.lua`,
-  with room for four) too. The Session's `pickups = false` switches them off, for the tests only.
+  with room for four) too. The Session's `pickups = false` switches them off, for the tests and the simulated Matches only; else
+  the Session needs `pickup_random`.
 - **Simulated Matches**: `simulate.sh` plays Matches between CPU opponents (`simulate.lua`), with Pick-ups and without, and
   `tools/simulation_report.py` says what each kind changes. Run it before and after changing a number of theirs, and put both reports in the pull request.
 - **Catch**: `src/catch.lua` is one, kept on the Ball it holds (`ball.catch`, and the Ball's speed is 0 meanwhile): where
@@ -36,7 +37,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   Pick-up included (`PICKUP_WORTH`), `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
 - **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
-  only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. `cpu_progress` tells the player of its new levels and saves
+  only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. It
+  remembers its last Shot on each Ball: one that wins a Lost Ball counts as having worked, as one that wins a Miss does, but
+  a Lost Ball leaves the skill alone. `cpu_progress` tells the player of its new levels and saves
   what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
 - **Online leaderboard**: `libraries/leaderboard.lua` alone opens a connection, and what's posted and when is in ADR-0022.
   It's a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/leaderboard):

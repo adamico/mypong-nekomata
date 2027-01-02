@@ -81,7 +81,7 @@ end
 
 tests["holding Fire and flicking Twists the way of the flick"] = function()
   local flick, session = Flick.new(), Session.new({
-    kind = "match", sides = { "player", "player" }, random = Random.new(1),
+    kind = "match", sides = { "player", "player" }, random = Random.new(1), pickup_random = Random.new(1),
   })
   local twists = {}
   local function play(seconds, input)

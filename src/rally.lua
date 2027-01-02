@@ -77,14 +77,21 @@ local function start_again(rally)
   rally.length, rally.returns = 0, { 0, 0 }
 end
 
--- A Smash now would Stagger whatever meets it with a Plain Return or a Paddle's side.
-function Rally:smashes_stagger()
-  return self.speed >= Rally.STAGGER_DX - 0.01
+-- Whether a Smashed Ball at this speed across the Court Staggers.
+local function is_staggering(speed)
+  return speed >= Rally.STAGGER_DX - 0.01
 end
 
--- `ball` as it flies now would Stagger a Paddle meeting it with a Plain Return or its side.
-function Rally:staggers(ball)
-  return ball.smashed and self:smashes_stagger()
+-- A Smash now would Stagger whatever meets it with a Plain Return or a Paddle's side.
+function Rally:smashes_stagger()
+  return is_staggering(self.speed)
+end
+
+-- `ball` as it flies now would Stagger a Paddle meeting it with a Plain Return or its side. That's by its own speed:
+-- with two Balls, a Smash of the other may have sped the Rally up since.
+---@param ball Ball
+function Rally.staggers(ball)
+  return ball.smashed and is_staggering(math.abs(ball.vx))
 end
 
 -- A new Serve: no Returns yet. A Match starts again from a Serve's speed, the Playground
@@ -110,12 +117,10 @@ function Rally:wall_bounce(ball)
 end
 
 -- `player`'s Paddle touched `ball` with its side: a Return that never speeds the Rally up
--- (ADR-0013).
+-- (ADR-0013). Whether it Staggers is for the Court to ask before the touch turns the Ball.
 function Rally:side_touch(ball, player)
-  local outcome = { staggers = self:staggers(ball) }
   ball:end_look()
   count(self, ball, player)
-  return outcome
 end
 
 ---@class Rally.FaceTouch
@@ -138,7 +143,7 @@ function Rally:face_return(ball, touch)
   local incoming = touch.incoming or self.speed
   local kind = "plain"
   if touch.swinging then kind = JsMath.first_nonzero(sign(at), face) == face and "smash" or "block" end
-  local outcome = { kind = kind, staggers = kind == "plain" and self:staggers(ball), wound = 0 }
+  local outcome = { kind = kind, staggers = kind == "plain" and Rally.staggers(ball), wound = 0 }
   ball:end_look()
   local across, on_face = nil, 0
   if kind == "plain" then
