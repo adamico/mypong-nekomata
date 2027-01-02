@@ -39,6 +39,11 @@ function View.to_court(x, y)
   return (x - CENTRE_X) / SCALE, (y - CENTRE_Y) / SCALE
 end
 
+-- How long something as long as `pixels` is on the Court.
+function View.to_court_length(pixels)
+  return pixels / SCALE
+end
+
 local LEFT, TOP = View.to_screen(-Measures.HALF_W, -Measures.HALF_H)
 local RIGHT, BOTTOM = View.to_screen(Measures.HALF_W, Measures.HALF_H)
 TOP, BOTTOM = util.round(TOP), util.round(BOTTOM)

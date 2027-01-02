@@ -119,7 +119,7 @@ signed with another key can't update the game, so players would have to uninstal
 | Repository | https://github.com/adamico/mypong-nekomata |
 | Folder | leave it empty |
 | Commit or tag to publish | the new version's tag, after v1.1.0: up to that one, the site's copy would hold the tests |
-| Nekomata version it runs on | 4.3.0 |
+| Nekomata version it runs on | 4.5.0 |
 | What it is, in a sentence | Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing into the Ball and set it on fire, against a CPU opponent that adapts to you or a friend. |
 | Name to credit | kc00l |
 | Your link | https://github.com/adamico |

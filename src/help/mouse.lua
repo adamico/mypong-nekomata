@@ -3,7 +3,7 @@
 return {
   title = "MOUSE",
   { heading = "The easy way to steer" },
-  { words = "Your Paddle goes straight to the pointer." },
+  { words = "Your Paddle follows the mouse at once." },
   { words = "Hold the button and flick up or down to Twist," },
   { words = "let go to Swing." },
   { words = "A movement key takes over until the mouse moves." },
