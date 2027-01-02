@@ -13,7 +13,7 @@ A player's on-screen piece that moves along its end of the Court and returns the
 _Avoid_: Bat, player spot, pad
 
 **Ball**:
-The single moving object the players return to each other.
+The moving object the players return to each other. There is one, or two after a Split.
 _Avoid_: Puck, ball spot
 
 **Net**:
@@ -25,7 +25,7 @@ An edge of the Court that the Ball bounces off: the top and bottom, and in the P
 _Avoid_: Border, edge
 
 **Pick-up**:
-A thing waiting on the Net during a Rally that helps whoever collects it: a Shield, a Magnet or a Long Paddle. The Ball collects it by flying through it, for the player who made the last Return, and it takes effect at once. It lasts until it's used up or the Rally ends.
+A thing waiting on the Net during a Rally that helps whoever collects it: a Shield, a Magnet, a Long Paddle or a Split. The Ball collects it by flying through it, for the player who made the last Return, and it takes effect at once. It lasts until it's used up or the Rally ends.
 _Avoid_: Power-up, bonus, item, perk
 
 **Shield**:
@@ -47,6 +47,14 @@ _Avoid_: Grab, hold, stick
 **Long Paddle**:
 A Pick-up that makes its collector's Paddle longer, its segments with it, until the Rally ends.
 _Avoid_: Big Paddle, stretch, grow
+
+**Split**:
+A Pick-up that makes the Ball two, both flying on towards the collector's opponent at different angles. They share the Rally, and each has its own Fire look and Block.
+_Avoid_: Multiball, extra Ball, clone
+
+**Lost Ball**:
+One of two Balls leaving the Court past a Paddle while the other is still in play; the opponent earns bonus Points, and the Rally goes on with none of the Serves left used up.
+_Avoid_: Miss, Ace, drop
 
 **Backdrop**:
 The faint, moving pattern behind the Court's empty space, drawn under the Net, the Points and the pieces in play. A Serve chooses which Backdrop pattern shows. It is still while the Ball waits to be served, and moves faster as the Rally's speed climbs with each Smash.
@@ -75,7 +83,7 @@ A Return off a Paddle's ends or sides instead of its face, counted once however 
 _Avoid_: Knock, side hit, body contact
 
 **Miss**:
-The Ball leaving the Court past a Paddle; both players earn Points and one of the Serves left is used up. A Serve that goes past with no Return is an Ace, not a Miss.
+The Ball leaving the Court past a Paddle with no other Ball in play; both players earn Points and one of the Serves left is used up. A Serve that goes past with no Return is an Ace, not a Miss.
 _Avoid_: Goal, out
 
 **Ace**:
@@ -103,7 +111,7 @@ A Serve played once no Serves are left while both players' Points are level. Fur
 _Avoid_: Sudden death, tiebreak, overtime
 
 **Rally**:
-The run of Returns from a Serve until the Ball leaves the Court, or in the Playground meets an end Wall; the Ball gets faster with every Smash, and only then, by more the further the Paddle was wound up.
+The run of Returns from a Serve until the Ball leaves the Court (the last one, after a Split), or in the Playground meets an end Wall; the Ball gets faster with every Smash, and only then, by more the further the Paddle was wound up.
 _Avoid_: Volley, exchange
 
 **Speed step**:
