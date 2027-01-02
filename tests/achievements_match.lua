@@ -116,4 +116,35 @@ tests["a Match lost without a Smash doesn't earn Cold Hands"] = function()
   T.equal(game:times("cold_hands"), 0)
 end
 
+-- A Match that ends with these Points, cyan's first: its last one is an Ace, for whoever is to have more.
+local function end_with(points)
+  local game = AchievementSupport.start()
+  local match, winner = game.session.match, points[CYAN] > points[ORANGE] and CYAN or ORANGE
+  for player = CYAN, ORANGE do
+    local before = points[player] - (player == winner and 50 or 0)
+    for _ = 1, before // 50 do match:lost_ball(3 - player) end
+    local returns = before % 50 // 10
+    if returns > 0 then match:ball_left(3 - player, { [player] = returns, [3 - player] = 0 }) end
+  end
+  match.serves_left = 0
+  game.session.serve_to = winner == CYAN and 1 or -1
+  game:until_event("ace", aced(3 - winner))
+  T.equal(game:times("four_figures"), 0, "before the end")
+  local finished = game:until_event("finished", CYAN_WINS)
+  T.same_list(finished.points, points, "the Points")
+  return game
+end
+
+tests["finishing a Match with 1,000 Points earns Four Figures, won or lost"] = function()
+  for _, points in ipairs({ { 1000, 200 }, { 1000, 1100 } }) do
+    T.equal(end_with(points):times("four_figures"), 1, table.concat(points, " to "))
+  end
+end
+
+tests["990 Points don't earn Four Figures, nor do the CPU opponent's 1,000"] = function()
+  for _, points in ipairs({ { 990, 200 }, { 990, 1000 } }) do
+    T.equal(end_with(points):times("four_figures"), 0, table.concat(points, " to "))
+  end
+end
+
 return tests

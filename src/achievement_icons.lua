@@ -59,6 +59,16 @@ AchievementIcons.ICONS = {
     end
   end,
 
+  -- 1000 between two lines, as on a scoreboard.
+  four_figures = function(x, y, paint)
+    for _, line_y in ipairs({ y - 7, y + 6 }) do gfx.rect_fill(x - 9, line_y, 18, 1, paint.ORANGE) end
+    gfx.rect_fill(x - 8, y - 4, 2, 8, paint.YELLOW)
+    for i = 0, 2 do
+      gfx.rect_fill(x - 5 + i * 5, y - 4, 4, 8, paint.YELLOW)
+      gfx.rect_fill(x - 4 + i * 5, y - 2, 2, 4, paint.SHADOW)
+    end
+  end,
+
   -- Over all Matches.
 }
 
