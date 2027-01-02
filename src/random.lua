@@ -1,5 +1,5 @@
 -- The rules' random numbers: the Omarchy version's generator, so a seed gives the same numbers
--- (ADR-0017). Call one as you would `math.random()`:
+-- (ADR-0023). Call one as you would `math.random()`:
 --
 --   local random = Random.new(1)
 --   local n = random() -- from 0 up to 1

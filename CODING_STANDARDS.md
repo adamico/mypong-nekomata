@@ -13,9 +13,9 @@ How code is written in `main.lua`, `src/` and `tests/`, beyond the Lua style and
 
 - The rules never use `gfx`, `input`, `synth`, `song`, `music`, `effect` or `neko`. `tests.lua` takes those away while it runs the test files it lists in `RULES`.
 - A rule returns an **outcome**: a table saying what happened, or, for a step in which several things can happen, a list of them as **events**, each a table with a `type`. Its caller plays the sound and the looks from it.
-- Rules ported from the Omarchy version keep its floating-point operations in the same order, and use `src/js_math.lua` where Lua's maths would round differently (ADR-0017).
-- The rules' random numbers come from the source the Session is given, never from `math.random` (ADR-0017).
-- Rules measure in Court units: `x` across the Court, `z` down it. Only `src/view.lua` turns them into pixels (ADR-0017).
+- Rules ported from the Omarchy version keep its floating-point operations in the same order, and use `src/js_math.lua` where Lua's maths would round differently (ADR-0023).
+- The rules' random numbers come from the source the Session is given, never from `math.random` (ADR-0023).
+- Rules measure in Court units: `x` across the Court, `z` down it. Only `src/view.lua` turns them into pixels (ADR-0023).
 - Players are 1 (cyan) and 2 (orange); sides are -1 (left, cyan's) and 1 (right, orange's).
 
 ## Names and comments

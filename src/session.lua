@@ -20,7 +20,7 @@ local Paddle = require("src.paddle")
 local Rally = require("src.rally")
 
 local SERVE_PAUSE, PLAYGROUND_SERVE_PAUSE, OUT_PAUSE = 1, 0.35, 0.8
--- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0017).
+-- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0023).
 local SMASH_HITSTOP = 0.03
 
 ---@class Session.Ball

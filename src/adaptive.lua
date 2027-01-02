@@ -9,7 +9,7 @@ local JsMath = require("src.js_math")
 
 local clamp = JsMath.clamp
 
--- In the order they're added up in, which its last digits depend on (ADR-0017).
+-- In the order they're added up in, which its last digits depend on (ADR-0023).
 local SHOTS = { "plain", "smash", "place", "ricochet" }
 local SIDES = { "up", "down" } -- the Ball sent above the opponent's Paddle, or below it
 local TOP_SKILL = #CpuLevels - 1

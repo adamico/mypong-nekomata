@@ -1,4 +1,4 @@
--- Turns frames of any length into rules steps of a fixed length (ADR-0017). It keeps the time
+-- Turns frames of any length into rules steps of a fixed length (ADR-0023). It keeps the time
 -- left over for the next frame, and each player's input changes until a step has seen them.
 
 ---@class Clock

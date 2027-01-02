@@ -1,12 +1,12 @@
 -- The CPU opponents of a Session, one for each side the CPU plays: it asks each for its input, and
 -- tells it what happened. It shares the Session's random numbers, so a seed gives the same Match again
--- (ADR-0017).
+-- (ADR-0023).
 --
 -- At the Adaptive CPU level they follow the `adaptive` state given, and only the CPU opponent of a
 -- one-player Match learns into it. Saving it is up to the caller: `learnt` is what to save.
 --
 -- In Attract mode each side's is Adaptive on its own, from a random skill, and learns with nothing to
--- save. Making them draws those skills, cyan's then orange's, so make them before the Session (ADR-0017).
+-- save. Making them draws those skills, cyan's then orange's, so make them before the Session (ADR-0023).
 
 local Adaptive = require("src.adaptive")
 local Cpu = require("src.cpu")

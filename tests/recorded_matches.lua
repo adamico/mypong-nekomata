@@ -1,4 +1,4 @@
--- Proof that the rules play as in the Omarchy version (ADR-0017): each recording's inputs are
+-- Proof that the rules play as in the Omarchy version (ADR-0023): each recording's inputs are
 -- replayed, and every step is compared with what that version's own code did. To add a recording,
 -- describe it in tools/recorder/matches.js: see there.
 

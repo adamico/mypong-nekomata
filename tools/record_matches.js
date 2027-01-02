@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Records Matches from the Omarchy version's own rules, for the tests to replay (ADR-0017), into tests/recordings/.
+// Records Matches from the Omarchy version's own rules, for the tests to replay (ADR-0023), into tests/recordings/.
 // tools/recorder/matches.js says which. It needs Node and a clone of adamico/omarchy-mypong-game with no changes.
 //
 // Usage: node tools/record_matches.js [the clone, or ../omarchy-mypong-game]

@@ -1,5 +1,5 @@
 -- The JavaScript maths the rules were written with, giving the same last digits, so
--- a Match recorded from the Omarchy version plays the same here (ADR-0017).
+-- a Match recorded from the Omarchy version plays the same here (ADR-0023).
 
 local JsMath = {}
 

@@ -9,7 +9,7 @@ One module, the Session, runs every rule of a run of play, from the Opening to t
 
 ## Consequences
 
-- The order of work within a step, and of the random numbers drawn, follows the Omarchy version's `play.js`, or a seed would play another Match (ADR-0017). A Serve's Backdrop pattern is picked as the Ball starts to wait, and its angle when it's served.
+- The order of work within a step, and of the random numbers drawn, follows the Omarchy version's `play.js`, or a seed would play another Match (ADR-0023). A Serve's Backdrop pattern is picked as the Ball starts to wait, and its angle when it's served.
 - In a Smash's hitstop the inputs go unread. Whoever plays a CPU side mustn't ask it for one while `session.hitstop` is above 0: it would draw random numbers the Omarchy version didn't.
 - The Ball leaving the Court is reported as an Ace or a Miss, not also as the Court's own `left`.
 - After `finished` a Session does nothing. How long its result shows is up to the scene.
