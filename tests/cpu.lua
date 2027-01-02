@@ -24,6 +24,7 @@ local tests = {}
 ---@field ball Session.Ball
 ---@field rally? Rally
 ---@field opponent_z? number
+---@field half_h? number half the right Paddle's length, a new one's unless given
 
 -- Plays one Ball at the right Paddle as the game does: the CPU opponent's input steps the Paddle, and
 -- the Court steps the Ball against it, with the left Paddle standing out of play. Stops once the
@@ -34,6 +35,7 @@ local function play_approach(cpu, approach)
   local ball, rally = approach.ball, approach.rally or Rally.new()
   local me, opponent, court = Paddle.new(T.RIGHT), Paddle.new(T.LEFT), Court.new(rally)
   opponent.z = approach.opponent_z or 0
+  if approach.half_h then me:resize(approach.half_h) end
   local events, shot = {}, nil
   local back_at
   for _ = 1, 6 / DT do
@@ -135,18 +137,20 @@ tests["a Smash it has no time to wind up becomes a Plain Return"] = function()
 end
 
 tests["a Ricochet touches the Ball with the Paddle's end, not its face"] = function()
-  local ricochets = 0
-  for seed = 1, 180 do
-    local cpu = Cpu.new({ level = CHAMPION, random = Random.new(seed) })
-    local ball = { x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 }
-    local events, _, shot = play_approach(cpu, { ball = ball })
-    if first_of(events, "side_touch") then
-      ricochets = ricochets + 1
-      T.equal(shot, "ricochet")
-      T.equal(first_of(events, "return"), nil)
+  for _, half_h in ipairs({ 2.1, 3.15 }) do
+    local ricochets = 0
+    for seed = 1, 180 do
+      local cpu = Cpu.new({ level = CHAMPION, random = Random.new(seed) })
+      local ball = { x = -10, z = (seed % 9 - 4) * 1.5, vx = Rally.SERVE_DX, vz = (seed % 2 == 1 and 1 or -1) * 2.5 }
+      local events, _, shot = play_approach(cpu, { ball = ball, half_h = half_h })
+      if first_of(events, "side_touch") then
+        ricochets = ricochets + 1
+        T.equal(shot, "ricochet")
+        T.equal(first_of(events, "return"), nil)
+      end
     end
+    T.ok(ricochets >= 12, ("only %d Side touches with a half of %s"):format(ricochets, half_h))
   end
-  T.ok(ricochets >= 12, "only " .. ricochets .. " Side touches")
 end
 
 -- One approach told through the interface: the Ball comes at the right Paddle, which touches it as

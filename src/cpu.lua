@@ -8,14 +8,12 @@ local JsMath = require("src.js_math")
 local Measures = require("src.measures")
 local Paddle = require("src.paddle")
 
-local clamp, sign = JsMath.clamp, JsMath.sign
-local BALL_R, PADDLE_X, PADDLE_W = Measures.BALL_R, Measures.PADDLE_X, Measures.PADDLE_W
-local PADDLE_HALF_H, PADDLE_MAX_Z = Measures.PADDLE_HALF_H, Measures.PADDLE_MAX_Z
+local sign = JsMath.sign
+local BALL_R, PADDLE_X = Measures.BALL_R, Measures.PADDLE_X
 
 local SWING_LEAD = 0.03 -- how long before they meet a Smash lets go, in seconds
--- How far from the Paddle's centre its driven end touches a Ricochet's Ball.
-local RICOCHET_TOUCH = PADDLE_HALF_H - PADDLE_W / 2
-  + math.sqrt((BALL_R + PADDLE_W / 2) ^ 2 - CpuPlan.RICOCHET_AT ^ 2)
+-- How far past the line along the Paddle's body its driven end touches a Ricochet's Ball.
+local RICOCHET_TOUCH = math.sqrt((BALL_R + Measures.CAPSULE_R) ^ 2 - CpuPlan.RICOCHET_AT ^ 2)
 
 ---@class Cpu.View what it's shown; nothing in it is written
 ---@field ball Session.Ball
@@ -52,7 +50,7 @@ end
 
 -- Up or down for the Paddle towards a spot, or still once within `tight` of it.
 local function steer(me, z, tight)
-  local off = clamp(z, -PADDLE_MAX_Z, PADDLE_MAX_Z) - me.z
+  local off = me:within_reach(z) - me.z
   return math.abs(off) > tight and sign(off) or 0
 end
 
@@ -80,11 +78,11 @@ function PLAYS.ricochet(plan, view, _, face_z, dt)
   if not me.stroke:is_upright() or me.side * ball.x >= PADDLE_X then return 0, false end
   local t, z = plan:arrival_at_ricochet(ball, me.side)
   if not plan.struck then
-    local _, drive_time = Paddle.drive(math.huge, way * (z - me.z) - RICOCHET_TOUCH, dt)
+    local _, drive_time = Paddle.drive(math.huge, way * (z - me.z) - (me:capsule_half() + RICOCHET_TOUCH), dt)
     plan.struck = t <= drive_time
   end
   if plan.struck then return way, false, 1 end
-  return steer(me, CpuPlan.ricochet_spot(way, z, face_z), math.min(plan.tight, 0.1)), false
+  return steer(me, CpuPlan.ricochet_spot(me, way, z, face_z), math.min(plan.tight, 0.1)), false
 end
 
 -- Lines the Ball up with its Backward half, Twists towards it as it nears, and lets go just before
@@ -97,9 +95,9 @@ function PLAYS.smash(plan, view, t, z)
     plan.shot, plan.rel = "plain", 0
     return 0, false
   end
-  local dir = steer(me, z - half * PADDLE_HALF_H / 2, math.min(plan.tight, 0.4))
+  local dir = steer(me, z - half * me.half_h / 2, math.min(plan.tight, 0.4))
   local rel = z - me.z
-  local lined_up = dir == 0 and rel * half > 0.15 and math.abs(rel) < PADDLE_HALF_H - 0.1
+  local lined_up = dir == 0 and rel * half > 0.15 and math.abs(rel) < me.half_h - 0.1
   if t <= CpuPlan.TWIST_LEAD and lined_up then return half, true end
   return dir, false
 end

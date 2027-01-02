@@ -96,6 +96,32 @@ tests["the Ball comes back off a face at the Rally's speed, with the struck segm
   end
 end
 
+-- The Plain Return off each segment at a Serve's speed: its speed along the Court, held to 60 degrees.
+local SEGMENT_VZ = { -12.99, -10, -5, -1.25, 1.25, 5, 10, 12.99 }
+
+tests["a Paddle of another length meets the Ball along its whole face, in the same 8 segments stretched with it"] = function()
+  for _, side in ipairs({ T.LEFT, T.RIGHT }) do
+    -- Its half and the Ball's radius, 0.4, are 4 segments.
+    for half_h, segment_h in pairs({ [3.2] = 0.9, [1.6] = 0.5 }) do
+      for segment, vz in ipairs(SEGMENT_VZ) do
+        for _, within in ipairs({ 0.02, 0.98 }) do
+          local on = set_up()
+          local paddle = on.paddles[side < 0 and 1 or 2]
+          paddle:resize(half_h)
+          local ball = ball_at_face(paddle, (segment - 5 + within) * segment_h)
+          local events = on.court:step(ball, on.paddles, DT)
+          T.same_list(T.pluck(events, "type"), { "return" })
+          T.near(ball.vz, vz, 0.001, ("segment %d of a half of %s"):format(segment, half_h))
+        end
+      end
+      local on = set_up()
+      local paddle = on.paddles[side < 0 and 1 or 2]
+      paddle:resize(half_h)
+      T.equal(#on.court:step(ball_at_face(paddle, 4.02 * segment_h), on.paddles, DT), 0, "events past its end")
+    end
+  end
+end
+
 -- Winds `paddle` up `wound` steps with its face turned down, lets go, and steps `swing_steps` into the Swing.
 local function swing_down(paddle, wound, swing_steps)
   paddle:step({ dir = 0, fire = false }, DT)

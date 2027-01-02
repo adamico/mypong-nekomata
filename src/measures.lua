@@ -6,12 +6,11 @@ local Measures = {}
 Measures.HALF_W, Measures.HALF_H = 16, 9.6
 Measures.BALL_R = 0.4
 
+-- Half the length a Paddle starts with: how long one is now is for that Paddle to say (src/paddle.lua).
 Measures.PADDLE_HALF_H, Measures.PADDLE_W = 2.1, 0.8
 Measures.PADDLE_X = 14
-Measures.PADDLE_MAX_Z = Measures.HALF_H - Measures.PADDLE_HALF_H
 
--- A Paddle's body is a capsule: a line this long either side of its centre, this thick around.
-Measures.CAPSULE_HALF = Measures.PADDLE_HALF_H - Measures.PADDLE_W / 2
+-- A Paddle's body is a capsule, a line along it this thick around.
 Measures.CAPSULE_R = Measures.PADDLE_W / 2
 
 -- How far across the Ball must be to have left the Court.

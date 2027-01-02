@@ -10,7 +10,7 @@ local Rally = require("src.rally")
 
 local clamp = JsMath.clamp
 local HALF_H, BALL_R = Measures.HALF_H, Measures.BALL_R
-local PADDLE_X, PADDLE_HALF_H, PADDLE_MAX_Z = Measures.PADDLE_X, Measures.PADDLE_HALF_H, Measures.PADDLE_MAX_Z
+local PADDLE_X = Measures.PADDLE_X
 local FACE = PADDLE_X - Measures.PADDLE_W / 2
 
 ---@class CpuPlan
@@ -40,8 +40,8 @@ local function fold_z(z)
   return top + (u > span and 2 * span - u or u)
 end
 
-local function in_reach(z)
-  return math.abs(z) <= PADDLE_MAX_Z
+local function in_reach(me, z)
+  return math.abs(z) <= me:max_z()
 end
 
 -- How long until the Ball's centre reaches `x`, and its z then, as this plan reads it.
@@ -61,10 +61,10 @@ function CpuPlan:arrival_at_ricochet(ball, side)
   return self:arrival(ball, side * (PADDLE_X - CpuPlan.RICOCHET_AT))
 end
 
--- Where a Ricochet off the end at `way` waits for a Ball that passes the face at `face_z` and is met at `z`.
-function CpuPlan.ricochet_spot(way, z, face_z)
+-- Where a Ricochet off the end of `me` at `way` waits for a Ball that passes the face at `face_z` and is met at `z`.
+function CpuPlan.ricochet_spot(me, way, z, face_z)
   local line = way > 0 and math.min(z, face_z) or math.max(z, face_z)
-  return line - way * (PADDLE_HALF_H + BALL_R + CpuPlan.RICOCHET_GAP)
+  return line - way * (me.half_h + BALL_R + CpuPlan.RICOCHET_GAP)
 end
 
 -- Which side of the opponent's Paddle the Ball reaches its face on: -1 above it, 1 below.
@@ -89,20 +89,20 @@ end
 -- have, towards the side an Adaptive one has seen them Miss on more, and a little less for the
 -- face's end segments, the easiest to miss with.
 local function placed_shots(approach)
-  local view, face_z, adaptive = approach.view, approach.face_z, approach.adaptive
+  local view, me, face_z, adaptive = approach.view, approach.view.me, approach.face_z, approach.adaptive
   local speed, options = view.rally.speed, {}
   local flight, drive = 2 * (FACE - BALL_R) / speed, Paddle.drive(CpuPlan.DRIVE_T, math.huge, approach.dt)
-  local half = PADDLE_HALF_H + BALL_R
+  local half = me.half_h + BALL_R
   for segment = 1, 8 do
     for way = -1, 1 do
       local rel = (segment - 0.5) / 8 * 2 * half - half
       local contact = face_z - rel
       local spot = contact - way * drive
-      local time = math.abs(spot - view.me.z) / Paddle.SPEED + (way ~= 0 and CpuPlan.DRIVE_T or 0)
-      if in_reach(contact) and in_reach(spot) and not (time > approach.time_left - 0.05) then
+      local time = math.abs(spot - me.z) / Paddle.SPEED + (way ~= 0 and CpuPlan.DRIVE_T or 0)
+      if in_reach(me, contact) and in_reach(me, spot) and not (time > approach.time_left - 0.05) then
         local vz = Rally.return_vz(speed, Rally.english_on_face(segment, way * Paddle.SPEED), 0)
         local away = fold_z(face_z + vz * flight) - view.opponent.z
-        local run = math.max(0, math.abs(away) - PADDLE_HALF_H * 0.8)
+        local run = math.max(0, math.abs(away) - view.opponent.half_h * 0.8)
         local edge = (segment == 1 or segment == 8) and 0.1 or 0
         local lean = adaptive and adaptive:side_lean(away < 0 and -1 or 1) or 0
         table.insert(options, {
@@ -125,9 +125,9 @@ local PLANS = {}
 function PLANS.plain() end
 
 function PLANS.smash(plan, approach)
-  local halves = {}
+  local me, halves = approach.view.me, {}
   for _, half in ipairs({ -1, 1 }) do
-    if in_reach(approach.face_z - half * PADDLE_HALF_H / 2) then table.insert(halves, half) end
+    if in_reach(me, approach.face_z - half * me.half_h / 2) then table.insert(halves, half) end
   end
   if #halves == 0 or approach.time_left <= CpuPlan.TWIST_LEAD then return end
   plan.shot, plan.twist_to = "smash", halves[math.floor(approach.random() * #halves) + 1]
@@ -151,8 +151,8 @@ function PLANS.ricochet(plan, approach)
   local _, z = plan:arrival_at_ricochet(approach.view.ball, me.side)
   local slide = z - face_z
   for _, way in ipairs({ -1, 1 }) do
-    local spot = CpuPlan.ricochet_spot(way, z, face_z)
-    if way * slide < 0.05 and in_reach(spot) and math.abs(spot - me.z) / Paddle.SPEED < approach.time_left - 0.1 then
+    local spot = CpuPlan.ricochet_spot(me, way, z, face_z)
+    if way * slide < 0.05 and in_reach(me, spot) and math.abs(spot - me.z) / Paddle.SPEED < approach.time_left - 0.1 then
       table.insert(ends, way)
     end
   end

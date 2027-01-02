@@ -10,8 +10,10 @@ local BALL_R = 0.4
 local tests = {}
 
 -- A Paddle of `side` wound up `steps` Twist steps with its face to `face`, away from the middle.
-local function turned(side, face, steps)
+-- `half_h` is half its length, a new one's unless given.
+local function turned(side, face, steps, half_h)
   local paddle = Paddle.new(side)
+  if half_h then paddle:resize(half_h) end
   paddle.z = 2
   paddle:step({ dir = 0, fire = false }, T.DT)
   for _ = 1, steps * 10 do paddle:step({ dir = face, fire = true }, T.DT) end
@@ -23,9 +25,11 @@ local function paddles()
   local all = {}
   for _, side in ipairs({ T.LEFT, T.RIGHT }) do
     table.insert(all, turned(side, 1, 0))
+    table.insert(all, turned(side, 1, 0, 3.15))
     for _, face in ipairs({ -1, 1 }) do
       table.insert(all, turned(side, face, 1))
       table.insert(all, turned(side, face, 3))
+      table.insert(all, turned(side, face, 3, 3.15))
     end
   end
   return all
@@ -76,6 +80,15 @@ tests["a Ball meets a Paddle's face anywhere along its line and nowhere past it,
       end
     end
   end
+end
+
+tests["the hitboxes reach as far as the Paddle they're drawn over"] = function()
+  local paddle = Paddle.new(T.LEFT)
+  paddle:resize(3.15)
+  local bottom = 0
+  for _, point in ipairs(Hitboxes.body(paddle)) do bottom = math.max(bottom, point.z) end
+  T.near(bottom, 3.15, 1e-9, "its body's end")
+  T.near(Hitboxes.face(paddle)[2].to.z, 3.55, 1e-9, "its face's, a Ball's radius further")
 end
 
 tests["a turned Paddle's Backward half is told from its Forward half, and an upright one's halves are alike"] = function()

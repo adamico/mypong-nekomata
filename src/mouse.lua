@@ -1,8 +1,6 @@
 -- Reads the mouse for src/controls.lua: whoever has it steers by moving it and Fires with the
 -- button (ADR-0014). Its flicks are read in src/flick.lua.
 
-local JsMath = require("src.js_math")
-local Measures = require("src.measures")
 local View = require("src.view")
 
 ---@class Mouse
@@ -34,7 +32,7 @@ end
 ---@return number
 local function follow(aim, paddle, dy)
   if not paddle.stroke:is_upright() then return paddle.z end
-  return JsMath.clamp((aim or paddle.z) + View.to_court_length(dy), -Measures.PADDLE_MAX_Z, Measures.PADDLE_MAX_Z)
+  return paddle:within_reach((aim or paddle.z) + View.to_court_length(dy))
 end
 
 -- Adds the mouse to the inputs read from the other devices. A direction there takes over from it
