@@ -18,7 +18,7 @@ local SQUASH_T, GIVE_T, FLASH_T = 0.2, 0.28, 0.07 -- seconds
 local QUARTER = math.pi / 2
 -- How long each shake lasts, in seconds, and how far it goes, in pixels: a Smash's by its wind-up.
 local SMASH_SHAKES = { { 0.16, 2 }, { 0.2, 3 }, { 0.26, 4.5 } }
-local STAGGER_SHAKE, MISS_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }
+local STAGGER_SHAKE, MISS_SHAKE, SAVE_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }, { 0.2, 2.5 }
 
 function Impact.new()
   return {
@@ -117,6 +117,21 @@ local LOOKS = {
       x = x, z = event.z, count = 6, colours = WALL, speed = 12, life = 0.3,
       towards = event.side < 0 and 0 or math.pi, spread = 1.2,
     })
+  end,
+  shield_save = function(impact, event)
+    local x, colour = event.side * Measures.HALF_W, View.PADDLE_COLOURS[event.player]
+    shake(impact, SAVE_SHAKE)
+    Ripples.start(impact.ripples, x, event.z, 50, colour)
+    Sparks.throw(impact.sparks, {
+      x = x, z = event.z, count = 30, colours = { colour, Colours.WHITE }, speed = 24, life = 0.5,
+      towards = event.side < 0 and 0 or math.pi, spread = QUARTER,
+    })
+  end,
+  pickup_appeared = function(impact, event) Ripples.start(impact.ripples, 0, event.z, 30, Colours.YELLOW) end,
+  pickup_collected = function(impact, event)
+    local colour = View.PADDLE_COLOURS[event.player]
+    Ripples.start(impact.ripples, 0, event.z, 44, colour)
+    Sparks.throw(impact.sparks, { x = 0, z = event.z, count = 24, colours = { colour }, speed = 20, life = 0.5 })
   end,
   ["return"] = function(impact, event) RETURNS[event.kind](impact, event) end,
   side_touch = function(impact, event)

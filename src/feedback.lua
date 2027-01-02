@@ -85,6 +85,9 @@ local REACTIONS = {
   swing = function(feedback, event) play(feedback, "swing", { pan = paddle_pan(event.paddle) }) end,
   wall = function(feedback, event) play(feedback, "wall_bounce", { pan = pan(event.x) }) end,
   end_wall = function(feedback, event) play(feedback, "wall_bounce", { pan = event.side }) end,
+  shield_save = function(feedback, event) play(feedback, "shield_save", { pan = event.side }) end,
+  pickup_appeared = function(feedback) play(feedback, "pickup_appeared") end,
+  pickup_collected = function(feedback) play(feedback, "pickup_collected") end,
   ["return"] = function(feedback, event, session)
     local effect = event.kind == "plain" and "plain_return" or event.kind
     play(feedback, effect, {

@@ -71,8 +71,11 @@ tests["each sound comes from its place on the Court"] = function()
     { { type = "stagger", paddle = ORANGE }, at_orange },
     { { type = "miss", player = 2, side = 1, earned = { 0, 0 } }, 1 },
     { { type = "ace", side = -1, earned = { 0, 0 } }, -1 },
+    { { type = "shield_save", player = 1, side = -1, z = 0 }, -1 },
+    { { type = "pickup_appeared", kind = "shield", z = 0 }, 0 },
+    { { type = "pickup_collected", kind = "shield", player = 1, z = 0 }, 0 },
   }) do
-    T.near(sound_of(case[1]).options.pan, case[2], 1e-9, case[1].kind or case[1].type)
+    T.near(sound_of(case[1]).options.pan or 0, case[2], 1e-9, case[1].kind or case[1].type)
   end
 end
 
@@ -106,6 +109,8 @@ tests["a silent one plays none of them, not even the Points' later on"] = functi
     { type = "twist", paddle = CYAN }, { type = "wind_up", paddle = CYAN, step = 2 }, { type = "swing", paddle = CYAN },
     { type = "wall", x = 0, z = 9.6 }, { type = "end_wall", side = 1 }, touch(CYAN, true), { type = "stagger", paddle = CYAN },
     { type = "return", kind = "smash", wound = 3, paddle = CYAN, x = 0, z = 0 }, { type = "extra_serve" },
+    { type = "pickup_appeared", kind = "shield", z = 0 }, { type = "pickup_collected", kind = "shield", player = 1, z = 0 },
+    { type = "shield_save", player = 1, side = -1, z = 0 },
     { type = "ace", side = 1, earned = { 50, 0 } }, { type = "miss", player = 2, side = 1, earned = { 20, 10 } },
     { type = "finished", winner = 1, points = { 70, 10 } },
   }

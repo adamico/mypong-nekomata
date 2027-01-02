@@ -33,7 +33,7 @@ A Pick-up that closes its collector's end of the Court, behind the Paddle, for o
 _Avoid_: Barrier, guard, extra Wall
 
 **Shield save**:
-The Ball bouncing back off a Shield, which uses it up. It isn't a Return, and it ends the Fire look.
+The Ball bouncing back off a Shield, which uses it up. It isn't a Return, and it ends the Fire look. The Ball goes back through its player's own Paddle.
 _Avoid_: Block, Return, rescue
 
 **Magnet**:
@@ -229,7 +229,7 @@ All of the game's Sound effects and its Music, each with its own volume for play
 _Avoid_: Audio
 
 **Sound effect**:
-A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger or Serve) or one step in a menu: moving, confirming or going back.
+A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, or Shield save) or one step in a menu: moving, confirming or going back.
 _Avoid_: SFX (in prose), beep, jingle
 
 **Music**:

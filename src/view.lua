@@ -44,6 +44,11 @@ function View.to_court_length(pixels)
   return pixels / SCALE
 end
 
+-- How many pixels something so long on the Court is.
+function View.from_court_length(length)
+  return length * SCALE
+end
+
 local LEFT, TOP = View.to_screen(-Measures.HALF_W, -Measures.HALF_H)
 local RIGHT, BOTTOM = View.to_screen(Measures.HALF_W, Measures.HALF_H)
 TOP, BOTTOM = util.round(TOP), util.round(BOTTOM)

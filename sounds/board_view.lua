@@ -7,13 +7,13 @@ local BoardView = {}
 
 BoardView.WIDTH, BoardView.HEIGHT = 480, 270
 
-local ROW_Y, ROW_H, VERSION_H = 22, 12.5, 12
+local ROW_Y, ROW_H, VERSION_H, TEXT_H = 20, 11, 10, 12
 local TITLE_X, VERSION_X, VERSION_W = 8, 108, 60
 local PANEL_X, PANEL_W, BUTTON_H = 304, 168, 14
 local PLACES = { { "Left 1", -1 }, { "Centre 2", 0 }, { "Right 3", 1 } }
 local BY_TITLES = { speed_steps = "At Speed steps", wind_up = "At wind-up", arrival = "As each arrives" }
 local ARRIVALS = { "Serves", "Paddles", "Ball" }
-local HELP = "Click, or use the arrows to choose. S: next step"
+local HELP = { "Click, or use the arrows", "to choose. S: next step" }
 
 ---@class BoardView.Button
 ---@field x number
@@ -77,7 +77,7 @@ local function draw_button(b)
   gfx.rect_fill(b.x, b.y, b.w, b.h, b.on and gfx.COLOR_ORANGE or gfx.COLOR_DARK_BLUE)
   if over then gfx.rect(b.x, b.y, b.w, b.h, gfx.COLOR_WHITE) end
   local w = neko.measure_text(b.label)
-  gfx.text(b.label, util.round(b.x + (b.w - w) / 2), b.y + (b.h - VERSION_H) / 2, b.on and gfx.COLOR_BLACK or gfx.COLOR_LIGHT_GRAY)
+  gfx.text(b.label, util.round(b.x + (b.w - w) / 2), b.y + (b.h - TEXT_H) / 2, b.on and gfx.COLOR_BLACK or gfx.COLOR_LIGHT_GRAY)
 end
 
 function BoardView.draw(board)
@@ -90,7 +90,7 @@ function BoardView.draw(board)
     local selected = row == board.row
     if selected then gfx.rect_fill(TITLE_X - 4, y, VERSION_X - TITLE_X + 2, VERSION_H, gfx.COLOR_DARK_GRAY) end
     local colour = effect.key == playing and gfx.COLOR_YELLOW or selected and gfx.COLOR_WHITE or gfx.COLOR_LIGHT_GRAY
-    gfx.text(effect.title, TITLE_X, y, colour)
+    gfx.text(effect.title, TITLE_X, y + (VERSION_H - TEXT_H) / 2, colour)
   end
   local effect = board:effect()
   gfx.text(effect.title .. ": " .. board.chosen[effect.key], PANEL_X, 25, gfx.COLOR_WHITE)
@@ -98,7 +98,7 @@ function BoardView.draw(board)
   if effect.by then gfx.text(BY_TITLES[effect.by], PANEL_X, 100, gfx.COLOR_INDIGO) end
   gfx.text("The chosen ones together", PANEL_X, 166, gfx.COLOR_INDIGO)
   for _, b in ipairs(BoardView.buttons(board)) do draw_button(b) end
-  gfx.text(HELP, TITLE_X, 250, gfx.COLOR_INDIGO)
+  for i, line in ipairs(HELP) do gfx.text(line, PANEL_X, 226 + i * TEXT_H, gfx.COLOR_INDIGO) end
 end
 
 return BoardView

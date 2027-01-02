@@ -12,14 +12,17 @@
 --   extra_serve  the Serve now waiting is one
 --   finished     the Match is over: its `winner`, both players' `points`, and `highscore`, the
 --                Points to compare with the Highscore, only for a one-player Match
--- `ball_in`, `served`, `ace` and `miss` say which `ball`, as the Court's events do.
+-- `ball_in`, `served`, `ace` and `miss` say which `ball`, as the Court's events do. Those of the
+-- Pick-ups are in src/pickups.lua.
 
 local Ball = require("src.ball")
 local Court = require("src.court")
 local Match = require("src.match")
 local Opening = require("src.opening")
 local Paddle = require("src.paddle")
+local Pickups = require("src.pickups")
 local Rally = require("src.rally")
+local Random = require("src.random")
 
 local SERVE_PAUSE, PLAYGROUND_SERVE_PAUSE, OUT_PAUSE = 1, 0.35, 0.8
 -- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0023).
@@ -41,9 +44,10 @@ local SMASH_HITSTOP = 0.03
 ---@field match? Match       none in the Playground
 ---@field rally Rally
 ---@field court Court
+---@field pickups Pickups
 ---@field serve_to integer   the side the next Serve goes to
 ---@field backdrop_pattern integer 1 to 4, another one for each Serve
----@field random fun(): number numbers from 0 to 1, the only ones the rules use
+---@field random fun(): number numbers from 0 to 1, the only ones the rules use but for the Pick-ups
 local Session = {}
 Session.__index = Session
 
@@ -74,6 +78,8 @@ local KINDS = { match = true, playground = true, attract = true }
 ---@field kind Session.Kind
 ---@field sides Session.Side[]
 ---@field random fun(): number
+---@field pickups? false      no Pick-ups, for the tests: every Match has them (ADR-0023)
+---@field pickup_random? fun(): number the Pick-ups' own numbers, the same each time unless given
 
 ---@param options Session.Options
 function Session.new(options)
@@ -84,6 +90,9 @@ function Session.new(options)
     paddles = { Paddle.new(-1), Paddle.new(1) },
     match = not playground and Match.new() or nil, rally = rally,
     court = Court.new(rally, { end_walls = playground }), opening = Opening.new({ serves = not playground }),
+    pickups = Pickups.new({
+      appear = options.pickups ~= false and not playground, random = options.pickup_random or Random.new(1),
+    }),
     serve_to = -1, hitstop = 0, finished = false,
   }, Session)
   new_serve(session)
@@ -108,13 +117,14 @@ local function step_paddle(paddle, input, dt, events)
   if outcome.swung then table.insert(events, { type = "swing", paddle = paddle }) end
 end
 
--- `ball` left the Court past `side`, which ends its Fire look, and the Match scores it.
+-- `ball` left the Court past `side`, which ends its Fire look and the Rally, and the Match scores it.
 local function ball_left(session, ball, side, events)
   local match, player = session.match, side < 0 and 1 or 2
   local outcome = match:ball_left(player, session.rally.returns)
   session.phase, session.phase_left = "out", OUT_PAUSE
   session.serve_to = side
   ball.smashed = false
+  session.pickups:end_rally(session)
   table.insert(events, {
     type = outcome.ace and "ace" or "miss", ball = ball, player = player, side = side, z = ball.z,
     earned = outcome.earned,
@@ -132,12 +142,15 @@ function Session:paddles_in_play()
 end
 
 local function play_ball(session, ball, dt, events)
-  for _, event in ipairs(session.court:step(ball, session:paddles_in_play(), dt)) do
+  local pickups = session.pickups
+  local shields = { pickups:has(1, "shield"), pickups:has(2, "shield") }
+  for _, event in ipairs(session.court:step(ball, session:paddles_in_play(), dt, shields)) do
     if event.type == "left" then
       ball_left(session, ball, event.side, events)
     else
       table.insert(events, event)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
+      if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
     end
   end
 end
@@ -182,6 +195,7 @@ function Session:step(inputs, dt)
   end
   if self.phase == "rally" then
     for _, ball in ipairs(self.balls) do play_ball(self, ball, dt, events) end
+    if self.phase == "rally" then self.pickups:step(self, events) end
     return events
   end
   if self.phase == "opening" and self.opening:is_over() then self.phase = "serve" end

@@ -11,6 +11,7 @@
 ---@field smashed boolean it flies with the Fire look
 ---@field blocked boolean it flies slowed by a Block
 ---@field returned_by? integer the last player to return it: none since the Serve, or since an end Wall
+---@field saved_by? integer the player whose Shield sent it back: it flies through their Paddle until the next Return
 ---@field touching table<Paddle, boolean> the Paddles it's against, so a Side touch counts once
 local Ball = {}
 Ball.__index = Ball
@@ -30,6 +31,7 @@ function Ball:hold()
   self.prev_x, self.prev_z = self.x, self.z
 end
 
+-- Ends the Fire look or a Block's slowness, as at any touch.
 function Ball:end_look()
   self.smashed, self.blocked = false, false
 end

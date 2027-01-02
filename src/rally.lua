@@ -51,7 +51,7 @@ end
 
 -- `player` returned `ball`.
 local function count(rally, ball, player)
-  ball.returned_by = player
+  ball.returned_by, ball.saved_by = player, nil
   rally.length = rally.length + 1
   rally.returns[player] = rally.returns[player] + 1
 end
@@ -88,7 +88,7 @@ end
 function Rally:wall_bounce(ball)
   start_again(self)
   ball:end_look()
-  ball.returned_by = nil
+  ball.returned_by, ball.saved_by = nil, nil
   return self.speed
 end
 

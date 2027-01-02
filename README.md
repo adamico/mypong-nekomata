@@ -15,6 +15,7 @@ Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game eng
 - **Twist**: hold Fire with up or down, and the Paddle winds up on the spot. Let go just before the Ball arrives to Swing.
 - **Smash** with the lit half of the turned Paddle: the Rally speeds up for good, by more the longer you wound up. A fast enough Smash Staggers whoever can't Smash or Block it.
 - **Block** with the dark half: the Ball leaves slowly.
+- **Collect Pick-ups**: after every 6 Returns one appears on the Net. Send the Ball through it and it's yours until it's used up or the Rally ends. A Shield closes your end of the Court and sends back one Ball you miss.
 
 The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
 
