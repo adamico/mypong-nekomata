@@ -22,6 +22,7 @@ return {
   require("src.achievements.game_and_match"),
 
   -- How a Rally is won.
+  require("src.achievements.hold_that_thought"),
 
   -- A long Rally, and its Pick-ups.
 
