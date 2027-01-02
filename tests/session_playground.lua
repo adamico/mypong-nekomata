@@ -1,5 +1,6 @@
 -- A Session's rules in the Playground: end Walls, a speed set by hand and sides that change hands.
 
+local Random = require("src.random")
 local Session = require("src.session")
 local T = require("tests.support")
 
@@ -19,7 +20,7 @@ local function numbers(...)
 end
 
 local function playground(cyan, orange, random)
-  return Session.new({ kind = "playground", sides = { cyan, orange }, random = random or numbers() })
+  return Session.new({ kind = "playground", sides = { cyan, orange }, random = random or numbers(), pickup_random = Random.new(1) })
 end
 
 -- Steps `session` until an event of `type`; returns it, how long it took and the events' types so far.
@@ -88,40 +89,40 @@ tests["serving again starts from the centre at a Serve's speed, with a new Rally
   session:set_steps(4)
   until_event(session, "return")
   session:serve_again()
-  T.same_list({ session.ball.x, session.ball.prev_x, session.ball.vx, session.rally.length }, { 0, 0, 0, 0 })
+  T.same_list({ session.balls[1].x, session.balls[1].prev_x, session.balls[1].vx, session.rally.length }, { 0, 0, 0, 0 })
   until_event(session, "served")
-  T.equal(math.abs(session.ball.vx), 7.5)
+  T.equal(math.abs(session.balls[1].vx), 7.5)
 end
 
 tests["the speed set by hand is the Ball's at once, whichever way it flies, and stays after an end Wall"] = function()
   local session = playground("player", "empty")
   until_event(session, "served")
-  local along = session.ball.vz
+  local along = session.balls[1].vz
   session:set_steps(2)
-  T.same_list({ session.ball.vx, session.ball.vz }, { -15, along })
+  T.same_list({ session.balls[1].vx, session.balls[1].vz }, { -15, along })
   until_event(session, "return")
   session:set_steps(1)
-  T.equal(session.ball.vx, 11.25)
+  T.equal(session.balls[1].vx, 11.25)
   until_event(session, "end_wall")
-  T.equal(session.ball.vx, -11.25)
+  T.equal(session.balls[1].vx, -11.25)
 end
 
 tests["a Ball waiting to be served stays put as its speed is set, and leaves at that speed"] = function()
   local session = playground("player", "empty")
   session:set_steps(2)
-  T.equal(session.ball.vx, 0)
+  T.equal(session.balls[1].vx, 0)
   until_event(session, "served")
-  T.equal(session.ball.vx, -15)
+  T.equal(session.balls[1].vx, -15)
 end
 
 tests["a Blocked Ball keeps its slowness when the speed is set, until it meets a Paddle or an end Wall"] = function()
   local session = playground("player", "empty")
   until_event(session, "served")
-  session.rally.blocked = true
+  session.balls[1].blocked = true
   session:set_steps(4)
-  T.equal(session.ball.vx, -7.5)
+  T.equal(session.balls[1].vx, -7.5)
   until_event(session, "return")
-  T.equal(session.ball.vx, 22.5)
+  T.equal(session.balls[1].vx, 22.5)
 end
 
 tests["the speed set by hand stays between a Serve's and 20 Speed steps above it"] = function()
@@ -134,7 +135,7 @@ end
 
 tests["changing who plays a side leaves the list the Session was given as it was"] = function()
   local sides = { "player", "cpu" }
-  local session = Session.new({ kind = "playground", sides = sides, random = numbers() })
+  local session = Session.new({ kind = "playground", sides = sides, random = numbers(), pickup_random = Random.new(1) })
   session:change_hands(CYAN, "empty")
   T.same_list(session.sides, { "empty", "cpu" })
   T.same_list(sides, { "player", "cpu" })
@@ -159,7 +160,7 @@ end
 tests["an empty side's Paddle neither moves nor touches the Ball, and comes back where it was"] = function()
   local session = playground("player", "empty")
   until_event(session, "served")
-  local ball = session.ball
+  local ball = session.balls[1]
   ball.x, ball.z, ball.vx, ball.vz = 12, 0, 10, 0 -- straight at orange's Paddle
   local _, _, seen = until_event(session, "end_wall", { IDLE, { dir = 1, fire = false } })
   T.same_list(seen, { "end_wall" })
@@ -176,7 +177,7 @@ end
 local function rest_on_cyan(session, steps)
   local touches, firsts = 0, 0
   for _ = 1, steps do
-    local ball, paddle = session.ball, session.paddles[CYAN]
+    local ball, paddle = session.balls[1], session.paddles[CYAN]
     ball.x, ball.z, ball.vx, ball.vz = -14 - 0.79, paddle.z, 0.1, 0
     for _, event in ipairs(session:step({ IDLE, IDLE }, DT)) do
       if event.type == "side_touch" then
@@ -199,12 +200,13 @@ tests["a Ball resting against a Paddle that changes hands stays one Side touch"]
   T.equal(session.rally.length, 1, "Returns")
 end
 
-tests["only the Playground can be served again, sped up by hand or change hands"] = function()
-  local match = Session.new({ kind = "match", sides = { "player", "cpu" }, random = numbers() })
+tests["only the Playground can be served again, sped up by hand, change hands or have its Pick-up chosen"] = function()
+  local match = Session.new({ kind = "match", sides = { "player", "cpu" }, random = numbers(), pickup_random = Random.new(1) })
   for name, call in pairs({
     serve_again = function() match:serve_again() end,
     set_steps = function() match:set_steps(3) end,
     change_hands = function() match:change_hands(CYAN, "cpu") end,
+    choose_pickup = function() match:choose_pickup("shield") end,
   }) do
     T.ok(not pcall(call), name .. " in a Match")
   end

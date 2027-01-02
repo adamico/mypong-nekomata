@@ -12,23 +12,22 @@ local Online = {}
 Online.SETTINGS = {
   server = "wss://leaderboard.nekomata-engine.workers.dev",
   game_id = "com.kc00l.mypong", -- as in main.lua and the server's src/games.js
-  rules = 1, -- raise it, there first, when Points are earned another way: each has a list of its own
+  -- Raise it, there first, when Points are earned another way: each has a list of its own, and the Highscore starts again.
+  rules = 2, -- 2 since Pick-ups
 }
 Leaderboard.setup(Online.SETTINGS) -- out here, not in `_init`: a live reload forgets it, and runs this again
 
 -- A Session never starts a connection.
 local OFFLINE_IN = { play = true, attract = true } -- by scene
 
--- What version 1.1.0 kept, as the library keeps it. It had one rules version, and saved it nowhere.
+-- What version 1.1.0 kept of the player, as the library keeps it. The Points that waited were made under rules version 1.
 local function from_1_1_0(found)
   local identity = type(found.identity) == "table" and found.identity or {}
-  local unposted = type(found.unposted) == "table" and found.unposted or {}
   return {
     player = {
       posting = identity.posting, letters = identity.letters, id = identity.id, waiting = identity.waiting,
       refused = { identity.refused },
     },
-    unsent = { score = unposted.points, seconds = unposted.seconds, rules = 1 },
   }
 end
 

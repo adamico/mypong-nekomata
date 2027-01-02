@@ -5,7 +5,8 @@ local Adaptive = require("src.adaptive")
 local Online = require("src.online")
 
 ---@class Saved
----@field highscore integer 0 until there is one
+---@field rules integer       the rules version its Highscore was made under (ADR-0022)
+---@field highscore integer 0 until there is one under these rules
 ---@field cpu_level integer in src/cpu_levels.lua, or Adaptive.LEVEL
 ---@field adaptive Adaptive.Kept what the Adaptive CPU level has learnt
 ---@field mouse_player integer who has the mouse, 0 for no one
@@ -21,7 +22,11 @@ end
 -- Each entry's default, and `read`, which returns the value saved, or nil if it's damaged.
 -- It's given everything found too, for an entry that had another name in an earlier version.
 local ENTRIES = {
-  highscore = { default = 0, read = function(value) return whole_number(value, 0, math.maxinteger) end },
+  rules = { read = function() return Online.SETTINGS.rules end },
+  -- One made under other rules is dropped. Up to 1.1.1, which had no Pick-ups, the rules version wasn't saved.
+  highscore = { default = 0, read = function(value, found)
+    return found.rules == Online.SETTINGS.rules and whole_number(value, 0, math.maxinteger) or nil
+  end },
   cpu_level = { default = 2, read = function(value) return whole_number(value, 1, Adaptive.LEVEL) end }, -- Club
   adaptive = { read = function(value) return Adaptive.new(value):kept() end }, -- piece by piece, with its own defaults
   mouse_player = { default = 0, read = function(value) return whole_number(value, 0, 2) end },

@@ -2,6 +2,7 @@
 
 local Activity = require("src.activity")
 local Devices = require("src.devices")
+local Online = require("src.online")
 local Saved = require("src.saved")
 local T = require("tests.support")
 
@@ -39,7 +40,7 @@ tests["going back to the title abandons the Match and leaves the Highscore alone
   with_menu(function(PauseMenu, items)
     local real_state = State
     State = {
-      time = 0, saved = Saved.from({ highscore = 40 }), activity = Activity.new(), devices = Devices.new(),
+      time = 0, saved = Saved.from({ rules = Online.SETTINGS.rules, highscore = 40 }), activity = Activity.new(), devices = Devices.new(),
       setup = { kind = "match", sides = { "player", "cpu" } },
     }
     local ok, message = pcall(function()

@@ -16,7 +16,7 @@ local tests = {}
 local function attract(seed)
   local random = Random.new(seed)
   local cpu_sides = CpuSides.new({ kind = "attract", sides = BOTH_CPU, level = 2, random = random })
-  return cpu_sides, Session.new({ kind = "attract", sides = BOTH_CPU, random = random })
+  return cpu_sides, Session.new({ kind = "attract", sides = BOTH_CPU, random = random, pickup_random = Random.new(1) })
 end
 
 local function skills(cpu_sides)

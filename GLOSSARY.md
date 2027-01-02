@@ -33,7 +33,7 @@ A Pick-up that closes its collector's end of the Court, behind the Paddle, for o
 _Avoid_: Barrier, guard, extra Wall
 
 **Shield save**:
-The Ball bouncing back off a Shield, which uses it up. It isn't a Return, and it ends the Fire look.
+The Ball bouncing back off a Shield, which uses it up. It isn't a Return, and it ends the Fire look. The Ball goes back through its player's own Paddle.
 _Avoid_: Block, Return, rescue
 
 **Magnet**:
@@ -46,7 +46,7 @@ _Avoid_: Grab, hold, stick
 
 **Long Paddle**:
 A Pick-up that makes its collector's Paddle longer, its segments with it, until the Rally ends.
-_Avoid_: Big Paddle, stretch, grow
+_Avoid_ (as its name): Big Paddle, stretch, grow
 
 **Split**:
 A Pick-up that makes the Ball two, both flying on towards the collector's opponent at different angles. They share the Rally, and each has its own Fire look and Block.
@@ -91,7 +91,7 @@ A Serve that goes past the receiving player with no Return; the opponent earns b
 _Avoid_: Missed serve, let
 
 **Points**:
-What a player earns on every Miss for their Returns in that Rally: the full rate per Return when the opponent missed, half the rate when they missed themselves; plus a bonus for every Ace the opponent concedes.
+What a player earns on every Miss for their Returns in that Rally: the full rate per Return when the opponent missed, half the rate when they missed themselves; plus a bonus for every Ace and every Lost Ball the opponent concedes.
 _Avoid_: Score, prize
 
 **Match**:
@@ -127,15 +127,15 @@ The machine playing one Paddle in a one-player Match, either side in the Playgro
 _Avoid_: AI, computer, bot
 
 **CPU level**:
-How well the CPU opponent plays: Rookie, Club, Pro or Champion, each reacting faster, reading the Ball's arrival better, moving faster and playing Placed shots, Ricochets and Smashes more often than the one before; or Adaptive, which steps up each time it Misses or is Aced and eases off each time its opponent is, and leans towards the Shots, and the side of its opponent, that have made its opponent Miss.
+How well the CPU opponent plays: Rookie, Club, Pro or Champion, each reacting faster, reading the Ball's arrival better, moving faster and playing Placed shots, Ricochets and Smashes more often than the one before; or Adaptive, which steps up each time it Misses or is Aced and eases off each time its opponent is, and leans towards the Shots, and the side of its opponent, that have made its opponent Miss or let a Lost Ball past.
 _Avoid_: Difficulty, skill, AI level, Ace (an Ace is a Serve)
 
 **Shot**:
-What the CPU opponent decides to play as the Ball comes at it: a Plain Return, a Smash, a Placed shot or a Ricochet. The Adaptive CPU level counts a Shot as it met the Ball, not as decided: a Smash wound up too late or a Block counts as a Plain Return, and any touch of the Paddle's side as a Ricochet.
+What the CPU opponent decides to play as the Ball comes at it: a Plain Return, a Smash, a Placed shot or a Ricochet. The Adaptive CPU level counts a Shot as it met the Ball, not as decided: a Smash wound up too late or a Block counts as a Plain Return, and any touch of the Paddle's side as a Ricochet. Once it holds a Catch it decides again, between a Placed shot and a Smash, and lets go within a second.
 _Avoid_: Move, play, tactic
 
 **Placed shot**:
-A Return whose segment and English are chosen to send the Ball where the opposing Paddle is not.
+A Return whose segment and English are chosen to send the Ball where the opposing Paddle is not, or through the waiting Pick-up.
 _Avoid_: Aimed shot, angle shot
 
 **Ricochet**:
@@ -143,11 +143,11 @@ A Return off a Paddle's end: the Ball is let pass just beside the face, then the
 _Avoid_: Side shot, bank shot, edge hit
 
 **Highscore**:
-The most Points the player has finished a one-player Match with, won or lost, kept from one visit to the next. Two-player Matches, abandoned Matches, the Playground and Attract mode never change it.
+The most Points the player has finished a one-player Match with, won or lost, kept from one visit to the next. It starts again in a version that earns Points another way, as the Online leaderboard does. Two-player Matches, abandoned Matches, the Playground and Attract mode never change it.
 _Avoid_: Best, record, hi-score
 
 **Online leaderboard**:
-The best Points in a one-player Match of every player who posts, kept by a server and shown as a top 10. Each player has one entry, under their Letters. What counts for the Highscore counts there.
+The best Points in a one-player Match of every player who posts, kept by a server and shown as a top 10. Each player has one entry, under their Letters. A version that earns Points another way starts a new one. What counts for the Highscore counts there.
 _Avoid_: High scores, ranking, online Highscore
 
 **Letters**:
@@ -163,7 +163,7 @@ A Match the CPU opponent plays against itself, both sides Adaptive, shown while 
 _Avoid_: Demo, screensaver, autoplay
 
 **Playground**:
-Practice outside any Match: no Points and no Serves left, both ends of the Court closed by Walls, and the Rally's speed set by hand, carried from one Rally to the next. Each side is played by a player, the CPU opponent or no one (an empty side), changed while it runs.
+Practice outside any Match: no Points and no Serves left, both ends of the Court closed by Walls, and the Rally's speed set by hand, carried from one Rally to the next. Pick-ups don't appear by themselves: the kind chosen by hand waits on the Net, and comes back after it's collected. Each side is played by a player, the CPU opponent or no one (an empty side), changed while it runs.
 _Avoid_: Practice mode, sandbox, free play
 
 ## Ball control
@@ -213,7 +213,7 @@ A Return made in a Swing's forward swing off the Forward half, which gives way a
 _Avoid_: Mishit, Miss (the Ball leaving the Court), dud, soft shot, drop shot, guard, parry
 
 **Stagger**:
-A Paddle locked upright for a few moments, unable to move or Twist, after a Smash fast enough meets it with a Plain Return or its side; only a Smash or a Block answers one without it. The Ball still goes back.
+A Paddle locked upright for a few moments, unable to move or Twist, after a Smashed Ball meets it with a Plain Return or its side, if that Ball itself flies fast enough across the Court; only a Smash or a Block answers one without it. The Ball still goes back.
 _Avoid_: Stun, recoil, jolt
 
 ## Input
@@ -229,7 +229,7 @@ All of the game's Sound effects and its Music, each with its own volume for play
 _Avoid_: Audio
 
 **Sound effect**:
-A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger or Serve) or one step in a menu: moving, confirming or going back.
+A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, Shield save, Catch or Lost Ball) or one step in a menu: moving, confirming or going back.
 _Avoid_: SFX (in prose), beep, jingle
 
 **Music**:

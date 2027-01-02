@@ -4,7 +4,6 @@ local Clock = require("src.clock")
 local Controls = require("src.controls")
 local Devices = require("src.devices")
 local Flick = require("src.flick")
-local Measures = require("src.measures")
 local Mouse = require("src.mouse")
 local Paddle = require("src.paddle")
 local T = require("tests.support")
@@ -144,7 +143,7 @@ local function with_kept_mouse(play)
     function hand.move(pixels)
       device.moved, device.y = pixels, util.clamp(device.y + pixels, 0, 2 * MIDDLE_Y - 1)
       clock:advance(1 / 60, Controls.read(NO_GAMEPAD, ONE_PLAYER, mouse, paddles), function(inputs, step)
-        inputs = flick:inputs({ hitstop = 0 }, inputs)
+        inputs = flick:inputs({ hitstop = 0, paddles = paddles }, inputs)
         if hand.paddle:step(inputs[1], step).began then table.insert(hand.twists, inputs[1].dir) end
       end)
     end
@@ -214,9 +213,21 @@ tests["flicks the same way each begin a Twist, and the Paddle still reaches both
     end
     for _ = 1, 6 do hand.flick(-60) end
     for _ = 1, 20 do hand.move(-UNIT) end
-    T.near(hand.paddle.z, -Measures.PADDLE_MAX_Z, CLOSE)
+    T.near(hand.paddle.z, -7.5, CLOSE)
     for _ = 1, 20 do hand.move(UNIT) end
-    T.near(hand.paddle.z, Measures.PADDLE_MAX_Z, CLOSE)
+    T.near(hand.paddle.z, 7.5, CLOSE)
+  end)
+end
+
+tests["the mouse takes a longer Paddle to both Walls and no further, and back as soon as it turns"] = function()
+  with_kept_mouse(function(hand)
+    hand.paddle:resize(3.15)
+    for _, way in ipairs({ -1, 1 }) do
+      for _ = 1, 20 do hand.move(way * UNIT) end
+      T.near(hand.paddle.z, way * 6.45, CLOSE)
+      hand.move(-way * UNIT)
+      T.near(hand.paddle.z, way * 5.45, CLOSE)
+    end
   end)
 end
 

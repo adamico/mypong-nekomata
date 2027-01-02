@@ -5,6 +5,7 @@
 local Colours = require("src.colours")
 local Effects = require("sounds.effects")
 local Measures = require("src.measures")
+local PLAYER_NAMES = require("src.player_names")
 local Text = require("src.text")
 local View = require("src.view")
 
@@ -85,6 +86,11 @@ local REACTIONS = {
   swing = function(feedback, event) play(feedback, "swing", { pan = paddle_pan(event.paddle) }) end,
   wall = function(feedback, event) play(feedback, "wall_bounce", { pan = pan(event.x) }) end,
   end_wall = function(feedback, event) play(feedback, "wall_bounce", { pan = event.side }) end,
+  shield_save = function(feedback, event) play(feedback, "shield_save", { pan = event.side }) end,
+  catch = function(feedback, event) play(feedback, "catch", { pan = pan(event.x) }) end,
+  let_go = function() end, -- its Return sounds
+  pickup_appeared = function(feedback) play(feedback, "pickup_appeared") end,
+  pickup_collected = function(feedback) play(feedback, "pickup_collected") end,
   ["return"] = function(feedback, event, session)
     local effect = event.kind == "plain" and "plain_return" or event.kind
     play(feedback, effect, {
@@ -100,6 +106,13 @@ local REACTIONS = {
   miss = function(feedback, event, session)
     play(feedback, is_lost(event, session.sides) and "miss" or "rally_won", { pan = event.side })
     play_points(feedback, event)
+  end,
+  split = function() end, -- collecting it has just sounded
+  lost_ball = function(feedback, event)
+    play(feedback, "ace", { pan = event.side }) -- it pays the same
+    play_points(feedback, event)
+    local winner = 3 - event.player
+    Feedback.notice(feedback, ("LOST BALL: %s +%d"):format(PLAYER_NAMES[winner], event.earned[winner]))
   end,
   extra_serve = function(feedback)
     play(feedback, "opening", { arrival = 3 }) -- the Ball arrives once more

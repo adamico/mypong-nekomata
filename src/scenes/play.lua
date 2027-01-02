@@ -15,6 +15,7 @@ local Hitboxes = require("src.hitboxes")
 local Impact = require("src.impact")
 local Leaderboard = require("libraries.leaderboard")
 local Mouse = require("src.mouse")
+local PickupView = require("src.pickup_view")
 local Playground = require("src.playground")
 local PlaygroundHud = require("src.playground_hud")
 local Random = require("src.random")
@@ -26,7 +27,10 @@ local Play = {}
 
 function Play.enter(state)
   local setup = state.setup
-  local options = { kind = setup.kind, sides = setup.sides, random = Random.new(math.random(0, 0xffffffff)) }
+  local options = {
+    kind = setup.kind, sides = setup.sides, random = Random.new(math.random(0, 0xffffffff)),
+    pickup_random = Random.new(math.random(0, 0xffffffff)),
+  }
   state.cpu_sides = CpuSides.from_saved(options, state.saved) -- before the Session: see there
   state.session = Session.new(options)
   state.clock, state.hud = Clock.new(), Hud.new()
@@ -91,7 +95,9 @@ function Play.draw(state)
   View.draw_net(session)
   Hud.draw_on_floor(session)
   if playground then PlaygroundHud.draw_on_floor(state.playground_hud, session) end
-  Impact.draw_under(state.impact, state.time)
+  PickupView.draw(session, state.time)
+  -- In a Smash's hitstop nothing moves, the trails neither.
+  Impact.draw_under(state.impact, session.hitstop > 0 and 1 or blend, state.time)
   View.draw_pieces(session, state.impact.paddles, blend, state.time)
   Impact.draw_over(state.impact)
   if playground and state.show_hitboxes then Hitboxes.draw(session) end

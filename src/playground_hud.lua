@@ -21,6 +21,7 @@ local WHO = { player = "player", cpu = "CPU", empty = "empty" }
 
 ---@class PlaygroundHud
 ---@field speed? number the Ball's across the Court, while it's in flight
+---@field ball? Ball   the one it's of: the first in play
 ---@field mark? { by: number, left: number } how much it last changed by, and how long that still shows
 
 ---@return PlaygroundHud
@@ -28,10 +29,13 @@ function PlaygroundHud.new()
   return {}
 end
 
--- One frame of `dt`. A Serve's launch and its end aren't changes.
+-- One frame of `dt`. A Serve's launch and its end aren't changes, nor is a Catch until the Ball leaves, nor showing
+-- another Ball's.
 function PlaygroundHud.update(hud, session, dt)
-  local before, now = hud.speed, session.phase == "rally" and math.abs(session.ball.vx) or nil
-  hud.speed = now
+  local ball = session.balls[1]
+  local before = ball == hud.ball and hud.speed or nil
+  local now = session.phase == "rally" and (ball.catch and before or math.abs(ball.vx)) or nil
+  hud.speed, hud.ball = now, ball
   local mark = hud.mark
   if mark then
     mark.left = mark.left - dt
@@ -80,7 +84,7 @@ function PlaygroundHud.draw_around(session, cpu_level, devices)
   centred_prompt({
     Controls.prompt_or_key(devices, "serve_again"), "serve again ", Controls.prompt_or_key(devices, "speed"), "speed ",
     Controls.prompt_or_key(devices, "cpu_level"), "CPU: " .. CpuLabel.name(cpu_level) .. " ",
-    Controls.prompt_or_key(devices, "hitboxes"), "hitboxes ", Controls.prompt_or_key(devices, "title"), "title",
+    Controls.prompt_or_key(devices, "pickup"), "Pick-up ", Controls.prompt_or_key(devices, "hitboxes"), "hitboxes ", Controls.prompt_or_key(devices, "title"), "title",
   }, View.WIDTH / 2, CONTROLS_Y, Colours.WALL)
 end
 

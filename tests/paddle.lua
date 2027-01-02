@@ -34,6 +34,27 @@ tests["a Paddle stops at the end of the Court, 7.5 from the middle"] = function(
   T.equal(paddle.z, -7.5)
 end
 
+tests["a longer Paddle stops with its end at the Wall, and a shorter one goes nearer"] = function()
+  for half_h, limit in pairs({ [3.15] = 6.45, [1.1] = 8.5 }) do
+    local paddle = Paddle.new(T.RIGHT)
+    paddle:resize(half_h)
+    hold(paddle, { dir = DOWN }, 2)
+    T.near(paddle.z, limit, 1e-9)
+    hold(paddle, { dir = UP }, 2)
+    T.near(paddle.z, -limit, 1e-9)
+  end
+end
+
+tests["a Paddle that grows beside a Wall moves in to stay inside the Court, and the other keeps its length"] = function()
+  local paddle, other = Paddle.new(T.LEFT), Paddle.new(T.RIGHT)
+  hold(paddle, { dir = UP }, 2)
+  hold(other, { dir = UP }, 2)
+  paddle:resize(3.15)
+  T.near(paddle.z, -6.45, 1e-9)
+  hold(other, { dir = UP }, DT)
+  T.equal(other.z, -7.5)
+end
+
 tests["reversing on the keys starts again from a standstill"] = function()
   local paddle = Paddle.new(T.LEFT)
   hold(paddle, { dir = DOWN }, 0.2)

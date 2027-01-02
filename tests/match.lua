@@ -37,6 +37,19 @@ tests["a Miss pays the full rate to the opponent, half to the player who missed,
   T.equal(match.serves_left, 8)
 end
 
+tests["a Lost Ball pays the opponent the bonus and uses no Serve, even in an Extra Serve"] = function()
+  local match = Match.new()
+  T.same_list(match:lost_ball(CYAN).earned, { 0, 50 })
+  T.same_list(match:points(), { 0, 50 })
+  T.equal(match.serves_left, 9)
+  match = Match.new()
+  to_extra_serve(match)
+  match:lost_ball(ORANGE)
+  T.equal(match.winner, nil, "the Rally goes on")
+  match:ball_left(ORANGE, { 1, 1 })
+  T.equal(match.winner, CYAN)
+end
+
 tests["an Ace pays the bonus to the server and uses no Serve"] = function()
   local match = Match.new()
   local outcome = match:ball_left(CYAN, { 0, 0 })

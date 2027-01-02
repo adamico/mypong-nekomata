@@ -3,6 +3,7 @@
 local Adaptive = require("src.adaptive")
 local CpuLevels = require("src.cpu_levels")
 local CpuSides = require("src.cpu_sides")
+local KINDS = require("src.pickup_kinds")
 local Playground = require("src.playground")
 local Random = require("src.random")
 local Session = require("src.session")
@@ -17,7 +18,7 @@ local tests = {}
 -- A Playground as it starts from the title, with what its controls change.
 local function new_run(cpu_level)
   local random = Random.new(3)
-  local session = Session.new({ kind = "playground", sides = { "player", "cpu" }, random = random })
+  local session = Session.new({ kind = "playground", sides = { "player", "cpu" }, random = random, pickup_random = Random.new(1) })
   local saved = { highscore = 120, cpu_level = cpu_level or 2 }
   return {
     session = session, saved = saved,
@@ -101,6 +102,20 @@ tests["the hitboxes show and hide"] = function()
   T.equal(run.show_hitboxes, true)
   T.equal(Playground.control(run, "hitboxes").notice, "HITBOXES OFF")
   T.equal(run.show_hitboxes, false)
+end
+
+tests["the Pick-up on the Net goes from none through each kind, and back to none"] = function()
+  local run = new_run()
+  step(run, 1)
+  T.equal(run.session.pickups.waiting, nil, "as it starts")
+  for _, kind in ipairs(KINDS) do
+    T.equal(Playground.control(run, "pickup").notice, "PICK-UP: " .. kind.name:upper())
+    step(run, 2 * DT)
+    T.equal(run.session.pickups.waiting.kind, kind.key)
+  end
+  T.equal(Playground.control(run, "pickup").notice, "PICK-UP: NONE")
+  step(run, 2 * DT)
+  T.equal(run.session.pickups.waiting, nil)
 end
 
 tests["leaving goes to the title"] = function()

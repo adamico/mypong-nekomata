@@ -1,4 +1,4 @@
--- A Paddle at its end of the Court: how it moves, how it's turned, and where a point of the
+-- A Paddle at its end of the Court: how long it is, how it moves, how it's turned, and where a point of the
 -- Court is on it.
 
 local JsMath = require("src.js_math")
@@ -6,7 +6,7 @@ local Measures = require("src.measures")
 local Stroke = require("src.stroke")
 
 local clamp, sign = JsMath.clamp, JsMath.sign
-local PADDLE_X, PADDLE_MAX_Z = Measures.PADDLE_X, Measures.PADDLE_MAX_Z
+local PADDLE_X = Measures.PADDLE_X
 
 ---@class Paddle.Input
 ---@field dir integer    where its player points: -1 up, 0 or 1 down
@@ -18,6 +18,7 @@ local PADDLE_X, PADDLE_MAX_Z = Measures.PADDLE_X, Measures.PADDLE_MAX_Z
 ---@field side integer    -1 (left, cyan) or 1 (right, orange)
 ---@field player integer  1 (cyan) or 2 (orange)
 ---@field stroke Stroke
+---@field half_h number   half its length: change it with `resize`
 ---@field z number        its centre, along its end of the Court
 ---@field vz number
 ---@field prev_z number   where it was at the start of the last step: the drawing blends from here
@@ -33,8 +34,38 @@ local TWIST_SLOPE = { 0, 0.12, 0.25, 0.36 }
 
 function Paddle.new(side)
   return setmetatable({
-    side = side, player = side < 0 and 1 or 2, stroke = Stroke.new(), z = 0, vz = 0, prev_z = 0, prev_rot = 0,
+    side = side, player = side < 0 and 1 or 2, stroke = Stroke.new(), half_h = Measures.PADDLE_HALF_H,
+    z = 0, vz = 0, prev_z = 0, prev_rot = 0,
   }, Paddle)
+end
+
+-- Makes the Paddle `half_h` long either side of its centre. Beside a Wall it moves in at once, to stay inside the Court.
+---@param half_h number
+function Paddle:resize(half_h)
+  self.half_h = half_h
+  self.z, self.prev_z = self:within_reach(self.z), self:within_reach(self.prev_z)
+end
+
+-- How far from the middle its centre can go, up or down the Court.
+function Paddle:max_z()
+  return Measures.HALF_H - self.half_h
+end
+
+-- The nearest its centre can go to `z`.
+function Paddle:within_reach(z)
+  return clamp(z, -self:max_z(), self:max_z())
+end
+
+-- Up or down towards `z`, or still once within `tight` of it, as a player on the keys would press.
+---@return integer
+function Paddle:way_to(z, tight)
+  local off = self:within_reach(z) - self.z
+  return math.abs(off) > tight and sign(off) or 0
+end
+
+-- Its body is a capsule: how long the line along it is, either side of its centre.
+function Paddle:capsule_half()
+  return self.half_h - Measures.CAPSULE_R
 end
 
 -- A Paddle's speed one step on, pushed `dir` on the keys, capped at `top`.
@@ -106,7 +137,7 @@ function Paddle:step(input, dt)
   if dir == 0 or sign(self.vz) ~= dir then self.vz = 0 end
   if dir ~= 0 then self.vz = accelerate(self.vz, dir, Paddle.SPEED * (input.hustle or 1), dt) end
   local wanted = self.z + self.vz * dt
-  self.z = clamp(wanted, -PADDLE_MAX_Z, PADDLE_MAX_Z)
+  self.z = self:within_reach(wanted)
   if self.z ~= wanted then self.vz = 0 end
   return outcome
 end

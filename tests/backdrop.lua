@@ -11,7 +11,7 @@ local FRAME = 1 / 60
 local tests = {}
 
 local function new_match()
-  return Session.new({ kind = "match", sides = { "player", "player" }, random = Random.new(1) })
+  return Session.new({ kind = "match", sides = { "player", "player" }, random = Random.new(1), pickup_random = Random.new(1) })
 end
 
 -- Runs `session` and its Backdrop until the phase is `phase`.

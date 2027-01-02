@@ -1,8 +1,9 @@
 -- The weight of a Return, a Wall bounce or a Miss: turns the Session's events into sparks, ripples and shake, and into how a
--- Paddle squashes and gives way. It only reads the Session. Its state is the `impact` table from
+-- Paddle squashes, gives way and grows. It only reads the Session. Its state is the `impact` table from
 -- `Impact.new`, kept in `State`.
 
 local Colours = require("src.colours")
+local Growth = require("src.growth")
 local Measures = require("src.measures")
 local Ripples = require("src.ripples")
 local Sparks = require("src.sparks")
@@ -18,12 +19,12 @@ local SQUASH_T, GIVE_T, FLASH_T = 0.2, 0.28, 0.07 -- seconds
 local QUARTER = math.pi / 2
 -- How long each shake lasts, in seconds, and how far it goes, in pixels: a Smash's by its wind-up.
 local SMASH_SHAKES = { { 0.16, 2 }, { 0.2, 3 }, { 0.26, 4.5 } }
-local STAGGER_SHAKE, MISS_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }
+local STAGGER_SHAKE, MISS_SHAKE, SAVE_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }, { 0.2, 2.5 }
 
 function Impact.new()
   return {
-    sparks = {}, ripples = {}, trail = {}, flashes = {}, shaking = { left = 0, most = 0 },
-    paddles = { { squash = 0, give = 0 }, { squash = 0, give = 0 } },
+    sparks = {}, ripples = {}, trails = {}, flashes = {}, shaking = { left = 0, most = 0 },
+    paddles = { { squash = 0, give = 0, growth = Growth.new() }, { squash = 0, give = 0, growth = Growth.new() } },
   }
 end
 
@@ -79,7 +80,7 @@ local RETURNS = {
   end,
 }
 
--- The Ball left the Court: sparks fly back in, in the colour of the player it went for.
+-- A Ball left the Court: sparks fly back in, in the colour of the player it went for.
 local function ball_left(impact, event)
   local x, colour = event.side * Measures.HALF_W, View.PADDLE_COLOURS[3 - event.player]
   shake(impact, MISS_SHAKE)
@@ -100,8 +101,8 @@ local LOOKS = {
       })
     end
   end,
-  ball_in = function(impact, _, session)
-    Ripples.start(impact.ripples, session.ball.x, session.ball.z, 20, Colours.WHITE)
+  ball_in = function(impact, event)
+    Ripples.start(impact.ripples, event.ball.x, event.ball.z, 20, Colours.WHITE)
   end,
   wall = function(impact, event)
     Ripples.start(impact.ripples, event.x, event.z, 18, Colours.WALL)
@@ -117,6 +118,27 @@ local LOOKS = {
       x = x, z = event.z, count = 6, colours = WALL, speed = 12, life = 0.3,
       towards = event.side < 0 and 0 or math.pi, spread = 1.2,
     })
+    local gone = event.gone
+    if gone then Ripples.start(impact.ripples, gone.x, gone.z, 20, Colours.WHITE) end
+  end,
+  shield_save = function(impact, event)
+    local x, colour = event.side * Measures.HALF_W, View.PADDLE_COLOURS[event.player]
+    shake(impact, SAVE_SHAKE)
+    Ripples.start(impact.ripples, x, event.z, 50, colour)
+    Sparks.throw(impact.sparks, {
+      x = x, z = event.z, count = 30, colours = { colour, Colours.WHITE }, speed = 24, life = 0.5,
+      towards = event.side < 0 and 0 or math.pi, spread = QUARTER,
+    })
+  end,
+  pickup_appeared = function(impact, event) Ripples.start(impact.ripples, 0, event.z, 30, Colours.YELLOW) end,
+  pickup_collected = function(impact, event)
+    local colour = View.PADDLE_COLOURS[event.player]
+    Ripples.start(impact.ripples, 0, event.z, 44, colour)
+    Sparks.throw(impact.sparks, { x = 0, z = event.z, count = 24, colours = { colour }, speed = 20, life = 0.5 })
+  end,
+  catch = function(impact, event)
+    squash(impact, event.paddle, 0.4)
+    Ripples.start(impact.ripples, event.x, event.z, 26, Colours.MAGENTA)
   end,
   ["return"] = function(impact, event) RETURNS[event.kind](impact, event) end,
   side_touch = function(impact, event)
@@ -137,16 +159,20 @@ local LOOKS = {
   end,
   ace = ball_left,
   miss = ball_left,
+  lost_ball = ball_left,
 }
 
 -- A Smashed Ball sheds embers all along its way.
 local function shed_embers(impact, session)
-  if session.phase ~= "rally" or not session.rally.smashed or session.hitstop > 0 then return end
-  local ball = session.ball
-  Sparks.throw(impact.sparks, {
-    x = ball.x, z = ball.z, count = 1, colours = FIRE, speed = 5, life = 0.45,
-    drift_x = ball.vx * 0.15, drift_z = ball.vz * 0.15,
-  })
+  if session.phase ~= "rally" or session.hitstop > 0 then return end
+  for _, ball in ipairs(session.balls) do
+    if ball.smashed then
+      Sparks.throw(impact.sparks, {
+        x = ball.x, z = ball.z, count = 1, colours = FIRE, speed = 5, life = 0.45,
+        drift_x = ball.vx * 0.15, drift_z = ball.vz * 0.15,
+      })
+    end
+  end
 end
 
 -- Takes in the events of one step of `session`, just after it.
@@ -155,7 +181,8 @@ function Impact.react(impact, events, session)
     local look = LOOKS[event.type]
     if look then look(impact, event, session) end
   end
-  Trail.follow(impact.trail, session)
+  for player, paddle in ipairs(session.paddles) do Growth.follow(impact.paddles[player].growth, paddle) end
+  Trail.follow(impact.trails, session)
   shed_embers(impact, session)
 end
 
@@ -167,6 +194,7 @@ function Impact.update(impact, dt)
   for _, look in ipairs(impact.paddles) do
     look.squash = math.max(0, look.squash - dt / SQUASH_T)
     look.give = math.max(0, look.give - dt / GIVE_T)
+    Growth.update(look.growth, dt)
   end
   for i = #impact.flashes, 1, -1 do
     local flash = impact.flashes[i]
@@ -175,10 +203,10 @@ function Impact.update(impact, dt)
   end
 end
 
--- What lies under the Walls and the pieces in play. `time` is how long the game has run.
-function Impact.draw_under(impact, time)
+-- What lies under the Walls and the pieces in play, `blend` of the last step. `time` is how long the game has run.
+function Impact.draw_under(impact, blend, time)
   Ripples.draw(impact.ripples)
-  Trail.draw(impact.trail, time)
+  Trail.draw(impact.trails, blend, time)
 end
 
 -- What flies over them.

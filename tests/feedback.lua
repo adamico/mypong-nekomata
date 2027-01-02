@@ -71,8 +71,13 @@ tests["each sound comes from its place on the Court"] = function()
     { { type = "stagger", paddle = ORANGE }, at_orange },
     { { type = "miss", player = 2, side = 1, earned = { 0, 0 } }, 1 },
     { { type = "ace", side = -1, earned = { 0, 0 } }, -1 },
+    { { type = "lost_ball", player = 2, side = 1, earned = { 0, 0 } }, 1 },
+    { { type = "shield_save", player = 1, side = -1, z = 0 }, -1 },
+    { { type = "pickup_appeared", kind = "shield", z = 0 }, 0 },
+    { { type = "pickup_collected", kind = "shield", player = 1, z = 0 }, 0 },
+    { { type = "catch", paddle = ORANGE, x = 8, z = 0 }, 0.5 },
   }) do
-    T.near(sound_of(case[1]).options.pan, case[2], 1e-9, case[1].kind or case[1].type)
+    T.near(sound_of(case[1]).options.pan or 0, case[2], 1e-9, case[1].kind or case[1].type)
   end
 end
 
@@ -99,6 +104,12 @@ tests["only a lone player's own Miss sounds like a loss, not one that wins them 
   end
 end
 
+tests["a Lost Ball shows a notice of who it pays"] = function()
+  local feedback = Feedback.new({ silent = true })
+  Feedback.react(feedback, { { type = "lost_ball", player = CYAN.player, side = -1, earned = { 0, 50 } } }, {})
+  T.equal(feedback.notice.text, "LOST BALL: ORANGE +50")
+end
+
 tests["a silent one plays none of them, not even the Points' later on"] = function()
   local session = { rally = { steps = 0 }, sides = { "player", "cpu" } }
   local events = {
@@ -106,11 +117,14 @@ tests["a silent one plays none of them, not even the Points' later on"] = functi
     { type = "twist", paddle = CYAN }, { type = "wind_up", paddle = CYAN, step = 2 }, { type = "swing", paddle = CYAN },
     { type = "wall", x = 0, z = 9.6 }, { type = "end_wall", side = 1 }, touch(CYAN, true), { type = "stagger", paddle = CYAN },
     { type = "return", kind = "smash", wound = 3, paddle = CYAN, x = 0, z = 0 }, { type = "extra_serve" },
+    { type = "pickup_appeared", kind = "shield", z = 0 }, { type = "pickup_collected", kind = "shield", player = 1, z = 0 },
+    { type = "shield_save", player = 1, side = -1, z = 0 }, { type = "catch", paddle = CYAN, x = -13, z = 0 },
+    { type = "lost_ball", player = 2, side = 1, earned = { 50, 0 } },
     { type = "ace", side = 1, earned = { 50, 0 } }, { type = "miss", player = 2, side = 1, earned = { 20, 10 } },
     { type = "finished", winner = 1, points = { 70, 10 } },
   }
   local function at_first(step) return step == 1 and events or nil end
-  T.equal(#heard(120, at_first, session), #events + 3, "Sound effects of one that isn't, with the Points'")
+  T.equal(#heard(120, at_first, session), #events + 4, "Sound effects of one that isn't, with the Points'")
   T.equal(#heard(120, at_first, session, { silent = true }), 0, "Sound effects")
 end
 

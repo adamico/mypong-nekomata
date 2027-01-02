@@ -34,7 +34,7 @@ local CHOICES = {
 local PLAYGROUND = {
   { "cyan_side", input.KEY_1 }, { "orange_side", input.KEY_2 }, { "serve_again", input.KEY_R },
   { "faster", input.KEY_EQUAL }, { "slower", input.KEY_MINUS }, { "cpu_level", input.KEY_D },
-  { "hitboxes", input.KEY_H },
+  { "pickup", input.KEY_U }, { "hitboxes", input.KEY_H },
 }
 
 -- What moves through the menus. Enter isn't here: it opens Nekomata's pause menu.
@@ -50,7 +50,8 @@ local PROMPTS = {
   leaderboard = { "L" }, help = { "H" }, title = { "X" },
   menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
   move = { "W", "S" }, fire = { "Space" },
-  cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, hitboxes = { "H" },
+  cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, pickup = { "U" },
+  hitboxes = { "H" },
 }
 
 local ALL_KEYS = {}

@@ -4,6 +4,7 @@
 
 local CpuLabel = require("src.cpu_label")
 local CpuSides = require("src.cpu_sides")
+local KINDS = require("src.pickup_kinds")
 local PLAYER_NAMES = require("src.player_names")
 local Saved = require("src.saved")
 
@@ -32,6 +33,15 @@ local function speed_up(run, by)
   return { notice = ("SPEED %g"):format(rally.steps) .. (rally:smashes_stagger() and ": SMASHES STAGGER" or "") }
 end
 
+-- The kind after the one chosen: each in turn, then none.
+---@return PickupKind?
+local function next_pickup(chosen)
+  if not chosen then return KINDS[1] end
+  for i, kind in ipairs(KINDS) do
+    if kind.key == chosen then return KINDS[i + 1] end
+  end
+end
+
 -- What each control does, by the name src/controls.lua gives it.
 ---@type table<string, fun(run: table): Playground.Outcome>
 local CONTROLS = {
@@ -47,6 +57,11 @@ local CONTROLS = {
     Saved.change_cpu_level(run.saved, 1)
     run.cpu_sides = CpuSides.from_saved(run.session, run.saved)
     return { notice = "CPU: " .. CpuLabel.name(run.saved.cpu_level), changed = true }
+  end,
+  pickup = function(run)
+    local kind = next_pickup(run.session.pickups.chosen)
+    run.session:choose_pickup(kind and kind.key)
+    return { notice = "PICK-UP: " .. (kind and kind.name:upper() or "NONE") }
   end,
   hitboxes = function(run)
     run.show_hitboxes = not run.show_hitboxes

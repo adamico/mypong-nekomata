@@ -8,6 +8,7 @@ local Match = {}
 Match.__index = Match
 
 Match.POINTS_PER_RETURN, Match.ACE_BONUS, Match.SERVES = 10, 50, 9
+Match.LOST_BALL_BONUS = Match.ACE_BONUS -- ADR-0024
 Match.POINTS_AFTER_OWN_MISS = Match.POINTS_PER_RETURN // 2 -- per Return, for the player who missed
 
 function Match.new()
@@ -24,7 +25,18 @@ function Match:is_extra_serve()
   return self.serves_left == 0 and not self.winner
 end
 
--- The Ball left the Court past player `past`, after `returns` Returns by each player in that
+-- A Lost Ball left the Court past player `past`, with another still in play: the opponent earns the bonus, and no Serve
+-- left is used up. Returns what each player `earned`.
+---@param past integer
+function Match:lost_ball(past)
+  assert(not self.winner, "the Match is over")
+  local other, earned = 3 - past, { 0, 0 }
+  earned[other] = Match.LOST_BALL_BONUS
+  self.earned[other] = self.earned[other] + Match.LOST_BALL_BONUS
+  return { earned = earned }
+end
+
+-- The last Ball left the Court past player `past`, after `returns` Returns by each player in that
 -- Rally. No Return at all is an Ace: the opponent earns the bonus and the Serve is taken again.
 -- Otherwise it's a Miss: the full rate per Return to the opponent, half to `past`, and one of the
 -- Serves left used up. Returns whether it was an `ace` and

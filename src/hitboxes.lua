@@ -1,8 +1,9 @@
--- The Playground's hitboxes: the shapes the collisions of src/court.lua use, as outlines on the Court,
+-- The Playground's hitboxes: the shapes the collisions of src/court.lua and src/pickups.lua use, as outlines on the Court,
 -- drawn over the pieces in play where the rules have them now.
 
 local Colours = require("src.colours")
 local Measures = require("src.measures")
+local Pickups = require("src.pickups")
 local View = require("src.view")
 
 local Hitboxes = {}
@@ -19,7 +20,7 @@ end
 -- A Paddle's body, the capsule a Side touch is a touch of: its outline's corners, in order.
 ---@param paddle Paddle
 function Hitboxes.body(paddle)
-  local points, half, r = {}, Measures.CAPSULE_HALF, Measures.CAPSULE_R
+  local points, half, r = {}, paddle:capsule_half(), Measures.CAPSULE_R
   for _, way in ipairs({ 1, -1 }) do
     for i = 0, ROUND_STEPS do
       local angle = math.pi * i / ROUND_STEPS
@@ -37,7 +38,7 @@ function Hitboxes.face(paddle)
   local across, halves = -paddle.side * Measures.PADDLE_W / 2, {}
   for i, way in ipairs({ -1, 1 }) do
     halves[i] = {
-      from = on_court(paddle, across, 0), to = on_court(paddle, across, way * (Measures.PADDLE_HALF_H + Measures.BALL_R)),
+      from = on_court(paddle, across, 0), to = on_court(paddle, across, way * (paddle.half_h + Measures.BALL_R)),
       forward = paddle.stroke:is_turned() and way ~= paddle.stroke.face,
     }
   end
@@ -50,13 +51,29 @@ local function draw_line(from, to, alpha)
   gfx.line(x1, y1, x2, y2, Colours.RED, alpha)
 end
 
--- Those of the Ball and of each Paddle someone plays, once they have arrived.
+-- The circle of the Pick-up waiting, and the line of each Shield: both meet the Ball's own circle.
+local function draw_pickups(session)
+  local pickups = session.pickups
+  if pickups.waiting then
+    local x, y = View.to_screen(0, pickups.waiting.z)
+    gfx.circ(x, y, View.from_court_length(Pickups.R), Colours.RED)
+  end
+  for player, paddle in ipairs(session.paddles) do
+    local x = paddle.side * Measures.HALF_W
+    if pickups:has(player, "shield") then draw_line({ x = x, z = -Measures.HALF_H }, { x = x, z = Measures.HALF_H }, 1) end
+  end
+end
+
+-- Those of the Pick-ups, of each Ball and of each Paddle someone plays, once they have arrived.
 ---@param session Session
 function Hitboxes.draw(session)
-  local opening, ball = session.opening, session.ball
+  local opening = session.opening
+  draw_pickups(session)
   if opening:is_over() then
-    local x, y = View.to_screen(ball.x, ball.z)
-    gfx.circ(x, y, View.BALL_R, Colours.RED)
+    for _, ball in ipairs(session.balls) do
+      local x, y = View.to_screen(ball.x, ball.z)
+      gfx.circ(x, y, View.BALL_R, Colours.RED)
+    end
   end
   if not opening:paddles_are_in() then return end
   for _, paddle in ipairs(session:paddles_in_play()) do

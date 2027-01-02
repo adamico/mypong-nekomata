@@ -4,7 +4,7 @@ Pong with Twists, Smashes and Blocks: wind your Paddle up, let it swing back int
 
 ![A Rally against the CPU opponent: cyan winds up, Smashes the Ball and wins the Serve](docs/play.gif)
 
-Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua. It plays by the same rules as the [Omarchy version](https://github.com/adamico/omarchy-mypong-game), itself a version of the Commodore 64 game mypong.
+Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game engine for Lua. It began as a port of the [Omarchy version](https://github.com/adamico/omarchy-mypong-game), itself a version of the Commodore 64 game mypong.
 
 ## How to play
 
@@ -15,8 +15,9 @@ Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game eng
 - **Twist**: hold Fire with up or down, and the Paddle winds up on the spot. Let go just before the Ball arrives to Swing.
 - **Smash** with the lit half of the turned Paddle: the Rally speeds up for good, by more the longer you wound up. A fast enough Smash Staggers whoever can't Smash or Block it.
 - **Block** with the dark half: the Ball leaves slowly.
+- **Collect Pick-ups**: after every 6 Returns one appears on the Net. Send the Ball through it and it's yours until it's used up or the Rally ends. A Shield closes your end of the Court and sends back one Ball you miss. A Magnet makes your next plain Return a Catch: carry the Ball on your Paddle, then tap Fire to let go, or Twist and release to Smash or Block it, within 1.5 seconds. A Long Paddle makes your Paddle half as long again. A Split makes the Ball two, both flying at the other player: the first one out is a Lost Ball, worth 50 Points to whoever didn't let it past, and the Rally goes on with the other.
 
-The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
+The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. All but Rookie aim for Pick-ups. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
 
 ## Online top 10
 
@@ -62,6 +63,7 @@ The help, H on the title, shows them too.
 | D | CPU level |
 | R | Serve again, at a Serve's speed |
 | − + | The Rally's speed |
+| U | Change the Pick-up on the Net: each kind, then none |
 | H | Show where the Ball can touch |
 | X, or B | Back to title |
 
