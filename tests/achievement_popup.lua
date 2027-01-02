@@ -100,6 +100,23 @@ tests["several are told one after another, and what doesn't fit before the next 
   end)
 end
 
+tests["its Sound effect comes after those of the Points"] = function()
+  with_game(function(game)
+    game.start(ONE_PLAYER)
+    game.end_rally(5)
+    game.state.session.rally.returns = { 3, 3 } -- so that both players earn Points
+    game.unlock("first")
+    local time, at = 0, {}
+    Effects.play = function(key) at[key] = time end -- the last time it played
+    for _ = 1, 120 do
+      time = time + DT
+      game.run(DT)
+    end
+    T.ok(at.points, "the Points sound")
+    T.ok(at.achievement_unlocked >= at.points + 0.15, "once they've been heard")
+  end)
+end
+
 tests["a Lost Ball tells nothing, as the Rally goes on"] = function()
   with_game(function(game)
     game.start(ONE_PLAYER)

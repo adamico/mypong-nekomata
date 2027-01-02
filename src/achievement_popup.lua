@@ -14,6 +14,8 @@ local AchievementPopup = {}
 
 -- How long one shows, and the quiet before each, in seconds. Together they fit between two Rallies of a Match.
 local TIME, GAP = 1.35, 0.25
+-- When its Sound effect plays, in seconds since it began: after those of the Points.
+local SOUND_AT = 0.5
 -- A frame can leave this much of its time for the next one's rules step: see src/clock.lua.
 local LATE = Clock.STEP
 
@@ -66,13 +68,14 @@ end
 function AchievementPopup.update(state, dt, left)
   local popup = state.popup
   if popup.shown then
-    popup.age = popup.age + dt
+    local before = popup.age
+    popup.age = before + dt
+    if before < SOUND_AT and popup.age >= SOUND_AT then Effects.play("achievement_unlocked") end
     if popup.age >= TIME then popup.shown, popup.wait = nil, GAP end
   elseif left and left >= TIME + LATE and state.session:only_player() then
     popup.wait = popup.wait - dt
     if popup.wait > 0 then return end
     popup.shown, popup.age = take_next(state), 0
-    if popup.shown then Effects.play("achievement_unlocked") end
   else
     popup.wait = GAP
   end

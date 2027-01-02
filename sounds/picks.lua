@@ -22,7 +22,7 @@ return {
   catch = "latch",
   opening = "beep",
   match_end = "anthem",
-  achievement_unlocked = "rough", -- the only one for now: #55 makes three to pick from
+  achievement_unlocked = "organ", -- for now: the author has yet to pick (#55)
   menu_move = "blip",
   menu_confirm = "blip",
   menu_back = "blip",

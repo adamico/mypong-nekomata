@@ -233,7 +233,7 @@ All of the game's Sound effects and its Music, each with its own volume for play
 _Avoid_: Audio
 
 **Sound effect**:
-A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, Shield save, Catch or Lost Ball) or one step in a menu: moving, confirming or going back.
+A short sound marking one event of play (a Return, Wall bounce, Miss, Rally won, Ace, Twist, Smash, Block, Stagger, Serve, Pick-up appearing or collected, Shield save, Catch or Lost Ball), an Achievement unlocked, or one step in a menu: moving, confirming or going back.
 _Avoid_: SFX (in prose), beep, jingle
 
 **Music**:
