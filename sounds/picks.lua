@@ -22,6 +22,7 @@ return {
   catch = "latch",
   opening = "beep",
   match_end = "anthem",
+  achievement_unlocked = "rough", -- the only one for now: #55 makes three to pick from
   menu_move = "blip",
   menu_confirm = "blip",
   menu_back = "blip",

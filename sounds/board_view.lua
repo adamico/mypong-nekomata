@@ -7,7 +7,7 @@ local BoardView = {}
 
 BoardView.WIDTH, BoardView.HEIGHT = 480, 270
 
-local ROW_Y, ROW_H, VERSION_H, TEXT_H = 20, 11, 10, 12
+local ROW_Y, ROW_H, VERSION_H, TEXT_H = 20, 10.7, 10, 12
 local TITLE_X, VERSION_X, VERSION_W = 8, 108, 60
 local PANEL_X, PANEL_W, BUTTON_H = 304, 168, 14
 local PLACES = { { "Left 1", -1 }, { "Centre 2", 0 }, { "Right 3", 1 } }
