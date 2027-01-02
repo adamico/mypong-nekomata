@@ -159,7 +159,7 @@ Sending the Points of every one-player Match to the Online leaderboard. It start
 _Avoid_: Uploading, submitting, sharing
 
 **Achievement**:
-A feat or a first that the player does in a one-player Match, remembered from one visit to the next once it's done. It's theirs at once, even if they then abandon the Match, unless it's about a whole Match. What the CPU opponent does never counts, nor do two-player Matches, the Playground and Attract mode.
+A feat the player does in a one-player Match, beyond what playing already brings, remembered from one visit to the next once it's done. It's theirs at once, even if they then abandon the Match, unless it's about a whole Match. What the CPU opponent does never counts, nor do two-player Matches, the Playground and Attract mode.
 _Avoid_: Trophy, medal, badge, challenge
 
 **Attract mode**:
