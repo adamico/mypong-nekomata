@@ -33,7 +33,7 @@ function _config()
     -- as 144 Hz: a frame then stays for two refreshes, or three. The rules step 120 times a second whatever it is (src/clock.lua).
     max_fps = 240,
     -- Android installs a build over the last one only when the code has gone up.
-    android_version_code = 3,
+    android_version_code = 4,
     android_version_name = Version,
   }
 end
