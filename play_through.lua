@@ -3,9 +3,10 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title, every page of the help and the online leaderboard, then a one-player Match at the Adaptive CPU level, then the Playground with each of
--- its controls, then a whole Match between two CPU opponents up to its end screen, the title again, and Attract
--- mode until it goes back to the title by itself. It fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
+-- It shows the title, every page of the help and the online leaderboard, then a one-player Match at the Adaptive CPU
+-- level, then the Playground with each of its controls and each kind of Pick-up collected, then a short Match between two
+-- CPU opponents up to its end screen, the title again, and Attract mode until it goes back to the title by itself. It
+-- fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
 
 require("main")
 local Adaptive = require("src.adaptive")
@@ -16,11 +17,13 @@ local KINDS = require("src.pickup_kinds")
 local Online = require("src.online")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
+local Session = require("src.session")
 
 Saved.store = function() end
 
 local update_game = _update
 local SPEED = 40 -- updates a frame
+local MOST_FRAMES = 1450 -- below the --frames given, as running out of those is no failure
 
 local PLAYER, CPU = "player", "cpu"
 
@@ -35,9 +38,12 @@ local function pick_letters() State.leaderboard.picker = Leaderboard.new_picker(
 
 -- What the Playground is asked for, one every PRESS_EVERY updates.
 local PRESSES, PRESS_EVERY = {
-  "hitboxes", "faster", "cyan_side", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
-}, 250
-for _ = -1, #KINDS do table.insert(PRESSES, 3, "pickup") end -- each kind, none, then the first to the end
+  "cyan_side", "hitboxes", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
+}, 100
+for _ = -1, #KINDS do table.insert(PRESSES, 5, "pickup") end -- each kind, none, then the first to the end
+
+-- A Match's Serves left as it starts here, not all nine: two strong CPU opponents can play on for ten minutes.
+local SERVES = 2
 
 local STAGES = {
   { scene = "title", updates = 60 },
@@ -46,45 +52,76 @@ local STAGES = {
   { scene = "leaderboard", updates = 80, prepare = pick_letters },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
   { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = (#PRESSES + 2) * PRESS_EVERY },
-  { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
+  { scene = "play", sides = { CPU, CPU }, serves = SERVES, until_scene = "match_end" },
   { scene = "match_end", updates = 120 },
   { scene = "title", updates = 60 },
-  { scene = "attract", until_scene = "title" },
+  { scene = "attract", serves = SERVES, until_scene = "title" },
 }
 for page in ipairs(HelpPages) do
   table.insert(STAGES, page + 1, { scene = "help", updates = 60, prepare = function() State.help_page = page end })
 end
-local at, updates = 1, 0
+local at, updates, frames = 1, 0, 0
+local collected = {} -- the kinds of Pick-up collected in the Playground, by key
 
 function Controls.playground()
   return { updates % PRESS_EVERY == 0 and PRESSES[updates // PRESS_EVERY] or nil }
 end
 
+local step = Session.step
+function Session:step(...)
+  local events = step(self, ...)
+  for _, event in ipairs(events) do
+    if self.kind == "playground" and event.type == "pickup_collected" then collected[event.kind] = true end
+  end
+  return events
+end
+
+-- Whether the Playground's next press has to wait: the CPU opponents haven't collected the kind chosen yet. It's put in
+-- the Ball's way, or that could take long.
+local function pickup_waits()
+  if STAGES[at].kind ~= "playground" then return false end
+  local session = State.session
+  local pickups = session.pickups
+  if not pickups.chosen or collected[pickups.chosen] then return false end
+  if pickups.waiting then pickups.waiting.z = util.clamp(session.balls[1].z, -7, 7) end
+  return true
+end
+
+local function check_playground()
+  assert(State.session.kind == "playground", "never reached the Playground")
+  for _, kind in ipairs(KINDS) do assert(collected[kind.key], "the Playground's " .. kind.name .. " was never collected") end
+end
+
 local function go_on()
+  if STAGES[at].kind == "playground" then check_playground() end
   at, updates = at + 1, 0
   local stage = STAGES[at]
   if not stage then
     print("PLAYED THROUGH")
     neko.quit()
   elseif State.scene ~= stage.scene or stage.sides then
+    if State.scene == stage.scene then Scenes:change(State, "title") end -- or the scene would just go on
     State.setup = stage.sides and { kind = stage.kind or "match", sides = stage.sides } or State.setup
     Scenes:change(State, stage.scene)
   end
+  if stage and stage.serves then State.session.match.serves_left = stage.serves end
   if stage and stage.prepare then stage.prepare() end
 end
 
 function _update(dt)
+  frames = frames + 1
+  if frames > MOST_FRAMES then error("stuck in the " .. State.scene .. " scene") end
   for _ = 1, SPEED do
     local stage = STAGES[at]
     if not stage then return end
     State.saved.cpu_level = Adaptive.LEVEL
+    local waits = pickup_waits()
     update_game(dt)
-    updates = updates + 1
+    if not waits then updates = updates + 1 end
     if stage.until_scene then
       if State.scene == stage.until_scene then go_on() end
     elseif updates >= stage.updates then
       go_on()
     end
-    if updates > 60 * 600 then error("stuck in the " .. State.scene .. " scene") end
   end
 end

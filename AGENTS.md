@@ -96,7 +96,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 nekomata dev                    # plays the game, with live reload
 ./run_tests.sh                  # the tests, inside the engine without a window or sound
 nekomata check .                # starts the game without a window, on the title screen
-nekomata check --frames 1500 play_through.lua   # goes through every scene, the Playground, a whole Match and Attract mode, without a window
+nekomata check --frames 1500 play_through.lua   # goes through every scene, the Playground, a short Match and Attract mode, without a window
 nekomata check sounds           # the same for the soundboard
 nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
 ```
