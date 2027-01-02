@@ -6,6 +6,7 @@ local Controls = require("src.controls")
 local Devices = require("src.devices")
 local Effects = require("sounds.effects")
 local Music = require("src.music")
+local Online = require("src.online")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
 local T = require("tests.support")
@@ -25,7 +26,7 @@ local function with_game(play)
   local now = { mouse = 100 }
   local game = {
     sounds = 0, stored = 0,
-    state = { time = 0, saved = Saved.from({ highscore = 40, cpu_level = 1 }), devices = Devices.new(), activity = Activity.new() },
+    state = { time = 0, saved = Saved.from({ rules = Online.SETTINGS.rules, highscore = 40, cpu_level = 1 }), devices = Devices.new(), activity = Activity.new() },
   }
   local function key(code) return now.keys == code end
   local function button(action, number) return number == PAD and now.buttons == action end

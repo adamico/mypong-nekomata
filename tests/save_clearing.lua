@@ -46,7 +46,7 @@ local function with_file(file, play)
 end
 
 local function kept()
-  return { highscore = 235, cpu_level = 5, mouse_player = 1, adaptive = { skill = 2.5 } }
+  return { rules = Online.SETTINGS.rules, highscore = 235, cpu_level = 5, mouse_player = 1, adaptive = { skill = 2.5 } }
 end
 
 local function start_match(game)

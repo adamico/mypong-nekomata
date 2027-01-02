@@ -16,5 +16,7 @@ Nekomata's leaderboard library opens the connection, and nothing else does. `lib
 
 - The server counts waves, for other games. A Match is sent as wave 1, and its ceiling and shortest time are in the server's `src/games.js`.
 - The player's id works as a password for their entry. "Clear Save Data" loses it, and their entry then stays online. Stopping first removes it.
-- If Points come to be earned another way, raise `rules` in `Online.SETTINGS`, in the server's `src/games.js` first: each rules version has a list of its own. Points that still wait from another rules version are dropped. Those version 1.1.0 left count as rules version 1.
+- If Points come to be earned another way, raise `rules` in `Online.SETTINGS`, in the server's `src/games.js` first: each rules version has a list of its own. The Highscore starts again too, as it's saved with its rules version. Points that still wait from another rules version are dropped.
+- Deploy the server before the game is released. Until then it refuses the new rules version, and the game drops the Points it refused.
+- Rules version 1 is that of versions 1.1.0 and 1.1.1, and 2 came with Pick-ups (ADR-0023). Older copies of the game still post to their own list and show it. Stopping removes a player's entries from every list.
 - A modified game can post Points no one made. The server's owner can delete them.

@@ -143,11 +143,11 @@ A Return off a Paddle's end: the Ball is let pass just beside the face, then the
 _Avoid_: Side shot, bank shot, edge hit
 
 **Highscore**:
-The most Points the player has finished a one-player Match with, won or lost, kept from one visit to the next. Two-player Matches, abandoned Matches, the Playground and Attract mode never change it.
+The most Points the player has finished a one-player Match with, won or lost, kept from one visit to the next. It starts again in a version that earns Points another way, as the Online leaderboard does. Two-player Matches, abandoned Matches, the Playground and Attract mode never change it.
 _Avoid_: Best, record, hi-score
 
 **Online leaderboard**:
-The best Points in a one-player Match of every player who posts, kept by a server and shown as a top 10. Each player has one entry, under their Letters. What counts for the Highscore counts there.
+The best Points in a one-player Match of every player who posts, kept by a server and shown as a top 10. Each player has one entry, under their Letters. A version that earns Points another way starts a new one. What counts for the Highscore counts there.
 _Avoid_: High scores, ranking, online Highscore
 
 **Letters**:
