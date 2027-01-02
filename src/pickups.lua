@@ -32,7 +32,7 @@ Pickups.BACK_AFTER = 2 -- seconds, in the Playground
 
 local HIGHEST = Measures.HALF_H - Pickups.R -- how far up or down the Net one still lies wholly inside the Court
 
--- With `appear`, one appears after every EVERY Returns. `random` is theirs alone, never the Session's (ADR-0023).
+-- With `appear`, one appears after every EVERY Returns, never while there are two Balls. `random` is theirs alone, never the Session's (ADR-0023).
 ---@param options { appear: boolean, random: fun(): number }
 function Pickups.new(options)
   return setmetatable({
@@ -69,11 +69,12 @@ function Pickups:choose(key)
   self.chosen, self.waiting, self.back_in = key, nil, 0
 end
 
--- Brings the one chosen back once its time has passed.
-function Pickups:bring_back(dt, events)
+-- Brings the one chosen back once its time has passed and there is one Ball.
+---@param session Session
+function Pickups:bring_back(session, dt, events)
   if not self.chosen or self.waiting then return end
   self.back_in = self.back_in - dt
-  if self.back_in <= 0 then self:place(self.chosen, events) end
+  if self.back_in <= 0 and #session.balls == 1 then self:place(self.chosen, events) end
 end
 
 -- Any kind but the last one that appeared, as soon as there are two.
@@ -111,7 +112,7 @@ function Pickups:step(session, events)
     for _, ball in ipairs(session.balls) do
       if ball.returned_by and flew_through(ball, self.waiting) then return collect(self, session, ball, events) end
     end
-  elseif self.appear and session.rally.length >= self.due then
+  elseif self.appear and #session.balls == 1 and session.rally.length >= self.due then
     self:place(choose(self), events)
   end
 end

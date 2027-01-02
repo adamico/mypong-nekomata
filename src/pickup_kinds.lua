@@ -12,6 +12,9 @@
 -- One that only changes another rule needs neither `start` nor `stop`: that rule asks
 -- `session.pickups:has(player, key)`, and `use` takes it away.
 
+local Match = require("src.match")
+local split = require("src.split")
+
 ---@class PickupKind
 ---@field key string
 ---@field name string
@@ -32,5 +35,9 @@ return {
 
   -- Long Paddle: #39
 
-  -- Split: #41
+  -- It makes the Ball two: src/split.lua. What becomes of them is the Session's.
+  {
+    key = "split", name = "Split", instant = true, start = split,
+    help = { "The Ball becomes two, both flying at", ("your opponent. A Lost Ball: %d Points."):format(Match.LOST_BALL_BONUS) },
+  },
 }

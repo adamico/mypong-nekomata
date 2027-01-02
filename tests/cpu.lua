@@ -161,7 +161,10 @@ local function told_approach(cpu, touches)
   local ball = Ball.new({ x = 0, z = 0, vx = rally.speed, vz = 0 })
   local view = { balls = { ball }, me = me, opponent = opponent, rally = rally, in_rally = true }
   cpu:think(view, DT)
-  for _, touch in ipairs(touches) do cpu:touched(touch) end
+  for _, touch in ipairs(touches) do
+    touch.ball = ball
+    cpu:touched(touch)
+  end
   ball.vx = -ball.vx
   cpu:think(view, DT)
   return cpu:rally_over(false, false)
@@ -175,12 +178,65 @@ tests["with a Ball flying away and one coming, it plays the one coming, and coun
   local view = { balls = { away, coming }, me = me, opponent = opponent, rally = rally, in_rally = true }
   cpu:think(view, DT)
   T.equal(cpu.plan.ball, coming)
-  cpu:touched({ type = "return", kind = "plain" })
+  cpu:touched({ type = "return", kind = "plain", ball = coming })
   coming.vx = -7.5
   cpu:think(view, DT)
   cpu:rally_over(false, false)
   T.equal(adaptive:kept().book.side.down.tries, 1)
   T.equal(adaptive:kept().book.side.up.tries, 0)
+end
+
+-- What a CPU opponent on the right is shown with these Balls in play.
+local function view_of(...)
+  return { balls = { ... }, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true }
+end
+
+tests["with two Balls coming, it plans for the one that reaches its face first, wherever it is in the list"] = function()
+  local near_but_slow, fast = Ball.new({ x = 4, vx = 3 }), Ball.new({ x = 0, vx = 15 })
+  for _, view in ipairs({ view_of(near_but_slow, fast), view_of(fast, near_but_slow) }) do
+    local cpu = Cpu.new({ level = CHAMPION, random = Random.new(1) })
+    cpu:think(view, DT)
+    T.equal(cpu.plan.ball, fast)
+  end
+end
+
+tests["it plans again when another Ball comes to reach it first, and not before"] = function()
+  local first, second = Ball.new({ x = 0, vx = 7.5 }), Ball.new({ x = 0, vx = -7.5 })
+  local cpu, view = Cpu.new({ level = CHAMPION, random = Random.new(1) }), view_of(first, second)
+  cpu:think(view, DT)
+  local plan = cpu.plan
+  second.vx = 7 -- it comes too, but later
+  cpu:think(view, DT)
+  T.equal(cpu.plan, plan)
+  second.vx = 15 -- the opponent Smashed it
+  cpu:think(view, DT)
+  T.equal(cpu.plan.ball, second)
+end
+
+tests["once a Ball is past its face, it goes for the other one"] = function()
+  local past, other = Ball.new({ x = 0, vx = 7.5 }), Ball.new({ x = -5, vx = 7.5 })
+  local cpu, view = Cpu.new({ level = 1, random = Random.new(1) }), view_of(past, other)
+  cpu:think(view, DT)
+  T.equal(cpu.plan.shot ~= "ricochet" and cpu.plan.ball, past)
+  past.x = 13.6
+  cpu:think(view, DT)
+  T.equal(cpu.plan.ball, other)
+end
+
+tests["it counts the Shot at one Ball as it turns to the other, and not a touch of the one it wasn't playing"] = function()
+  local adaptive = Adaptive.new()
+  local cpu = Cpu.new({ adaptive = adaptive, learns = true, random = Random.new(1) })
+  local first, second = Ball.new({ x = 5, z = 6, vx = 7.5 }), Ball.new({ x = 0, vx = 7.5 })
+  local view = view_of(first, second)
+  cpu:think(view, DT)
+  cpu:touched({ type = "return", kind = "plain", ball = second })
+  cpu:touched({ type = "return", kind = "smash", ball = first })
+  cpu:touched({ type = "return", kind = "plain", ball = second })
+  first.vx = -7.5
+  cpu:think(view, DT)
+  T.equal(cpu.plan.ball, second)
+  T.equal(adaptive:kept().book.shot.smash.tries, 1)
+  T.equal(adaptive:kept().book.shot.plain.tries + adaptive:kept().book.shot.place.tries, 0)
 end
 
 local function learner(adaptive, seed)

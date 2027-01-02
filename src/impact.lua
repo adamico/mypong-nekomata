@@ -117,6 +117,8 @@ local LOOKS = {
       x = x, z = event.z, count = 6, colours = WALL, speed = 12, life = 0.3,
       towards = event.side < 0 and 0 or math.pi, spread = 1.2,
     })
+    local gone = event.gone
+    if gone then Ripples.start(impact.ripples, gone.x, gone.z, 20, Colours.WHITE) end
   end,
   shield_save = function(impact, event)
     local x, colour = event.side * Measures.HALF_W, View.PADDLE_COLOURS[event.player]
@@ -152,6 +154,7 @@ local LOOKS = {
   end,
   ace = ball_left,
   miss = ball_left,
+  lost_ball = ball_left,
 }
 
 -- A Smashed Ball sheds embers all along its way.

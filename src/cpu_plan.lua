@@ -62,6 +62,11 @@ function CpuPlan:arrival_at_ricochet(ball, side)
   return self:arrival(ball, side * (PADDLE_X - CpuPlan.RICOCHET_AT))
 end
 
+-- How long until the Ball reaches the face of the Paddle at `side`: below 0 once it's past.
+function CpuPlan.time_to_face(ball, side)
+  return (side * (FACE - BALL_R) - ball.x) / ball.vx
+end
+
 -- Where a Ricochet off the end of `me` at `way` waits for a Ball that passes the face at `face_z` and is met at `z`.
 function CpuPlan.ricochet_spot(me, way, z, face_z)
   local line = way > 0 and math.min(z, face_z) or math.max(z, face_z)
