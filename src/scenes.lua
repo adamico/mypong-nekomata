@@ -9,4 +9,5 @@ return util.state_machine({
   attract = require("src.scenes.attract"),
   match_end = require("src.scenes.match_end"),
   leaderboard = require("src.scenes.leaderboard"),
+  achievements = require("src.scenes.achievements"),
 }, { field = "scene" })

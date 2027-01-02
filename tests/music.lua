@@ -41,9 +41,9 @@ tests["the Match's Music starts with a Match, stops at its end, and starts again
   }), "match stop match", "what the song was asked")
 end
 
-tests["the title theme plays on through the help and the leaderboard, and gives way to a Match"] = function()
+tests["the title theme plays on through the screens it opens, and gives way to a Match"] = function()
   T.equal(asked_for({
-    { "title" }, { "help" }, { "title" }, { "leaderboard" }, { "title" }, { "play", "match" },
+    { "title" }, { "help" }, { "title" }, { "leaderboard" }, { "title" }, { "achievements" }, { "title" }, { "play", "match" },
   }), "title stop match", "from the title")
   T.equal(asked_for({ { "play", "match" }, { "title" } }), "match stop title", "going back to it during a Match")
 end

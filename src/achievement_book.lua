@@ -43,4 +43,10 @@ function AchievementBook.count(saved)
   return count
 end
 
+-- The same out of how many there are, as the player reads it.
+---@param saved Saved
+function AchievementBook.progress(saved)
+  return AchievementBook.count(saved) .. " / " .. #LIST
+end
+
 return AchievementBook

@@ -1,6 +1,7 @@
 -- The title's menu, a row for each thing it offers, in order. Add a row here, and its key to
 -- CHOICES and PROMPTS in src/controls.lua: it's then reached by moving to it and by its key.
 
+local AchievementBook = require("src.achievement_book")
 local CpuLabel = require("src.cpu_label")
 local Saved = require("src.saved")
 
@@ -35,6 +36,11 @@ return {
       local player = saved.leaderboard.player
       return player.posting and "Posting as " .. player.letters or nil
     end,
+  },
+
+  {
+    choice = "achievements", words = "Achievements", scene = "achievements",
+    value = AchievementBook.progress,
   },
 
   { choice = "help", words = "Help", scene = "help" },

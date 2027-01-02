@@ -1,5 +1,6 @@
 -- How the title's menu moves, chooses and changes settings.
 
+local LIST = require("src.achievement_list")
 local TitleMenu = require("src.title_menu")
 local T = require("tests.support")
 
@@ -31,7 +32,7 @@ tests["moving and confirming alone reaches everything that its keys do"] = funct
     T.equal(saved.cpu_level, other_saved.cpu_level, "the CPU level after " .. entry.choice)
     reached[outcome] = true
   end
-  for _, wanted in ipairs({ "play player against cpu", "play player against player", "stays changed", "leaderboard ", "help " }) do
+  for _, wanted in ipairs({ "play player against cpu", "play player against player", "stays changed", "leaderboard ", "achievements ", "help " }) do
     T.ok(reached[wanted], "nothing leads to: " .. wanted)
   end
 end
@@ -116,6 +117,18 @@ tests["moving and confirming alone reaches every row, the hidden ones too"] = fu
       T.equal(step(menu, saved_at(), { confirm = true }).scene, "scene " .. row)
     end
   end)
+end
+
+tests["the Achievements come just after the online top 10, with how many are unlocked"] = function()
+  local choices = T.pluck(TitleMenu.ROWS, "choice")
+  local at
+  for i, choice in ipairs(choices) do at = choice == "leaderboard" and i + 1 or at end
+  T.equal(choices[at], "achievements")
+  local value, saved = TitleMenu.ROWS[at].value, saved_at()
+  saved.achievements = { unlocked = {}, counts = {} }
+  T.equal(value(saved), "0 / " .. #LIST)
+  saved.achievements.unlocked = { game_and_match = true, from_later = true }
+  T.equal(value(saved), "1 / " .. #LIST)
 end
 
 tests["the mouse is the last row"] = function()

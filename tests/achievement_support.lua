@@ -2,6 +2,7 @@
 
 local LIST = require("src.achievement_list")
 local Library = require("libraries.achievements")
+local AchievementIcons = require("src.achievement_icons")
 local AchievementRules = require("src.achievement_rules")
 local Random = require("src.random")
 local Session = require("src.session")
@@ -89,14 +90,20 @@ local function put_in_list(achievements)
   Library.setup({ list = LIST })
 end
 
--- Runs `test` with these Achievements in place of the game's own.
+-- Runs `test` with these Achievements in place of the game's own. One without an icon gets an empty one.
 ---@param achievements Achievement[]
 ---@param test fun()
 function AchievementSupport.with_list(achievements, test)
   local real = { table.unpack(LIST) }
+  local added = {}
+  for _, achievement in ipairs(achievements) do
+    if not AchievementIcons.ICONS[achievement.id] then added[achievement.id] = function() end end
+  end
+  for id, icon in pairs(added) do AchievementIcons.ICONS[id] = icon end
   put_in_list(achievements)
   local ok, message = pcall(test)
   put_in_list(real)
+  for id in pairs(added) do AchievementIcons.ICONS[id] = nil end
   if not ok then error(message, 0) end
 end
 

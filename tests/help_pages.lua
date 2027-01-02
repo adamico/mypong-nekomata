@@ -26,7 +26,7 @@ end
 
 tests["each page lists every key that does something there, and a gamepad's way out of the Playground"] = function()
   for title, keys in pairs({
-    TITLE = { "up", "down", "W", "S", "left", "right", "Space", "1", "2", "3", "D", "0", "L", "H" },
+    TITLE = { "up", "down", "W", "S", "left", "right", "Space", "1", "2", "3", "D", "0", "L", "A", "H" },
     PLAYGROUND = { "3", "1", "2", "D", "R", "-", "+", "U", "H", "X", "B" },
     ["DURING PLAY"] = { "Enter", "Esc", "P", "Shift", "M", "Space", "1", "2", "3", "L", "X" },
   }) do

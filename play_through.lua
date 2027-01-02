@@ -3,12 +3,13 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title, every page of the help and the online leaderboard, then a one-player Match at the Adaptive CPU
+-- It shows the title, every page of the help, the online leaderboard and the Achievements, then a one-player Match at the Adaptive CPU
 -- level, then the Playground with each of its controls and each kind of Pick-up collected, then a short Match between two
 -- CPU opponents up to its end screen, the title again, and Attract mode until it goes back to the title by itself. It
 -- fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
 
 require("main")
+local Achievements = require("libraries.achievements")
 local Adaptive = require("src.adaptive")
 local Controls = require("src.controls")
 local Leaderboard = require("libraries.leaderboard")
@@ -36,6 +37,8 @@ local function show_top_10()
 end
 local function pick_letters() State.leaderboard.picker = Leaderboard.new_picker("OMA") end
 
+local function unlock_one() Achievements.unlock(State.achievements, "game_and_match") end
+
 -- What the Playground is asked for, one every PRESS_EVERY updates.
 local PRESSES, PRESS_EVERY = {
   "cyan_side", "hitboxes", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
@@ -50,6 +53,8 @@ local STAGES = {
   { scene = "leaderboard", updates = 60 },
   { scene = "leaderboard", updates = 80, prepare = show_top_10 },
   { scene = "leaderboard", updates = 80, prepare = pick_letters },
+  { scene = "achievements", updates = 60 },
+  { scene = "achievements", updates = 60, prepare = unlock_one },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
   { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = (#PRESSES + 2) * PRESS_EVERY },
   { scene = "play", sides = { CPU, CPU }, serves = SERVES, until_scene = "match_end" },

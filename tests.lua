@@ -41,6 +41,7 @@ local RULES = {
 }
 local GAME = {
   "achievement_book",
+  "achievements_screen",
   "attract_scene",
   "impact",
   "match_end",
