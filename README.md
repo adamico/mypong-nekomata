@@ -17,7 +17,11 @@ Made with [Nekomata](https://github.com/nekomata-engine/nekomata), a 2D game eng
 - **Block** with the dark half: the Ball leaves slowly.
 - **Collect Pick-ups**: after every 6 Returns one appears on the Net. Send the Ball through it and it's yours until it's used up or the Rally ends. A Shield closes your end of the Court and sends back one Ball you miss. A Magnet makes your next plain Return a Catch: carry the Ball on your Paddle, then tap Fire to let go, or Twist and release to Smash or Block it, within 1.5 seconds. A Long Paddle makes your Paddle half as long again. A Split makes the Ball two, both flying at the other player: the first one out is a Lost Ball, worth 50 Points to whoever didn't let it past, and the Rally goes on with the other.
 
-The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. All but Rookie aim for Pick-ups. The Playground is for practice, with no Points and Walls at both ends. Your Highscore and settings are kept between visits.
+The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which steps up as it Misses and eases off as you do. All but Rookie aim for Pick-ups. The Playground is for practice, with no Points and Walls at both ends. Your Highscore, Achievements and settings are kept between visits.
+
+## Achievements
+
+Press A on the title to see the Achievements: feats to do in a one-player Match, each with how to get it. Regular, for 1,000 Returns over all your Matches, shows how many you have. A pop-up tells you of a new one once the Rally is over. Once one is yours, only "Clear Save Data" in the pause menu takes it away.
 
 ## Online top 10
 
@@ -46,6 +50,7 @@ The help, H on the title, shows them too.
 | D | CPU level |
 | 0 | Who has the mouse |
 | L | Online top 10, or Y on a gamepad |
+| A | Achievements |
 | H | Help |
 | ↑ ↓ or W S and Space, or a gamepad and A | Move through the menu and choose; ← → change a setting |
 

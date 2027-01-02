@@ -1,6 +1,8 @@
 -- mypong: Pong with Twists, Smashes and Blocks. The rules are in src/session.lua and what it
 -- requires, and the scenes that play and show them in src/scenes/.
 
+local AchievementBook = require("src.achievement_book")
+local AchievementPopup = require("src.achievement_popup")
 local Activity = require("src.activity")
 local Controls = require("src.controls")
 local Devices = require("src.devices")
@@ -36,15 +38,23 @@ function _config()
   }
 end
 
+-- As the game starts, or after a live reload of one that began before it had Achievements.
+local function start_achievements()
+  if AchievementBook.start(State) then Saved.store(State.saved) end
+  AchievementPopup.start(State)
+end
+
 function _init()
   State = {
     time = 0, saved = Saved.load(), devices = Devices.new(), activity = Activity.new(),
   }
   State.online = Online.new(State.saved)
+  start_achievements()
   Scenes:change(State, "title")
 end
 
 function _update(dt)
+  if not State.achievements then start_achievements() end
   State.time = State.time + dt
   Controls.update(State)
   SaveClearing.update(State)

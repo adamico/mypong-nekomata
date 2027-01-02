@@ -10,6 +10,7 @@ local Online = require("src.online")
 ---@field cpu_level integer in src/cpu_levels.lua, or Adaptive.LEVEL
 ---@field adaptive Adaptive.Kept what the Adaptive CPU level has learnt
 ---@field mouse_player integer who has the mouse, 0 for no one
+---@field achievements Achievements.Kept which ones are unlocked, once src/achievement_book.lua has started from it
 ---@field leaderboard table    who the player is on the online leaderboard, and the best Points it has yet to take
 
 local Saved = {}
@@ -30,6 +31,8 @@ local ENTRIES = {
   cpu_level = { default = 2, read = function(value) return whole_number(value, 1, Adaptive.LEVEL) end }, -- Club
   adaptive = { read = function(value) return Adaptive.new(value):kept() end }, -- piece by piece, with its own defaults
   mouse_player = { default = 0, read = function(value) return whole_number(value, 0, 2) end },
+  -- For good, whatever the rules version. The library drops what's damaged inside, as it unlocks what a lowered goal now gives.
+  achievements = { read = function(value) return type(value) == "table" and value or {} end },
   leaderboard = { read = function(_, found) return Online.read_saved(found) end },
 }
 

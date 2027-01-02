@@ -77,6 +77,14 @@ function CpuSides:change_hands(player, who)
   if who == "cpu" then self:seat(player, false) end
 end
 
+-- The CPU level at which the CPU opponent on `player`'s side plays: a fixed one, or Adaptive.LEVEL. Nil where a player does.
+---@param player integer
+---@return integer?
+function CpuSides:level_of(player)
+  local cpu = self.cpus[player]
+  return cpu and cpu.level
+end
+
 -- The inputs for `session`'s next step: `inputs`, with each CPU side's its CPU opponent's own. In a
 -- Smash's hitstop inputs go unread, and asking would draw random numbers (ADR-0015).
 ---@param session Session

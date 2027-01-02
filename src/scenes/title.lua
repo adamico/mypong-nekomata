@@ -29,10 +29,15 @@ local ATTRACT_WAIT = 10 -- how long it's left alone before Attract mode, in seco
 local VERSION_WORDS = "v" .. Version
 local RULES = ("Make long Rallies: the most Points after %d Serves wins."):format(Match.SERVES)
 
+-- Where the cursor belongs among the rows that show, 1 at the top.
+local function cursor_place(menu)
+  return menu.at - TitleMenu.shown(menu) + 1
+end
+
 function Title.enter(state, from)
   EmptyCourt.enter(state, from)
   state.menu = state.menu or TitleMenu.new()
-  state.title = { age = 0, cursor = state.menu.at, alone = 0 }
+  state.title = { age = 0, cursor = cursor_place(state.menu), alone = 0 }
 end
 
 function Title.update(state, dt)
@@ -40,7 +45,7 @@ function Title.update(state, dt)
   title.age = title.age + dt
   EmptyCourt.update(state, dt)
   local outcome = TitleMenu.step(menu, Controls.menu(state.devices), state.saved)
-  title.cursor = util.lerp(menu.at, title.cursor, math.exp(-CURSOR_SPEED * dt))
+  title.cursor = util.lerp(cursor_place(menu), title.cursor, math.exp(-CURSOR_SPEED * dt))
   if outcome.sound then Effects.play(outcome.sound) end
   if outcome.changed then Saved.store(state.saved) end
   if outcome.setup then state.setup = outcome.setup end
@@ -73,14 +78,25 @@ local function draw_cursor(y)
   end
 end
 
+-- A small arrow on the menu's edge at `y`, pointing at the rows hidden that way: -1 above, 1 below.
+local function draw_more(y, way)
+  gfx.rect_fill(X - 7, y, 14, 1, Colours.BLACK)
+  for i = 0, 3 do gfx.rect_fill(X - 4 + i, y + (i - 1) * way, 8 - i * 2, 1, Colours.WHITE) end
+end
+
 local function draw_menu(state)
-  local rows = TitleMenu.ROWS
-  local height = #rows * ROW_H
+  local first, last = TitleMenu.shown(state.menu)
+  local height = (last - first + 1) * ROW_H
   local top = util.round(MENU_Y - height / 2)
-  gfx.rect_fill(MENU_LEFT - 4, top - 5, MENU_W + 8, height + 8, Colours.BLACK, 0.75)
-  gfx.rect(MENU_LEFT - 4, top - 5, MENU_W + 8, height + 8, Colours.WALL_DARK)
+  local edge, edge_h = top - 5, height + 8
+  gfx.rect_fill(MENU_LEFT - 4, edge, MENU_W + 8, edge_h, Colours.BLACK, 0.75)
+  gfx.rect(MENU_LEFT - 4, edge, MENU_W + 8, edge_h, Colours.WALL_DARK)
   draw_cursor(util.round(top + (state.title.cursor - 1) * ROW_H))
-  for i, row in ipairs(rows) do draw_row(row, top + (i - 1) * ROW_H, i == state.menu.at, state) end
+  for i = first, last do
+    draw_row(TitleMenu.ROWS[i], top + (i - first) * ROW_H, i == state.menu.at, state)
+  end
+  if first > 1 then draw_more(edge, -1) end
+  if last < #TitleMenu.ROWS then draw_more(edge + edge_h - 1, 1) end
 end
 
 local function draw_prompt(y, items)

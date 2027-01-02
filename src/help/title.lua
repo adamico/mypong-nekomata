@@ -14,5 +14,5 @@ return {
   { keys = { { "D" } }, words = "CPU level, " .. CpuLabel.name(1) .. " to " .. CpuLabel.name(Adaptive.LEVEL) },
   { words = CpuLabel.name(Adaptive.LEVEL) .. " steps up as it Misses, eases off as you do" },
   { keys = { { "0" } }, words = "Who has the mouse" },
-  { keys = { { "L" }, "or", { "H" } }, words = "The online top 10, or this help" },
+  { keys = { { "L" }, { "A" }, "or", { "H" } }, words = "Top 10, Achievements, or this help" },
 }

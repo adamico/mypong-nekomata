@@ -1,6 +1,7 @@
 -- The title's menu, a row for each thing it offers, in order. Add a row here, and its key to
 -- CHOICES and PROMPTS in src/controls.lua: it's then reached by moving to it and by its key.
 
+local AchievementBook = require("src.achievement_book")
 local CpuLabel = require("src.cpu_label")
 local Saved = require("src.saved")
 
@@ -30,12 +31,6 @@ return {
   },
 
   {
-    choice = "mouse", words = "Mouse",
-    value = function(saved) return saved.mouse_player > 0 and "Player " .. saved.mouse_player or "No one" end,
-    change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
-  },
-
-  {
     choice = "leaderboard", words = "Online top 10", scene = "leaderboard",
     value = function(saved)
       local player = saved.leaderboard.player
@@ -43,5 +38,16 @@ return {
     end,
   },
 
+  {
+    choice = "achievements", words = "Achievements", scene = "achievements",
+    value = AchievementBook.progress,
+  },
+
   { choice = "help", words = "Help", scene = "help" },
+
+  {
+    choice = "mouse", words = "Mouse",
+    value = function(saved) return saved.mouse_player > 0 and "Player " .. saved.mouse_player or "No one" end,
+    change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
+  },
 }

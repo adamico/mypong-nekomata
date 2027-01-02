@@ -159,6 +159,30 @@ function Session:paddles_in_play()
   return paddles
 end
 
+-- The player of a one-player Match, or nil for any other Session.
+---@return integer?
+function Session:only_player()
+  local sides = self.sides
+  if self.kind ~= "match" or sides[1] == sides[2] then return nil end
+  return sides[1] == "player" and 1 or 2
+end
+
+-- Whether one step's events end a Rally: with a Miss or an Ace.
+---@param events table[]
+function Session.ended_rally(events)
+  for _, event in ipairs(events) do
+    if event.type == "miss" or event.type == "ace" then return true end
+  end
+  return false
+end
+
+-- Seconds until the next Serve of a Match, or nil with the Ball in play or none to come.
+---@return number?
+function Session:until_serve()
+  if self.phase == "rally" or self.match and self.match.winner then return nil end
+  return self.phase_left + (self.phase == "out" and SERVE_PAUSE or 0)
+end
+
 -- Only `ball` is still in play. Returns the other one, if there were two.
 local function keep_only(session, ball)
   local other = session.balls[3 - index_of(session.balls, ball)]
@@ -231,16 +255,9 @@ local function play_balls(session, inputs, strokes, dt, events)
   end
 end
 
--- The player of a one-player Match, or nil for any other Session.
-local function only_player(session)
-  local sides = session.sides
-  if session.kind ~= "match" or sides[1] == sides[2] then return nil end
-  return sides[1] == "player" and 1 or 2
-end
-
 local function finish(session, events)
   session.finished = true
-  local points, player = session.match:points(), only_player(session)
+  local points, player = session.match:points(), session:only_player()
   table.insert(events, {
     type = "finished", winner = session.match.winner, points = points, highscore = player and points[player],
   })

@@ -23,7 +23,7 @@ local RICOCHET_TOUCH = math.sqrt((BALL_R + Measures.CAPSULE_R) ^ 2 - CpuPlan.RIC
 ---@field pickup? { z: number } the Pick-up waiting on the Net
 
 ---@class Cpu
----@field level? integer     in src/cpu_levels.lua, at a fixed CPU level
+---@field level? integer     a fixed one in src/cpu_levels.lua, or Adaptive.LEVEL
 ---@field adaptive? Adaptive  or the state it follows, at the Adaptive one
 ---@field private learns boolean   what happens to it feeds that state
 ---@field private touch? string    how the Ball coming at it last touched its Paddle: a Shot, or "block"

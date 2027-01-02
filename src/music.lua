@@ -8,7 +8,7 @@ local TITLE = require("songs.title")
 
 local Music = {}
 
-local TITLE_SCENES = { title = true, help = true, leaderboard = true, attract = true } -- by scene
+local TITLE_SCENES = { title = true, help = true, leaderboard = true, achievements = true, attract = true } -- by scene
 
 -- The song that plays and its handle, or nil. Stopping a song ends its handle, so each start
 -- compiles anew. They aren't in `State`, because a live reload or a reset stops every song too: this

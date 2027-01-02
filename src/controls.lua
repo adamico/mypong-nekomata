@@ -27,7 +27,7 @@ local WHOLE_KEYBOARD = {
 -- What the keys around a Session choose.
 local CHOICES = {
   one_player = input.KEY_1, two_players = input.KEY_2, playground = input.KEY_3, cpu_level = input.KEY_D,
-  mouse = input.KEY_0, leaderboard = input.KEY_L, help = input.KEY_H, title = input.KEY_X,
+  mouse = input.KEY_0, leaderboard = input.KEY_L, achievements = input.KEY_A, help = input.KEY_H, title = input.KEY_X,
 }
 
 -- The Playground's own controls, by the names src/playground.lua gives them, in the order they act.
@@ -47,7 +47,7 @@ local MENU = {
 -- The keys to show in a prompt for each of these controls, as src/prompt.lua draws them.
 local PROMPTS = {
   one_player = { "1" }, two_players = { "2" }, playground = { "3" }, cpu_level = { "D" }, mouse = { "0" },
-  leaderboard = { "L" }, help = { "H" }, title = { "X" },
+  leaderboard = { "L" }, achievements = { "A" }, help = { "H" }, title = { "X" },
   menu_move = { "up", "down" }, menu_change = { "left", "right" }, confirm = { "Space" },
   move = { "W", "S" }, fire = { "Space" },
   cyan_side = { "1" }, orange_side = { "2" }, serve_again = { "R" }, speed = { "-", "+" }, pickup = { "U" },
@@ -116,7 +116,7 @@ function Controls.fire_pressed(devices, sides, mouse)
 end
 
 -- What was just chosen by its key on a screen around a Session, or nil.
----@return "one_player"|"two_players"|"playground"|"cpu_level"|"mouse"|"leaderboard"|"help"|"title"|nil
+---@return "one_player"|"two_players"|"playground"|"cpu_level"|"mouse"|"leaderboard"|"achievements"|"help"|"title"|nil
 function Controls.chosen()
   for choice, key in pairs(CHOICES) do
     if input.key_pressed(key) then return choice end

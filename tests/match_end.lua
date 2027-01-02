@@ -1,5 +1,6 @@
 -- The end screen: what its keys start.
 
+local AchievementBook = require("src.achievement_book")
 local Activity = require("src.activity")
 local Devices = require("src.devices")
 local Online = require("src.online")
@@ -17,6 +18,7 @@ local function press(key, shown)
   local real = input
   local state = { time = 0, saved = Saved.from(nil), devices = Devices.new(), activity = Activity.new(), setup = TWO_PLAYERS }
   state.online = Online.new(state.saved)
+  AchievementBook.start(state)
   Scenes:change(state, "play")
   state.result = { winner = T.CYAN, points = { 30, 20 } }
   Scenes:change(state, "match_end")

@@ -10,6 +10,10 @@
 -- fourth test. Without it, all of them run.
 
 local RULES = {
+  "achievement_rules",
+  "achievements_long_rally",
+  "achievements_match",
+  "achievements_rally_won",
   "activity",
   "adaptive",
   "attract",
@@ -39,6 +43,9 @@ local RULES = {
   "title_menu",
 }
 local GAME = {
+  "achievement_book",
+  "achievement_popup",
+  "achievements_screen",
   "attract_scene",
   "impact",
   "match_end",

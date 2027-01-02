@@ -1,6 +1,9 @@
 -- A Session being played: `State.setup` says its kind and who plays each side. Entering starts
 -- a new one, and a Match that finishes goes to its end screen.
 
+local AchievementBook = require("src.achievement_book")
+local AchievementPopup = require("src.achievement_popup")
+local AchievementRules = require("src.achievement_rules")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
 local Controls = require("src.controls")
@@ -33,6 +36,8 @@ function Play.enter(state)
   }
   state.cpu_sides = CpuSides.from_saved(options, state.saved) -- before the Session: see there
   state.session = Session.new(options)
+  state.achievement_rules = AchievementRules.new(state.session)
+  AchievementPopup.enter(state)
   state.clock, state.hud = Clock.new(), Hud.new()
   state.feedback = Feedback.new({ silent = setup.kind == "attract" })
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
@@ -41,14 +46,20 @@ function Play.enter(state)
   state.result, state.new_highscore, state.seconds_played = nil, false, 0
 end
 
--- The Match is over: its result, the Highscore if it's a new one, and the Points to post online.
+-- However it's left, by the pause menu in mid-Rally too.
+function Play.exit(state)
+  if AchievementBook.keep_counts(state) then Saved.store(state.saved) end
+end
+
+-- The Match is over: its result, the Highscore if it's a new one, and the Points to post online. Returns whether
+-- `state.saved` changed, which is still to be stored.
 local function finish(state, event)
   state.result = event
   state.new_highscore = Saved.beat_highscore(state.saved, event.highscore)
-  if state.new_highscore then Saved.store(state.saved) end
   if event.highscore then
     Leaderboard.post(state.online, { score = event.highscore, seconds = math.floor(state.seconds_played) })
   end
+  return state.new_highscore
 end
 
 -- The Playground's own controls. Returns the scene to go to, if any.
@@ -74,15 +85,18 @@ function Play.update(state, dt)
     local events = session:step(state.cpu_sides:inputs(session, inputs, step), step)
     Feedback.react(state.feedback, events, session)
     Impact.react(state.impact, events, session)
-    CpuProgress.react(state, events)
+    local has_learnt, has_earned = CpuProgress.react(state, events), AchievementBook.react(state, events)
+    local is_changed = has_learnt or has_earned
     for _, event in ipairs(events) do
-      if event.type == "finished" then finish(state, event) end
+      if event.type == "finished" then is_changed = finish(state, event) or is_changed end
     end
+    if is_changed then Saved.store(state.saved) end -- once for all that the step changed
   end)
   Feedback.update(state.feedback, dt)
   Impact.update(state.impact, dt)
   Backdrop.update(state.backdrop, session, dt)
   Hud.update(state.hud, session, dt)
+  AchievementPopup.update(state, dt, session:until_serve())
   if playground then PlaygroundHud.update(state.playground_hud, session, dt) end
   if state.result then return "match_end" end
 end
@@ -104,6 +118,7 @@ function Play.draw(state)
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
   if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level, state.devices) else CpuLabel.draw(state.cpu_sides) end
+  if state.scene == "play" then AchievementPopup.draw_on_court(state) end -- the end screen has its own place for it
 end
 
 return Play

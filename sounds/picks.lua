@@ -22,6 +22,7 @@ return {
   catch = "latch",
   opening = "beep",
   match_end = "anthem",
+  achievement_unlocked = "bonus",
   menu_move = "blip",
   menu_confirm = "blip",
   menu_back = "blip",

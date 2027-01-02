@@ -1,5 +1,6 @@
 -- The game's own item in Nekomata's pause menu: where it's offered and what it does.
 
+local AchievementBook = require("src.achievement_book")
 local Activity = require("src.activity")
 local Devices = require("src.devices")
 local Online = require("src.online")
@@ -43,6 +44,7 @@ tests["going back to the title abandons the Match and leaves the Highscore alone
       time = 0, saved = Saved.from({ rules = Online.SETTINGS.rules, highscore = 40 }), activity = Activity.new(), devices = Devices.new(),
       setup = { kind = "match", sides = { "player", "cpu" } },
     }
+    AchievementBook.start(State)
     local ok, message = pcall(function()
       local Scenes = require("src.scenes")
       Scenes:change(State, "play")
