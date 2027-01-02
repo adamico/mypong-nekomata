@@ -22,7 +22,7 @@ function _config()
     network = true, -- for the online leaderboard
     -- What only making the game needs stays out of its builds. In sounds/, that's the soundboard's own files (ADR-0021).
     export_exclude = {
-      "tests", "tests.lua", "play_through.lua",
+      "tests", "tests.lua", "play_through.lua", "simulate.lua",
       "sounds/main.lua", "sounds/board.lua", "sounds/board_view.lua", "sounds/made_up_rally.lua",
     },
     game_width = View.WIDTH,

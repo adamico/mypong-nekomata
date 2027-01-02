@@ -79,6 +79,13 @@ function PLAYS.ricochet(plan, view, _, face_z, dt)
   return me:way_to(CpuPlan.ricochet_spot(me, way, z, face_z), math.min(plan.tight, 0.1)), false
 end
 
+-- Whether a Long Paddle can't line this half up with a Ball coming along a Wall: it was picked for a Ball read at the other
+-- one. A usual Paddle then plays a Plain Return from a slightly different spot, which changes the next one. A Long one's
+-- segments are so long that it's the same Return every time, and two Rookies never ended their Rally.
+local function turns_wrong_half(me, half, z)
+  return me.half_h > Measures.PADDLE_HALF_H and half * z < 0 and math.abs(z - half * me.half_h / 2) > me:max_z()
+end
+
 -- Lines the Ball up with its Backward half, Twists towards it as it nears, and lets go just before
 -- they meet. Too late to wind up, it meets the Ball with a Plain Return.
 function PLAYS.smash(plan, view, t, z)
@@ -88,6 +95,10 @@ function PLAYS.smash(plan, view, t, z)
   if t <= SWING_LEAD then
     plan.shot, plan.rel = "plain", 0
     return 0, false
+  end
+  if turns_wrong_half(me, half, z) then
+    half = -half
+    plan.twist_to = half
   end
   local dir = me:way_to(z - half * me.half_h / 2, math.min(plan.tight, 0.4))
   local rel = z - me.z
