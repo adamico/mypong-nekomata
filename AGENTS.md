@@ -54,7 +54,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   `src/achievement_book.lua` unlocks and counts what they earn, a count being saved after every Rally: `State.achievements` is the library's book, and
   `State.saved.achievements` what's kept of it, whatever the rules version. `scenes/achievements` is the screen, with room for twelve.
   `libraries/achievements.lua` is a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/achievements):
-  change it there first, then copy it, never here.
+  change it there first, then copy it, never here. `src/achievement_popup.lua` tells what was unlocked, one at a time, and keeps
+  its state in `State.popup`: between two Rallies only if the whole of it fits before the next Serve (`Session:until_serve`), then on the
+  end screen.
 - **Playground**: `src/playground.lua` is what each of its own controls does, by its name in
   `src/controls.lua`, `playground_hud` shows the Ball's speed and those controls, and `hitboxes` the shapes
   the Court's collisions use. The rules are the Session's.

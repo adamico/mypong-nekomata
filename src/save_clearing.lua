@@ -3,6 +3,7 @@
 -- bring it all back. A file that was never there, as in a browser that keeps none, wasn't cleared.
 
 local AchievementBook = require("src.achievement_book")
+local AchievementPopup = require("src.achievement_popup")
 local CpuSides = require("src.cpu_sides")
 local Online = require("src.online")
 local Saved = require("src.saved")
@@ -23,6 +24,7 @@ function SaveClearing.update(state)
   state.saved = Saved.load()
   Online.start_afresh(state)
   AchievementBook.start(state)
+  AchievementPopup.start(state)
   if state.session then state.cpu_sides = CpuSides.from_saved(state.session, state.saved) end
 end
 

@@ -2,6 +2,7 @@
 -- a new one, and a Match that finishes goes to its end screen.
 
 local AchievementBook = require("src.achievement_book")
+local AchievementPopup = require("src.achievement_popup")
 local AchievementRules = require("src.achievement_rules")
 local Backdrop = require("src.backdrop")
 local Clock = require("src.clock")
@@ -36,6 +37,7 @@ function Play.enter(state)
   state.cpu_sides = CpuSides.from_saved(options, state.saved) -- before the Session: see there
   state.session = Session.new(options)
   state.achievement_rules = AchievementRules.new(state.session)
+  AchievementPopup.enter(state)
   state.clock, state.hud = Clock.new(), Hud.new()
   state.feedback = Feedback.new({ silent = setup.kind == "attract" })
   state.mouse, state.flick = Mouse.new(state.saved.mouse_player), Flick.new()
@@ -89,6 +91,7 @@ function Play.update(state, dt)
   Impact.update(state.impact, dt)
   Backdrop.update(state.backdrop, session, dt)
   Hud.update(state.hud, session, dt)
+  AchievementPopup.update(state, dt, session:until_serve())
   if playground then PlaygroundHud.update(state.playground_hud, session, dt) end
   if state.result then return "match_end" end
 end
@@ -110,6 +113,7 @@ function Play.draw(state)
   Feedback.draw(state.feedback)
   Hud.draw_over(state.hud, session, blend)
   if playground then PlaygroundHud.draw_around(session, state.saved.cpu_level, state.devices) else CpuLabel.draw(state.cpu_sides) end
+  if state.scene == "play" then AchievementPopup.draw_on_court(state) end -- the end screen has its own place for it
 end
 
 return Play
