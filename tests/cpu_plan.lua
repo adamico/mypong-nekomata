@@ -2,8 +2,11 @@
 -- the Shot is in tests/cpu.lua.
 
 local Ball = require("src.ball")
+local Court = require("src.court")
+local CpuLevels = require("src.cpu_levels")
 local CpuPlan = require("src.cpu_plan")
 local Paddle = require("src.paddle")
+local Random = require("src.random")
 local Rally = require("src.rally")
 local T = require("tests.support")
 
@@ -24,9 +27,11 @@ local function level(changes)
 end
 
 -- The right Paddle's plan for a Ball, with every random number `roll`.
--- `halves` are half its own Paddle's length and its opponent's, a new one's unless given.
-local function plan_for(ball, changes, roll, halves)
+-- `halves` are half its own Paddle's length and its opponent's, a new one's unless given. One
+-- at `pickup_z` waits on the Net, if given.
+local function plan_for(ball, changes, roll, halves, pickup_z)
   local view = { balls = { ball }, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true }
+  view.pickup = pickup_z and { kind = "shield", z = pickup_z }
   if halves then
     view.me:resize(halves[1])
     view.opponent:resize(halves[2])
@@ -80,6 +85,74 @@ tests["it judges what its opponent can't reach by the length of their Paddle, no
   T.near(off_centre({ 2.1, 2.1 }), 0.3125, 1e-9)
   T.ok(off_centre({ 2.1, 6 }) > 0.9, "against a Paddle that covers the middle of its end")
   T.near(off_centre({ 6, 2.1 }), 0.8, 1e-9, "with a longer Paddle of its own")
+end
+
+tests["of two Placed shots as good, it prefers the one that sends the Ball through the Pick-up"] = function()
+  local function placed(pickup_z)
+    return plan_for(Ball.new({ x = -12, vx = 7.5 }), { place = 1 }, 0, nil, pickup_z)
+  end
+  -- From the middle every Shot up has one down that's its mirror. At a Serve's speed the Ball goes up to 13 along the
+  -- Court before the Net, so both end segments' paths are far from the middle there.
+  local down, up = placed(6), placed(-6)
+  T.equal(down.rel, -up.rel)
+  T.equal(down.drive, -up.drive)
+  T.ok(down.rel ~= 0 and down.rel ~= up.rel, "the same Shot for both")
+end
+
+-- Plays a Placed shot as planned, its Ball met at `z`. Returns how far from the Net's `pickup_z` it crosses the Net, and
+-- whether it met a Wall on its way.
+local function flown(plan, z, pickup_z)
+  local rally, ball, met_wall = Rally.new(), Ball.new({ x = 13.2, z = z }), false
+  local outcome = rally:face_return(ball, { player = T.ORANGE, at = plan.rel / 2.5, paddle_vz = plan.drive * 15 })
+  ball.vx, ball.vz = outcome.vx, outcome.vz
+  local court = Court.new(rally)
+  while ball.x > 0 do
+    for _, event in ipairs(court:step(ball, {}, T.DT)) do met_wall = met_wall or event.type == "wall" end
+  end
+  return math.abs(ball.z - pickup_z), met_wall
+end
+
+tests["it aims through a Pick-up anywhere on the Net, off the Walls too"] = function()
+  local aimed, by_luck, off_a_wall, all = 0, 0, 0, 0
+  for z = -8, 8, 2 do
+    for pickup_z = -8, 8 do
+      local ball = Ball.new({ x = -12, z = z, vx = 7.5 })
+      all = all + 1
+      if flown(plan_for(ball, { place = 1 }), z, pickup_z) <= 1.6 then by_luck = by_luck + 1 end
+      local off, met_wall = flown(plan_for(ball, { place = 1 }, 0, nil, pickup_z), z, pickup_z)
+      if off <= 1.6 then
+        aimed = aimed + 1
+        if met_wall then off_a_wall = off_a_wall + 1 end
+      end
+    end
+  end
+  T.ok(aimed > all * 0.6, ("%d of %d"):format(aimed, all))
+  T.ok(aimed > by_luck * 2, ("%d, and %d by luck"):format(aimed, by_luck))
+  T.ok(off_a_wall > 10, off_a_wall .. " off a Wall")
+end
+
+tests["a Rookie plans the same with a Pick-up as without"] = function()
+  for seed = 1, 100 do
+    local ball, plans = Ball.new({ x = -12, z = seed % 15 - 7, vx = 7.5 }), {}
+    for i, pickup in ipairs({ false, { z = 7 - seed % 13 } }) do
+      plans[i] = CpuPlan.new(ball, {
+        balls = { ball }, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true,
+        pickup = pickup or nil,
+      }, CpuLevels[1], Random.new(seed), T.DT)
+    end
+    for _, field in ipairs({ "shot", "rel", "drive", "twist_to" }) do T.equal(plans[2][field], plans[1][field], field) end
+  end
+end
+
+tests["it doesn't aim for a Pick-up that the Ball coming at it is about to collect for its opponent"] = function()
+  local ball = Ball.new({ x = -12, z = 6, vx = 7.5 })
+  local function same_as_without(returned_by)
+    ball.returned_by = returned_by
+    local without, with = plan_for(ball, { place = 1 }), plan_for(ball, { place = 1 }, 0, nil, 7)
+    return without.rel == with.rel and without.drive == with.drive
+  end
+  T.ok(same_as_without(T.CYAN), "it aims for one that will be gone")
+  T.ok(not same_as_without(nil), "a Serve collects nothing, so it's still there")
 end
 
 tests["however likely its Shots are, a few Balls get a Plain Return"] = function()

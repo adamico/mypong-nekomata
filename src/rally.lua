@@ -31,6 +31,13 @@ function Rally.new()
   return setmetatable({ steps = 0, speed = Rally.SERVE_DX, length = 0, returns = { 0, 0 } }, Rally)
 end
 
+-- The segment, 1 top to 8 bottom, at a place along the face, -1 (top end) to 1 (bottom end).
+---@param at number
+---@return integer
+function Rally.segment_at(at)
+  return clamp(math.floor((at + 1) / 2 * 8), 0, 7) + 1
+end
+
 -- The angle a Plain Return puts on the Ball along the face, from the segment it struck (1 top
 -- to 8 bottom) and the Paddle's speed along the Court (its English).
 function Rally.english_on_face(segment, paddle_vz)
@@ -44,9 +51,19 @@ function Rally.return_vz(across, on_face, face_angle)
   return across * math.tan(clamp(math.atan(on_face, across) + face_angle, -Rally.RETURN_MAX_ANGLE, Rally.RETURN_MAX_ANGLE))
 end
 
+-- The speed across the Court at so many Speed steps.
+local function speed_at(steps)
+  return math.min(Rally.SERVE_DX + steps * Rally.SMASH_STEP, Rally.MAX_DX)
+end
+
 local function put_steps(rally, steps)
-  rally.steps = steps
-  rally.speed = math.min(Rally.SERVE_DX + steps * Rally.SMASH_STEP, Rally.MAX_DX)
+  rally.steps, rally.speed = steps, speed_at(steps)
+end
+
+-- The speed a Smash wound up `wound` Twist steps would take the Rally to.
+---@param wound integer
+function Rally:smash_speed(wound)
+  return speed_at(self.steps + Rally.SMASH_GAIN[wound])
 end
 
 -- `player` returned `ball`.
@@ -126,8 +143,7 @@ function Rally:face_return(ball, touch)
   local across, on_face = nil, 0
   if kind == "plain" then
     across = self.speed
-    local segment = clamp(math.floor((at + 1) / 2 * 8), 0, 7) + 1
-    on_face = Rally.english_on_face(segment, touch.paddle_vz or 0)
+    on_face = Rally.english_on_face(Rally.segment_at(at), touch.paddle_vz or 0)
   elseif kind == "smash" then
     outcome.wound = JsMath.first_nonzero(touch.wound or 0, 1)
     put_steps(self, self.steps + Rally.SMASH_GAIN[outcome.wound])

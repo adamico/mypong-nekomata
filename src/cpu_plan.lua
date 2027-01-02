@@ -3,13 +3,14 @@
 --
 -- The random numbers, and the arithmetic, keep the order of the Omarchy version's cpu.js (ADR-0023).
 
+local CpuAim = require("src.cpu_aim")
 local JsMath = require("src.js_math")
 local Measures = require("src.measures")
 local Paddle = require("src.paddle")
 local Rally = require("src.rally")
 
 local clamp = JsMath.clamp
-local HALF_H, BALL_R = Measures.HALF_H, Measures.BALL_R
+local BALL_R = Measures.BALL_R
 local PADDLE_X = Measures.PADDLE_X
 local FACE = PADDLE_X - Measures.PADDLE_W / 2
 
@@ -34,13 +35,6 @@ CpuPlan.TWIST_LEAD, CpuPlan.DRIVE_T = 0.24, 0.18
 -- far in front of the Paddle's centre.
 CpuPlan.RICOCHET_GAP, CpuPlan.RICOCHET_AT = 0.5, 0.45
 
--- A z on the Court folded back between the Walls, as the Ball bounces.
-local function fold_z(z)
-  local top, span = -HALF_H + BALL_R, 2 * (HALF_H - BALL_R)
-  local u = math.fmod(math.fmod(z - top, 2 * span) + 2 * span, 2 * span)
-  return top + (u > span and 2 * span - u or u)
-end
-
 local function in_reach(me, z)
   return math.abs(z) <= me:max_z()
 end
@@ -48,7 +42,7 @@ end
 -- How long until the Ball's centre reaches `x`, and its z then, as this plan reads it.
 function CpuPlan:arrival(ball, x)
   local t = (x - ball.x) / ball.vx
-  local z = self.foresees and fold_z(ball.z + ball.vz * math.max(t, 0)) or ball.z
+  local z = self.foresees and CpuAim.fold_z(ball.z + ball.vz * math.max(t, 0)) or ball.z
   return t, z + self.misread * clamp(t / 0.6, 0, 1)
 end
 
@@ -75,8 +69,8 @@ end
 
 -- Which side of the opponent's Paddle the Ball reaches its face on: -1 above it, 1 below.
 function CpuPlan.side_reached(opponent, ball)
-  local flight = 2 * (FACE - BALL_R) / math.abs(ball.vx)
-  local side = JsMath.sign(fold_z(ball.z + ball.vz * flight) - opponent.z)
+  local flight = CpuAim.flight(math.abs(ball.vx))
+  local side = JsMath.sign(CpuAim.fold_z(ball.z + ball.vz * flight) - opponent.z)
   return side ~= 0 and side or 1
 end
 
@@ -91,14 +85,20 @@ end
 ---@field face_z number    where the Ball reaches the face, as read
 ---@field time_left number to move before then, in seconds
 
+-- The Pick-up on the Net, unless the Ball collects it for the opponent on its way here.
+local function pickup_left(view, ball)
+  local pickup = view.pickup
+  local goes = pickup and ball.returned_by and CpuAim.goes_through(pickup, ball.x, ball.z, ball.vx, ball.vz)
+  return not goes and pickup or nil
+end
+
 -- Every segment, with the Paddle still or driving up or down through the Ball, that it has the time
--- to reach. Each is scored by how far it would send the Ball from the opponent, for the time they
--- have, towards the side an Adaptive one has seen them Miss on more, and a little less for the
--- face's end segments, the easiest to miss with.
+-- to reach. Each is scored by what the way it would send the Ball is worth, more through the waiting Pick-up, and a
+-- little less for the face's end segments, the easiest to miss with.
 local function placed_shots(approach)
   local view, me, face_z, adaptive = approach.view, approach.view.me, approach.face_z, approach.adaptive
   local speed, options = view.rally.speed, {}
-  local flight, drive = 2 * (FACE - BALL_R) / speed, Paddle.drive(CpuPlan.DRIVE_T, math.huge, approach.dt)
+  local drive, pickup = Paddle.drive(CpuPlan.DRIVE_T, math.huge, approach.dt), pickup_left(view, approach.ball)
   local half = me.half_h + BALL_R
   for segment = 1, 8 do
     for way = -1, 1 do
@@ -108,22 +108,16 @@ local function placed_shots(approach)
       local time = math.abs(spot - me.z) / Paddle.SPEED + (way ~= 0 and CpuPlan.DRIVE_T or 0)
       if in_reach(me, contact) and in_reach(me, spot) and not (time > approach.time_left - 0.05) then
         local vz = Rally.return_vz(speed, Rally.english_on_face(segment, way * Paddle.SPEED), 0)
-        local away = fold_z(face_z + vz * flight) - view.opponent.z
-        local run = math.max(0, math.abs(away) - view.opponent.half_h * 0.8)
         local edge = (segment == 1 or segment == 8) and 0.1 or 0
-        local lean = adaptive and adaptive:side_lean(away < 0 and -1 or 1) or 0
+        local worth = CpuAim.worth(view, face_z, speed, vz, adaptive)
         table.insert(options, {
-          rel = rel, drive = way, score = run / (Paddle.SPEED * flight) + lean - edge, order = #options,
+          rel = rel, drive = way, order = #options,
+          score = worth - edge + CpuAim.pickup_worth(pickup, me.side, face_z, speed, vz),
         })
       end
     end
   end
   return options
-end
-
-local function better(a, b)
-  if a.score ~= b.score then return a.score > b.score end
-  return a.order < b.order -- JavaScript's sort keeps equals in order, and Lua's doesn't
 end
 
 -- What each picked Shot adds to the plan. One it can't play leaves the Plain Return.
@@ -144,12 +138,8 @@ end
 function PLANS.place(plan, approach)
   local options = placed_shots(approach)
   if #options == 0 then return end
-  table.sort(options, better)
-  local pick = 1
-  if approach.random() >= approach.level.aim then
-    pick = math.floor(approach.random() * math.ceil(#options / 2)) + 1
-  end
-  plan.shot, plan.rel, plan.drive = "place", options[pick].rel, options[pick].drive
+  local option = CpuAim.choose(options, approach.level.aim, approach.random)
+  plan.shot, plan.rel, plan.drive = "place", option.rel, option.drive
 end
 
 -- Only from the side the Ball slides towards: one sliding away from the Paddle's end outruns its drive.

@@ -131,11 +131,11 @@ How well the CPU opponent plays: Rookie, Club, Pro or Champion, each reacting fa
 _Avoid_: Difficulty, skill, AI level, Ace (an Ace is a Serve)
 
 **Shot**:
-What the CPU opponent decides to play as the Ball comes at it: a Plain Return, a Smash, a Placed shot or a Ricochet. The Adaptive CPU level counts a Shot as it met the Ball, not as decided: a Smash wound up too late or a Block counts as a Plain Return, and any touch of the Paddle's side as a Ricochet.
+What the CPU opponent decides to play as the Ball comes at it: a Plain Return, a Smash, a Placed shot or a Ricochet. The Adaptive CPU level counts a Shot as it met the Ball, not as decided: a Smash wound up too late or a Block counts as a Plain Return, and any touch of the Paddle's side as a Ricochet. Once it holds a Catch it decides again, between a Placed shot and a Smash, and lets go within a second.
 _Avoid_: Move, play, tactic
 
 **Placed shot**:
-A Return whose segment and English are chosen to send the Ball where the opposing Paddle is not.
+A Return whose segment and English are chosen to send the Ball where the opposing Paddle is not, or through the waiting Pick-up.
 _Avoid_: Aimed shot, angle shot
 
 **Ricochet**:
