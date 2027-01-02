@@ -3,7 +3,6 @@
 
 local Leaderboard = require("libraries.leaderboard")
 local Network = require("tests.network")
-local Online = require("src.online")
 local T = require("tests.support")
 
 local tests = {}
@@ -43,7 +42,7 @@ tests["nothing goes out before the player signs, and then their best Points go t
     game.step()
     T.equal(game.connections[1].url, "wss://leaderboard.nekomata-engine.workers.dev/com.kc00l.mypong")
     game.open()
-    has_asked(game, { type = '"post"', letters = '"NEK"', score = "500", seconds = "200", wave = "1", rules = "1" })
+    has_asked(game, { type = '"post"', letters = '"NEK"', score = "500", seconds = "200", wave = "1", rules = "2" })
   end)
 end
 
@@ -91,13 +90,14 @@ tests["a new visit asks for the top 10 rather than show the last visit's"] = fun
   Network.with(kept, function(game) T.equal(game.state.online.list, nil) end)
 end
 
-tests["a player who signed in 1.1.0 stays signed, and the Points that waited go out under rules version 1"] = function()
-  Network.with(saved_by_1_1_0(nil, { points = 650, seconds = 200 }), function(game)
+tests["a player who signed in 1.1.0 stays signed, and posts from now on under rules version 2"] = function()
+  Network.with(saved_by_1_1_0(), function(game)
     T.equal(game.state.saved.leaderboard.player.letters, "OMA", "the letters the title shows")
+    finish_match(game, 650, 200)
     game.step()
     game.open()
     has_asked(game, {
-      type = '"post"', player = '"' .. ID .. '"', letters = '"OMA"', score = "650", seconds = "200", rules = "1",
+      type = '"post"', player = '"' .. ID .. '"', letters = '"OMA"', score = "650", seconds = "200", rules = "2",
     })
   end)
 end
@@ -116,8 +116,9 @@ tests["what the server had yet to hear in 1.1.0 still goes out"] = function()
 end
 
 tests["letters refused in 1.1.0 stay refused, and the Points wait for others"] = function()
-  Network.with(saved_by_1_1_0({ refused = "OMA" }, { points = 650, seconds = 200 }), function(game)
+  Network.with(saved_by_1_1_0({ refused = "OMA" }), function(game)
     T.ok(Leaderboard.needs_letters(game.state.online), "it should ask for other letters")
+    finish_match(game, 650)
     game.step(60)
     T.equal(#game.connections, 0)
     T.equal(game.state.online.unsent.score, 650)
@@ -126,32 +127,24 @@ end
 
 tests["damaged data from 1.1.0 posts nothing, and the rest is kept"] = function()
   for _, damaged in ipairs({ "junk", 5, { posting = true }, { posting = true, id = ID, letters = "nek", refused = 3 } }) do
-    Network.with({ highscore = 235, identity = damaged, unposted = damaged }, function(game)
-      T.equal(game.state.saved.highscore, 235)
+    Network.with({ cpu_level = 4, identity = damaged, unposted = damaged }, function(game)
+      T.equal(game.state.saved.cpu_level, 4)
       game.step(60)
       T.equal(#game.connections, 0)
     end)
   end
 end
 
-tests["Points left from another rules version aren't posted, nor are those of 1.1.0 once the rules have changed"] = function()
-  local next_rules = {}
-  for name, value in pairs(Online.SETTINGS) do next_rules[name] = value end
-  next_rules.rules = 2
+tests["Points that 1.1.1 or 1.1.0 left waiting aren't posted, as they were made without Pick-ups"] = function()
   local left = posting()
   left.leaderboard.unsent = { score = 650, seconds = 200, rules = 1 }
-  Leaderboard.setup(next_rules)
-  local ok, message = pcall(function()
-    for _, raw in ipairs({ left, saved_by_1_1_0(nil, { points = 650, seconds = 200 }) }) do
-      Network.with(raw, function(game)
-        T.equal(game.state.online.player.letters, "OMA")
-        game.step(60)
-        T.equal(#game.connections, 0)
-      end)
-    end
-  end)
-  Leaderboard.setup(Online.SETTINGS)
-  if not ok then error(message, 0) end
+  for _, raw in ipairs({ left, saved_by_1_1_0(nil, { points = 650, seconds = 200 }) }) do
+    Network.with(raw, function(game)
+      T.equal(game.state.online.player.letters, "OMA")
+      game.step(60)
+      T.equal(#game.connections, 0)
+    end)
+  end
 end
 
 return tests
