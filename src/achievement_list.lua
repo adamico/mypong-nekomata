@@ -24,6 +24,7 @@ return {
   -- How a Rally is won.
 
   -- A long Rally, and its Pick-ups.
+  require("src.achievements.full_hands"),
 
   -- A whole Match.
 

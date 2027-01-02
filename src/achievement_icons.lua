@@ -31,6 +31,14 @@ AchievementIcons.ICONS = {
 
   -- A long Rally, and its Pick-ups.
 
+  -- Three Pick-ups, each in its bubble.
+  full_hands = function(x, y, paint)
+    for _, each in ipairs({ { 0, -4, paint.BLUE }, { -5, 4, paint.GREEN }, { 5, 4, paint.MAGENTA } }) do
+      gfx.circ_fill(x + each[1], y + each[2], 4, paint.YELLOW)
+      gfx.circ_fill(x + each[1], y + each[2], 3, each[3])
+    end
+  end,
+
   -- A whole Match.
 
   -- Over all Matches.
