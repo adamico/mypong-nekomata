@@ -56,7 +56,7 @@ local GAME = {
   "pickup_view",
   "save_clearing",
   "saved",
-  "soft_circle",
+  "soft_shapes",
   "sound_effects",
 }
 

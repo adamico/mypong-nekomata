@@ -3,7 +3,7 @@
 -- the Ball bounced. `State` keeps the list of them.
 
 local Colours = require("src.colours")
-local SoftCircle = require("src.soft_circle")
+local SoftShapes = require("src.soft_shapes")
 local View = require("src.view")
 
 local Trail = {}
@@ -83,7 +83,7 @@ local function draw_copies(trail, blend)
     if place.look ~= "fire" then
       local x, y = on_screen(place, blend)
       local colour = place.look == "dull" and Colours.GREY or Colours.WHITE
-      SoftCircle.draw(x, y, View.BALL_R * (0.4 + 0.5 * left), colour, COPY_ALPHA * left * place.clear)
+      SoftShapes.circle(x, y, View.BALL_R * (0.4 + 0.5 * left), colour, COPY_ALPHA * left * place.clear)
     end
   end
 end

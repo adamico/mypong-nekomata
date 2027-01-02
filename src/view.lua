@@ -4,7 +4,7 @@
 local Colours = require("src.colours")
 local Measures = require("src.measures")
 local Opening = require("src.opening")
-local SoftCircle = require("src.soft_circle")
+local SoftShapes = require("src.soft_shapes")
 
 local View = {}
 
@@ -101,9 +101,7 @@ end
 -- turn it. All in pixels.
 local function draw_capsule(x, y, along, r, rot, colour, alpha)
   local dx, dy = math.sin(rot) * along, math.cos(rot) * along
-  gfx.line_ex(x - dx, y - dy, x + dx, y + dy, r * 2, colour, alpha)
-  gfx.circ_fill(x - dx, y - dy, r, colour, alpha)
-  gfx.circ_fill(x + dx, y + dy, r, colour, alpha)
+  SoftShapes.capsule(x - dx, y - dy, x + dx, y + dy, r, colour, alpha)
 end
 
 -- A Paddle's shadow, and its shade out to its rim.
@@ -122,9 +120,8 @@ end
 local function draw_turned_body(player, face, x, y, along, r, rot)
   local end_x, end_y = x + math.sin(rot) * along * face, y + math.cos(rot) * along * face
   draw_base(player, x, y, along, r, rot)
-  gfx.line_ex(x, y, end_x, end_y, r * 2 - 2, View.PADDLE_COLOURS[player])
-  gfx.circ_fill(end_x, end_y, r - 1, View.PADDLE_COLOURS[player])
-  gfx.line_ex(x, y, end_x, end_y, STRIPE_W, Colours.YELLOW)
+  SoftShapes.half_capsule(x, y, end_x, end_y, r - 1, View.PADDLE_COLOURS[player])
+  SoftShapes.bar(x, y, end_x, end_y, STRIPE_W / 2, Colours.YELLOW)
 end
 
 -- A Paddle in a Stroke at a pixel, as long as one starts, for a picture of one: `rot` as on the Court, `face` as its Stroke's.
@@ -173,16 +170,16 @@ end
 -- A Ball at a pixel, `r` pixels around: burning when `smashed` (the Fire look), dull when `blocked`,
 -- white otherwise.
 function View.draw_ball_at(x, y, r, look, time)
-  SoftCircle.draw(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
+  SoftShapes.circle(x + SHADOW_X, y + SHADOW_Y, r, Colours.SHADOW)
   if look == "smashed" then
     local flicker = util.flash(time, FLICKER_HZ)
-    SoftCircle.draw(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
-    SoftCircle.draw(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
+    SoftShapes.circle(x, y, r + (flicker and 1.5 or 0.5), Colours.ORANGE)
+    SoftShapes.circle(x, y, r - (flicker and 0.5 or 1), Colours.YELLOW)
   elseif look == "blocked" then
-    SoftCircle.draw(x, y, r, Colours.WALL_DARK)
-    SoftCircle.draw(x, y, r - 1, Colours.GREY)
+    SoftShapes.circle(x, y, r, Colours.WALL_DARK)
+    SoftShapes.circle(x, y, r - 1, Colours.GREY)
   else
-    SoftCircle.draw(x, y, r, Colours.WHITE)
+    SoftShapes.circle(x, y, r, Colours.WHITE)
   end
 end
 
