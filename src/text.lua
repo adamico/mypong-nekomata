@@ -1,4 +1,4 @@
--- Text placed by its middle, or broken into lines.
+-- Text placed by its middle, or broken into lines, and numbers as they're read.
 
 local Text = {}
 
@@ -18,6 +18,12 @@ function Text.wrapped(text, width)
     if longer and neko.measure_text(longer) <= width then lines[#lines] = longer else table.insert(lines, word) end
   end
   return lines
+end
+
+-- A whole number with a comma at each thousand.
+---@param number integer
+function Text.with_commas(number)
+  return (tostring(number):reverse():gsub("%d%d%d", "%0,"):reverse():gsub("^,", ""))
 end
 
 return Text

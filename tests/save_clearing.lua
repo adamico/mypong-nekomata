@@ -99,9 +99,22 @@ tests["the Achievements are cleared, in what the game holds as in the file"] = f
     T.equal(AchievementBook.count(game.state.saved), 1)
     game.pause(function() game.file = nil end)
     T.equal(AchievementBook.count(game.state.saved), 0)
-    AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN } })
+    AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN, points = { 30, 20 } } })
     T.ok(game.file.achievements.unlocked.game_and_match, "it can be earned again")
   end)
+end
+
+tests["cleared during a Match against the Champion, it goes on against Club, and winning it earns no Dethroned"] = function()
+  for _, is_cleared in ipairs({ false, true }) do
+    local file = kept()
+    file.cpu_level = 4
+    with_file(file, function(game)
+      start_match(game)
+      game.pause(function() if is_cleared then game.file = nil end end)
+      AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN, points = { 30, 20 } } })
+      T.equal(game.file.achievements.unlocked.dethroned, not is_cleared or nil)
+    end)
+  end
 end
 
 tests["a pause that clears nothing changes nothing"] = function()

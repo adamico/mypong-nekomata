@@ -11,6 +11,7 @@
 
 local RULES = {
   "achievement_rules",
+  "achievements_match",
   "activity",
   "adaptive",
   "attract",

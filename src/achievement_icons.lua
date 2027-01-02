@@ -33,6 +33,57 @@ AchievementIcons.ICONS = {
 
   -- A whole Match.
 
+  -- Two sparkles, as on something just cleaned.
+  spotless = function(x, y, paint)
+    for _, sparkle in ipairs({ { x - 2, y + 1, 7, paint.WHITE }, { x + 6, y - 6, 2, paint.YELLOW } }) do
+      local mid_x, mid_y, reach, colour = table.unpack(sparkle)
+      for off = -reach, reach do
+        local half = (reach - math.abs(off)) ^ 2 // (reach * 2) -- thin arms, and a wide middle
+        gfx.rect_fill(mid_x + off, mid_y - half, 1, half * 2 + 1, colour)
+        gfx.rect_fill(mid_x - half, mid_y + off, half * 2 + 1, 1, colour)
+      end
+    end
+  end,
+
+  -- A snowflake.
+  cold_hands = function(x, y, paint)
+    for i = 0, 5 do
+      local angle = i * math.pi / 3
+      local function at(along, across)
+        local cos, sin = math.sin(angle), -math.cos(angle)
+        return x + cos * along - sin * across, y + sin * along + cos * across
+      end
+      local tip_x, tip_y = at(8, 0)
+      local fork_x, fork_y = at(4, 0)
+      gfx.line_ex(x, y, tip_x, tip_y, 1.5, paint.WHITE)
+      for _, way in ipairs({ -1, 1 }) do
+        local branch_x, branch_y = at(7, way * 3)
+        gfx.line(fork_x, fork_y, branch_x, branch_y, paint.CYAN)
+      end
+    end
+  end,
+
+  -- 1000 between two lines, as on a scoreboard.
+  four_figures = function(x, y, paint)
+    for _, line_y in ipairs({ y - 7, y + 6 }) do gfx.rect_fill(x - 9, line_y, 18, 1, paint.ORANGE) end
+    gfx.rect_fill(x - 8, y - 4, 2, 8, paint.YELLOW)
+    for i = 0, 2 do
+      gfx.rect_fill(x - 5 + i * 5, y - 4, 4, 8, paint.YELLOW)
+      gfx.rect_fill(x - 4 + i * 5, y - 2, 2, 4, paint.SHADOW)
+    end
+  end,
+
+  -- A crown knocked over, its points to the right.
+  dethroned = function(x, y, paint)
+    gfx.rect_fill(x - 8, y - 7, 3, 15, paint.ORANGE)
+    gfx.rect_fill(x - 5, y - 7, 4, 15, paint.YELLOW)
+    for row = -7, 7 do
+      local from_point = math.min(math.abs(row), 7 - math.abs(row)) -- a point at each end and one in the middle
+      gfx.rect_fill(x - 1, y + row, 7 - from_point * 2, 1, paint.YELLOW)
+    end
+    for _, point in ipairs({ -7, 0, 7 }) do gfx.rect_fill(x + 6, y + point - 1, 3, 3, paint.WHITE) end
+  end,
+
   -- Over all Matches.
 }
 

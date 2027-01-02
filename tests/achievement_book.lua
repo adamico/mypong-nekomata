@@ -37,7 +37,8 @@ local WON = { { type = "finished", winner = T.CYAN, points = { 30, 20 }, highsco
 
 -- A one-player Match that the player wins, its last step alone.
 local function win_match(state)
-  state.achievement_rules = AchievementRules.new(AchievementSupport.start().session)
+  local game = AchievementSupport.start()
+  state.achievement_rules, state.cpu_sides = AchievementRules.new(game.session), game.cpu_sides
   AchievementBook.react(state, WON)
 end
 

@@ -4,6 +4,7 @@ local LIST = require("src.achievement_list")
 local Library = require("libraries.achievements")
 local AchievementIcons = require("src.achievement_icons")
 local AchievementRules = require("src.achievement_rules")
+local CpuSides = require("src.cpu_sides")
 local Random = require("src.random")
 local Session = require("src.session")
 local T = require("tests.support")
@@ -15,28 +16,36 @@ local LONGEST_RALLY = 120 -- seconds
 ---@class AchievementGame
 ---@field session Session
 ---@field rules AchievementRules
+---@field cpu_sides CpuSides for their CPU level alone: the inputs are the test's
 ---@field earned string[] the ids of what was earned so far, in order
 local Game = {}
 Game.__index = Game
 
 -- A Session that starts: a one-player Match without Pick-ups, cyan the player's, unless `options` says otherwise.
--- `serves` is how many Serves are left, for a shorter Match.
----@param options? { kind?: Session.Kind, sides?: Session.Side[], serves?: integer, pickups?: boolean }
+-- `serves` is how many Serves are left, for a shorter Match, and `level` the CPU level, `skill` how well an Adaptive one plays.
+---@param options? { kind?: Session.Kind, sides?: Session.Side[], serves?: integer, pickups?: boolean, level?: integer, skill?: number }
 function AchievementSupport.start(options)
   options = options or {}
+  local kind, sides = options.kind or "match", options.sides or { "player", "cpu" }
   local session = Session.new({
-    kind = options.kind or "match", sides = options.sides or { "player", "cpu" }, random = Random.new(1),
+    kind = kind, sides = sides, random = Random.new(1),
     pickups = options.pickups or false, pickup_random = Random.new(1),
   })
   if options.serves then session.match.serves_left = options.serves end
-  return setmetatable({ session = session, rules = AchievementRules.new(session), earned = {} }, Game)
+  local cpu_sides = CpuSides.from_saved(
+    { kind = kind, sides = sides, random = Random.new(1) },
+    { cpu_level = options.level or 1, adaptive = { skill = options.skill } }
+  )
+  return setmetatable({
+    session = session, cpu_sides = cpu_sides, rules = AchievementRules.new(session), earned = {},
+  }, Game)
 end
 
 -- One step with these inputs. Returns its events.
 ---@param inputs Paddle.Input[]
 function Game:step(inputs)
   local events = self.session:step(inputs, T.DT)
-  for _, id in ipairs(self.rules:react(events)) do table.insert(self.earned, id) end
+  for _, id in ipairs(self.rules:react(events, self.cpu_sides)) do table.insert(self.earned, id) end
   return events
 end
 
