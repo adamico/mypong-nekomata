@@ -78,6 +78,24 @@ local function catch_and_let_go(game, ball, player, z, twists)
   return game:until_event("return", function() return PickupSupport.IDLE end)
 end
 
+-- Has `ball` leave the Court past `player`, clear of their Paddle. Returns the event of that `type`, a Miss unless given.
+local function leave(game, ball, player, type)
+  put(ball, side_of(player) * 15, 8, side_of(player) * 20)
+  return game:until_event(type or "miss", function() return PickupSupport.IDLE end)
+end
+
+-- Has `player`, who returned `ball` last, collect a Split with it. Returns the second Ball.
+local function split(game, ball, player)
+  PickupSupport.wait_on_net(game.session, "split", 0)
+  put(ball, side_of(player) * 0.5, 0, -side_of(player) * 7.5)
+  return game:until_event("split", function() return PickupSupport.IDLE end).second
+end
+
+-- Goes on to the next Serve. Returns its Ball.
+local function next_serve(game)
+  return game:until_event("served", function() return PickupSupport.IDLE end).ball
+end
+
 tests["a Catch let go with a Smash earns Hold That Thought at once, on either side"] = function()
   for _, player in ipairs({ CYAN, ORANGE }) do
     local game, ball = in_rally(player)
@@ -98,6 +116,41 @@ tests["the CPU opponent letting go with a Smash doesn't earn it"] = function()
   local game, ball = in_rally()
   T.equal(catch_and_let_go(game, ball, ORANGE, 1, true).kind, "smash")
   T.equal(game:times("hold_that_thought"), 0)
+end
+
+tests["a Rally won with a touch of the Paddle's side as the last Return earns Off the Rim as the Ball leaves"] = function()
+  for _, player in ipairs({ CYAN, ORANGE }) do
+    local game, ball = in_rally(player)
+    play_return(game, ball, 3 - player, "plain")
+    play_return(game, ball, player, "side")
+    T.equal(game:times("off_the_rim"), 0, "before it leaves")
+    leave(game, ball, 3 - player)
+    T.equal(game:times("off_the_rim"), 1)
+  end
+end
+
+tests["a Side touch before the last Return, or one that loses the Rally, doesn't earn it"] = function()
+  local game, ball = in_rally()
+  play_return(game, ball, CYAN, "side")
+  play_return(game, ball, ORANGE, "plain")
+  play_return(game, ball, CYAN, "plain")
+  leave(game, ball, ORANGE)
+  ball = next_serve(game)
+  play_return(game, ball, CYAN, "side")
+  leave(game, ball, CYAN)
+  T.equal(game:times("off_the_rim"), 0)
+end
+
+tests["both Balls of a Split were last returned as the one that was Split"] = function()
+  for first = 1, 2 do
+    local game, ball = in_rally()
+    play_return(game, ball, CYAN, "side")
+    local balls = { ball, (split(game, ball, CYAN)) }
+    leave(game, balls[first], ORANGE, "lost_ball")
+    T.equal(game:times("off_the_rim"), 0, "a Lost Ball wins no Rally")
+    leave(game, balls[3 - first], ORANGE)
+    T.equal(game:times("off_the_rim"), 1)
+  end
 end
 
 return tests
