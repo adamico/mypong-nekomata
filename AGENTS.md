@@ -26,6 +26,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
   draws them. A new kind is an entry in each, which puts it in the Playground and on the Help page (`src/help/pickups.lua`,
   with room for four) too. The Session's `pickups = false` switches them off, for the tests only.
+- **Simulated Matches**: `simulate.sh` plays Matches between CPU opponents (`simulate.lua`), with Pick-ups and without, and
+  `tools/simulation_report.py` says what each kind changes. Run it before and after changing a number of theirs, and put both reports in the pull request.
 - **Catch**: `src/catch.lua` is one, kept on the Ball it holds (`ball.catch`, and the Ball's speed is 0 meanwhile): where
   the Ball is on its Paddle, and when its player lets go. The Court catches it and lets go of it, and the Session's `let_go`
   does that from outside a Catch's own step, as when the other Ball Staggers that Paddle.
@@ -99,6 +101,7 @@ nekomata dev                    # plays the game, with live reload
 nekomata check .                # starts the game without a window, on the title screen
 nekomata check --frames 1500 play_through.lua   # goes through every scene, the Playground, a short Match and Attract mode, without a window
 nekomata check sounds           # the same for the soundboard
+./simulate.sh                   # CPU Matches at each CPU level in about a minute, and how Pick-ups change them
 nekomata dev sounds             # plays the soundboard; `nekomata tools sounds` edits its instruments
 ```
 

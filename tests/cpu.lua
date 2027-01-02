@@ -127,6 +127,30 @@ tests["a Champion Smashes a Ball that would Stagger it back, and no CPU level pl
   for level = 1, #CpuLevels do T.equal(count_kind(met_staggering(level, -8), "block"), 0, "Blocks") end
 end
 
+-- Each read the Ball where it was, at the other Wall, and turned the wrong half to it. Every Plain Return then came off the same
+-- segment, so a Match in Attract mode could go on for ever.
+tests["two Rookies with Long Paddles don't send the Ball from corner to corner for ever"] = function()
+  for seed = 1, 12 do
+    local random = Random.new(seed)
+    local session = Session.new({ kind = "match", sides = { "cpu", "cpu" }, random = random, pickups = false })
+    local cpus = CpuSides.new({ kind = "match", sides = session.sides, level = 1, random = random })
+    local still = { { dir = 0, fire = false }, { dir = 0, fire = false } }
+    while session.phase ~= "rally" do session:step(still, DT) end
+    for player, paddle in ipairs(session.paddles) do
+      paddle:resize(3.15)
+      paddle.z = player == T.CYAN and 5.9 or -5.9
+    end
+    session.rally.steps, session.rally.speed = 1.5, 13.125
+    session.balls = { Ball.new({ x = -13.2, z = 8.4, vx = 13.125, vz = 10 }) }
+    local steps = 0
+    while session.phase == "rally" and session.rally.steps == 1.5 do
+      steps = steps + 1
+      T.ok(steps < 200 / DT, "no Smash and no Miss in 200 seconds, seed " .. seed)
+      cpus:react(session:step(cpus:inputs(session, still, DT), DT))
+    end
+  end
+end
+
 tests["a Smash it has no time to wind up becomes a Plain Return"] = function()
   local plain = 0
   for x = 4, 6 do
