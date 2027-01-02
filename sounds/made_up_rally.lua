@@ -1,5 +1,5 @@
 -- A short made-up Match for the soundboard, to hear the chosen Sound effects together: an Opening,
--- a Rally that two hard Smashes speed up until one Staggers, a Miss, an Ace, then the menus. Each cue has
+-- a Rally that two hard Smashes speed up until one Staggers, a Pick-up and a Shield save, a Miss, an Ace, then the menus. Each cue has
 -- when it plays, in seconds, the Sound effect and its options. Later cues come later.
 
 local CYAN, ORANGE = -0.88, 0.88 -- where the Paddles are
@@ -34,21 +34,25 @@ return {
   { at = 8.5, effect = "twist", wind_up = 1, pan = CYAN },
   { at = 8.75, effect = "swing", pan = CYAN },
   { at = 8.79, effect = "block", pan = CYAN },
+  { at = 8.95, effect = "pickup_appeared", pan = 0 },
   { at = 9.7, effect = "plain_return", speed_steps = 4, pan = ORANGE },
+  { at = 10.0, effect = "pickup_collected", pan = 0 },
   { at = 10.3, effect = "plain_return", speed_steps = 4, pan = CYAN },
   { at = 10.6, effect = "wall_bounce", pan = 0.3 },
-  { at = 10.95, effect = "miss", pan = 1 },
-  { at = 11.5, effect = "points", pan = -0.4 },
-  { at = 11.65, effect = "points", pan = 0.4 },
+  { at = 10.9, effect = "shield_save", pan = 1 },
+  { at = 11.5, effect = "plain_return", speed_steps = 4, pan = CYAN },
+  { at = 12.1, effect = "miss", pan = 1 },
+  { at = 12.65, effect = "points", pan = -0.4 },
+  { at = 12.8, effect = "points", pan = 0.4 },
 
-  { at = 12.6, effect = "serve", pan = 0 },
-  { at = 13.6, effect = "ace", pan = 1 },
-  { at = 14.1, effect = "points", pan = -0.4 },
-  { at = 15.0, effect = "rally_won", pan = 1 },
-  { at = 16.0, effect = "match_end", pan = 0 },
+  { at = 13.6, effect = "serve", pan = 0 },
+  { at = 14.6, effect = "ace", pan = 1 },
+  { at = 15.1, effect = "points", pan = -0.4 },
+  { at = 16.0, effect = "rally_won", pan = 1 },
+  { at = 17.0, effect = "match_end", pan = 0 },
 
-  { at = 18.5, effect = "menu_back", pan = 0 },
-  { at = 19.2, effect = "menu_move", pan = 0 },
-  { at = 19.4, effect = "menu_move", pan = 0 },
-  { at = 19.8, effect = "menu_confirm", pan = 0 },
+  { at = 19.5, effect = "menu_back", pan = 0 },
+  { at = 20.2, effect = "menu_move", pan = 0 },
+  { at = 20.4, effect = "menu_move", pan = 0 },
+  { at = 20.8, effect = "menu_confirm", pan = 0 },
 }

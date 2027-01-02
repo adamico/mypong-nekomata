@@ -103,7 +103,7 @@ function PLAYS.smash(plan, view, t, z)
 end
 
 -- Counts the Shot it just played as it met the Ball, not as planned: a Block, or a Smash wound up too
--- late, is a Plain Return. With no touch, something else turned the Ball, such as an end Wall.
+-- late, is a Plain Return. With no touch, something else turned the Ball, such as an end Wall or a Shield.
 local function count_shot(cpu, view)
   if not cpu.touch or not cpu.learns then return end
   local shot = cpu.touch

@@ -21,6 +21,9 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Balls**: `Session.balls` lists those in play. `src/ball.lua` is one: its flight, its Fire look, a Block's slowness,
   who last returned it and the Paddles it's against. The `rally` holds what they share, and an event about a Ball has
   it as its `ball`.
+- **Pick-ups**: `src/pickups.lua` says which one waits on the Net, when the next appears and what each player has, on
+  random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
+  draws them. A new kind is an entry in each. The Session's `pickups = false` switches them off, for the tests only.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
@@ -59,7 +62,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   which is in use, for prompts. It's `State.devices` while the game runs.
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
   steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
-  floor and the Backdrop), `view` (the Net, Walls, Paddles and Balls), `impact` (under and over
+  floor and the Backdrop), `pickup_view` (the Pick-up waiting and the Shields), `view` (the Net, Walls, Paddles and Balls), `impact` (under and over
   those pieces), `feedback` (what shows over the Court for a moment) and `hud` (the Points, Serves
   left, Rally length and tags).
 - **Backdrop patterns**: `python3 tools/make_backdrop.py` draws their tiles into

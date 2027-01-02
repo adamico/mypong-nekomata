@@ -1,5 +1,5 @@
 -- The Court's rules for one Rally: each step moves a Ball against the Walls and the Paddles
--- in play, asks the Rally about every Return, and returns what happened as events. With
+-- in play and the Shields, asks the Rally about every Return, and returns what happened as events. With
 -- `end_walls` (the Playground) the Ball bounces off both ends instead of leaving the Court.
 --
 -- It remembers nothing of a Ball: that's all in src/ball.lua. The events, by `type`, each with its `ball`:
@@ -8,6 +8,7 @@
 --   return     by `paddle`, of a `kind` ("plain", "smash" or "block"), `wound`, at `x`, `z`
 --   side_touch by `paddle`, `first` once per touch, at `x`, `z`, pushed towards `nx`, `nz`
 --   stagger    of `paddle`
+--   shield_save by `player`'s Shield, at its `side` and `z`
 --   left       past `side`
 
 local JsMath = require("src.js_math")
@@ -112,6 +113,34 @@ local function end_wall(court, ball, side, events)
   table.insert(events, { type = "end_wall", ball = ball, side = side, z = ball.z })
 end
 
+-- `player`'s Shield, at the very end of their side: the Ball keeps its angle, mirrored, at the Rally's speed across
+-- the Court. It's no Return, so the Rally counts nothing. The Ball then flies through that player's Paddle, which
+-- is often still right behind the Ball it missed.
+local function shield_save(court, ball, player, events)
+  local side, speed = player == 1 and -1 or 1, court.rally.speed
+  ball.x = 2 * side * (HALF_W - BALL_R) - ball.x
+  ball.vx, ball.vz = -side * speed, ball.vz * speed / math.abs(ball.vx)
+  ball:end_look()
+  ball.saved_by = player
+  table.insert(events, { type = "shield_save", ball = ball, player = player, side = side, z = ball.z })
+end
+
+-- The player whose Shield the Ball has reached, if any.
+local function shield_reached(ball, shields)
+  local player = ball.vx < 0 and 1 or 2
+  return shields[player] and math.abs(ball.x) > HALF_W - BALL_R and ball.x * ball.vx > 0 and player or nil
+end
+
+-- The Paddles `ball` can touch: all those in play, but the one a Shield save sends it back through.
+local function without_saved(ball, paddles)
+  if not ball.saved_by then return paddles end
+  local others = {}
+  for _, paddle in ipairs(paddles) do
+    if paddle.player ~= ball.saved_by then table.insert(others, paddle) end
+  end
+  return others
+end
+
 -- The face test, in the Paddle's turned frame: a Return when the Ball's leading edge crosses the
 -- face (the side towards the Net) along its length, a Ball's radius past either end included. The
 -- Ball's and the face's places before and after the step are compared, so a face swung onto the
@@ -152,10 +181,12 @@ local function forget_absent(touching, paddles_in_play)
   end
 end
 
--- Moves `ball` for `dt` against the Walls and the Paddles in play; returns the step's events.
+-- Moves `ball` for `dt` against the Walls, the Paddles in play and the Shields; returns the step's events.
 ---@param ball Ball
 ---@param paddles_in_play Paddle[]
-function Court:step(ball, paddles_in_play, dt)
+---@param shields? boolean[] whether each player has one
+function Court:step(ball, paddles_in_play, dt, shields)
+  paddles_in_play = without_saved(ball, paddles_in_play)
   local events = {}
   local x_before, z_before = ball.x, ball.z
   forget_absent(ball.touching, paddles_in_play)
@@ -175,6 +206,11 @@ function Court:step(ball, paddles_in_play, dt)
     end
   end
   for _, paddle in ipairs(paddles_in_play) do side_touch(self, ball, paddle, events) end
+  local saver = shields and shield_reached(ball, shields)
+  if saver then
+    shield_save(self, ball, saver, events)
+    return events
+  end
   if self.end_walls then
     if ball.x < -HALF_W + BALL_R then
       end_wall(self, ball, -1, events)

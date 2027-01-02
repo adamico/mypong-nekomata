@@ -1,4 +1,5 @@
--- Which version of each Sound effect the game plays, as the author picked them by ear (#15). The
+-- Which version of each Sound effect the game plays, as the author picked them by ear (#15). Those of
+-- the Pick-ups are still the first version, until the author picks (#34). The
 -- soundboard starts from these too. To change a pick, put another version's name: they're listed in
 -- effects.lua, and the soundboard plays them.
 
@@ -16,6 +17,9 @@ return {
   rally_won = "horn",
   ace = "climb",
   points = "coin",
+  pickup_appeared = "bubble",
+  pickup_collected = "leap",
+  shield_save = "zap",
   opening = "beep",
   match_end = "anthem",
   menu_move = "blip",

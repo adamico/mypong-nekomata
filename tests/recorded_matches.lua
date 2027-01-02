@@ -112,7 +112,7 @@ local function new_run(recording)
     kind = setup.kind, sides = sides, level = cpu_level, adaptive = known_at_start(recording), random = random,
   })
   return {
-    session = Session.new({ kind = setup.kind, sides = sides, random = random }), cpu_sides = cpu_sides,
+    session = Session.new({ kind = setup.kind, sides = sides, random = random, pickups = false }), cpu_sides = cpu_sides,
     saved = { cpu_level = cpu_level },
   }
 end
