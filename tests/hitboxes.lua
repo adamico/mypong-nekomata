@@ -1,5 +1,6 @@
 -- That the hitboxes drawn are the shapes the Court's collisions use.
 
+local Ball = require("src.ball")
 local Court = require("src.court")
 local Hitboxes = require("src.hitboxes")
 local Paddle = require("src.paddle")
@@ -49,7 +50,7 @@ tests["a Ball touches a Paddle's body where its circle crosses the body's outlin
       if (point.x - paddle.side * 14) * out_x + (point.z - paddle.z) * out_z < 0 then out_x, out_z = -out_x, -out_z end
       if out_x * paddle.side > 0.1 then -- its back: a Ball in front meets the face first
         local function ball(apart)
-          return { x = point.x + out_x * apart, z = point.z + out_z * apart, vx = -out_x * 0.1, vz = -out_z * 0.1 }
+          return Ball.new({ x = point.x + out_x * apart, z = point.z + out_z * apart, vx = -out_x * 0.1, vz = -out_z * 0.1 })
         end
         T.equal(met(paddle, ball(BALL_R - 0.02)), "side_touch", "just inside, at point " .. i)
         T.equal(met(paddle, ball(BALL_R + 0.02)), nil, "just outside, at point " .. i)
@@ -71,7 +72,7 @@ tests["a Ball meets a Paddle's face anywhere along its line and nowhere past it,
         local in_x, in_z = along_z / length, -along_x / length
         if in_x * paddle.side < 0 then in_x, in_z = -in_x, -in_z end
         local x, z = half.from.x + along_x * at, half.from.z + along_z * at
-        local ball = { x = x - in_x * (BALL_R + 0.02), z = z - in_z * (BALL_R + 0.02), vx = in_x * 6, vz = in_z * 6 }
+        local ball = Ball.new({ x = x - in_x * (BALL_R + 0.02), z = z - in_z * (BALL_R + 0.02), vx = in_x * 6, vz = in_z * 6 })
         T.equal(met(paddle, ball) == "return", meets, ("a Return %g of the way along"):format(at))
       end
     end

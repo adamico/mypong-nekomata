@@ -1,6 +1,6 @@
--- What the Ball leaves behind it: a fire trail when Smashed, else fading copies, grey when
--- Blocked. It's a list of the places the Ball has just been, newest first, kept in `State`, so it
--- bends where the Ball bounced.
+-- What each Ball leaves behind it: a fire trail when Smashed, else fading copies, grey when
+-- Blocked. A trail is a list of the places its `ball` has just been, newest first, so it bends where
+-- the Ball bounced. `State` keeps the list of them.
 
 local Colours = require("src.colours")
 local View = require("src.view")
@@ -20,20 +20,37 @@ local FLAMES = {
 }
 local LICK, LICK_RATE = 1.6, 55 -- how far the flames waver, in pixels, and radians a second
 
--- One step of the Session. Each place keeps how the Ball looked there. With no Ball in play the
--- trail runs out.
-function Trail.follow(trail, session)
-  local ball, rally = session.ball, session.rally
-  if session.phase == "rally" then
-    if session.hitstop > 0 then return end
-    table.insert(trail, 1, {
-      x = ball.x, z = ball.z, look = rally.smashed and "fire" or rally.blocked and "dull" or "plain",
-      clear = math.min(1, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2) / FULL_SPEED),
-    })
-  else
-    trail[#trail] = nil
-  end
+-- Each place keeps how the Ball looked there.
+local function add_place(trail, ball)
+  table.insert(trail, 1, {
+    x = ball.x, z = ball.z, look = ball.smashed and "fire" or ball.blocked and "dull" or "plain",
+    clear = math.min(1, math.sqrt(ball.vx ^ 2 + ball.vz ^ 2) / FULL_SPEED),
+  })
   trail[LENGTH + 1] = nil
+end
+
+-- One step of the Session. The trail of a Ball no longer in play runs out, then goes.
+function Trail.follow(trails, session)
+  if session.hitstop > 0 then return end
+  local flying = {}
+  for _, ball in ipairs(session.phase == "rally" and session.balls or {}) do flying[ball] = true end
+  for i = #trails, 1, -1 do
+    local trail = trails[i]
+    if flying[trail.ball] then
+      add_place(trail, trail.ball)
+      flying[trail.ball] = nil
+    else
+      trail[#trail] = nil
+      if #trail == 0 then table.remove(trails, i) end
+    end
+  end
+  for _, ball in ipairs(session.balls) do
+    if flying[ball] then
+      local trail = { ball = ball }
+      add_place(trail, ball)
+      table.insert(trails, trail)
+    end
+  end
 end
 
 local function draw_flame(trail, flame, time)
@@ -65,9 +82,11 @@ local function draw_copies(trail)
 end
 
 -- `time` is how long the game has run, for the flames.
-function Trail.draw(trail, time)
-  draw_copies(trail)
-  for _, flame in ipairs(FLAMES) do draw_flame(trail, flame, time) end
+function Trail.draw(trails, time)
+  for _, trail in ipairs(trails) do
+    draw_copies(trail)
+    for _, flame in ipairs(FLAMES) do draw_flame(trail, flame, time) end
+  end
 end
 
 return Trail

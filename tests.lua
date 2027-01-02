@@ -25,6 +25,7 @@ local RULES = {
   "rally",
   "recorded_matches",
   "session",
+  "session_balls",
   "session_playground",
   "stroke",
   "title_menu",

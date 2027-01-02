@@ -1,0 +1,37 @@
+-- A Ball: where it is and how it flies, its Fire look or a Block's slowness, who last returned it, and the
+-- Paddles it's against. What the Balls in play share is the Rally's (src/rally.lua).
+
+---@class Ball
+---@field x number
+---@field z number
+---@field vx number
+---@field vz number
+---@field prev_x number where it was at the start of the last step: the drawing blends from here
+---@field prev_z number
+---@field smashed boolean it flies with the Fire look
+---@field blocked boolean it flies slowed by a Block
+---@field returned_by? integer the last player to return it: none since the Serve, or since an end Wall
+---@field touching table<Paddle, boolean> the Paddles it's against, so a Side touch counts once
+local Ball = {}
+Ball.__index = Ball
+
+-- One at the centre, still, unless `at` says where it is and how it flies.
+---@param at? { x?: number, z?: number, vx?: number, vz?: number }
+function Ball.new(at)
+  at = at or {}
+  local x, z = at.x or 0, at.z or 0
+  return setmetatable({
+    x = x, z = z, vx = at.vx or 0, vz = at.vz or 0, prev_x = x, prev_z = z, smashed = false, blocked = false, touching = {},
+  }, Ball)
+end
+
+-- Keeps where it is now as where it was, at the start of a step.
+function Ball:hold()
+  self.prev_x, self.prev_z = self.x, self.z
+end
+
+function Ball:end_look()
+  self.smashed, self.blocked = false, false
+end
+
+return Ball

@@ -22,7 +22,7 @@ local STAGGER_SHAKE, MISS_SHAKE = { 0.28, 3.5 }, { 0.35, 4.5 }
 
 function Impact.new()
   return {
-    sparks = {}, ripples = {}, trail = {}, flashes = {}, shaking = { left = 0, most = 0 },
+    sparks = {}, ripples = {}, trails = {}, flashes = {}, shaking = { left = 0, most = 0 },
     paddles = { { squash = 0, give = 0 }, { squash = 0, give = 0 } },
   }
 end
@@ -79,7 +79,7 @@ local RETURNS = {
   end,
 }
 
--- The Ball left the Court: sparks fly back in, in the colour of the player it went for.
+-- A Ball left the Court: sparks fly back in, in the colour of the player it went for.
 local function ball_left(impact, event)
   local x, colour = event.side * Measures.HALF_W, View.PADDLE_COLOURS[3 - event.player]
   shake(impact, MISS_SHAKE)
@@ -100,8 +100,8 @@ local LOOKS = {
       })
     end
   end,
-  ball_in = function(impact, _, session)
-    Ripples.start(impact.ripples, session.ball.x, session.ball.z, 20, Colours.WHITE)
+  ball_in = function(impact, event)
+    Ripples.start(impact.ripples, event.ball.x, event.ball.z, 20, Colours.WHITE)
   end,
   wall = function(impact, event)
     Ripples.start(impact.ripples, event.x, event.z, 18, Colours.WALL)
@@ -141,12 +141,15 @@ local LOOKS = {
 
 -- A Smashed Ball sheds embers all along its way.
 local function shed_embers(impact, session)
-  if session.phase ~= "rally" or not session.rally.smashed or session.hitstop > 0 then return end
-  local ball = session.ball
-  Sparks.throw(impact.sparks, {
-    x = ball.x, z = ball.z, count = 1, colours = FIRE, speed = 5, life = 0.45,
-    drift_x = ball.vx * 0.15, drift_z = ball.vz * 0.15,
-  })
+  if session.phase ~= "rally" or session.hitstop > 0 then return end
+  for _, ball in ipairs(session.balls) do
+    if ball.smashed then
+      Sparks.throw(impact.sparks, {
+        x = ball.x, z = ball.z, count = 1, colours = FIRE, speed = 5, life = 0.45,
+        drift_x = ball.vx * 0.15, drift_z = ball.vz * 0.15,
+      })
+    end
+  end
 end
 
 -- Takes in the events of one step of `session`, just after it.
@@ -155,7 +158,7 @@ function Impact.react(impact, events, session)
     local look = LOOKS[event.type]
     if look then look(impact, event, session) end
   end
-  Trail.follow(impact.trail, session)
+  Trail.follow(impact.trails, session)
   shed_embers(impact, session)
 end
 
@@ -178,7 +181,7 @@ end
 -- What lies under the Walls and the pieces in play. `time` is how long the game has run.
 function Impact.draw_under(impact, time)
   Ripples.draw(impact.ripples)
-  Trail.draw(impact.trail, time)
+  Trail.draw(impact.trails, time)
 end
 
 -- What flies over them.

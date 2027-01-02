@@ -87,7 +87,7 @@ function CpuSides:inputs(session, inputs, dt)
   for player, input in ipairs(inputs) do
     local cpu = self.cpus[player]
     all[player] = cpu and cpu:think({
-      ball = session.ball, me = session.paddles[player], opponent = session.paddles[3 - player],
+      balls = session.balls, me = session.paddles[player], opponent = session.paddles[3 - player],
       rally = session.rally, in_rally = session.phase == "rally",
     }, dt) or input
   end

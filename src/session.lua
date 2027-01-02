@@ -12,7 +12,9 @@
 --   extra_serve  the Serve now waiting is one
 --   finished     the Match is over: its `winner`, both players' `points`, and `highscore`, the
 --                Points to compare with the Highscore, only for a one-player Match
+-- `ball_in`, `served`, `ace` and `miss` say which `ball`, as the Court's events do.
 
+local Ball = require("src.ball")
 local Court = require("src.court")
 local Match = require("src.match")
 local Opening = require("src.opening")
@@ -22,14 +24,6 @@ local Rally = require("src.rally")
 local SERVE_PAUSE, PLAYGROUND_SERVE_PAUSE, OUT_PAUSE = 1, 0.35, 0.8
 -- How long a Smash freezes play: part of the rules, so never the engine's own (ADR-0023).
 local SMASH_HITSTOP = 0.03
-
----@class Session.Ball
----@field x number
----@field z number
----@field vx number
----@field vz number
----@field prev_x number where it was at the start of the last step: the drawing blends from here
----@field prev_z number
 
 ---@alias Session.Kind "match"|"playground"|"attract"
 ---@alias Session.Side "player"|"cpu"|"empty" # empty, in the Playground only: no one plays it
@@ -42,7 +36,7 @@ local SMASH_HITSTOP = 0.03
 ---@field hitstop number     seconds play stays frozen after a Smash
 ---@field finished boolean   nothing happens any more
 ---@field opening Opening
----@field ball Session.Ball
+---@field balls Ball[]       those in play, or the one waiting for its Serve
 ---@field paddles Paddle[]   cyan's, then orange's
 ---@field match? Match       none in the Playground
 ---@field rally Rally
@@ -70,7 +64,7 @@ local function new_serve(session)
   choose_backdrop(session)
   local playground = session.kind == "playground"
   session.phase, session.phase_left = "serve", playground and PLAYGROUND_SERVE_PAUSE or SERVE_PAUSE
-  session.ball = { x = 0, z = 0, vx = 0, vz = 0, prev_x = 0, prev_z = 0 }
+  session.balls = { Ball.new() }
   session.rally:serve(playground)
 end
 
@@ -98,12 +92,13 @@ function Session.new(options)
 end
 
 local function launch(session, events)
+  local ball = session.balls[1]
   session.phase = "rally"
-  session.ball.vx = session.serve_to * session.rally.speed
+  ball.vx = session.serve_to * session.rally.speed
   -- Two numbers in this order, as the Omarchy version draws them.
   local along = 0.6 + session.random() * 3.1
-  session.ball.vz = along * (session.random() < 0.5 and -1 or 1)
-  table.insert(events, { type = "served", side = session.serve_to })
+  ball.vz = along * (session.random() < 0.5 and -1 or 1)
+  table.insert(events, { type = "served", ball = ball, side = session.serve_to })
 end
 
 local function step_paddle(paddle, input, dt, events)
@@ -113,15 +108,16 @@ local function step_paddle(paddle, input, dt, events)
   if outcome.swung then table.insert(events, { type = "swing", paddle = paddle }) end
 end
 
--- The Ball left the Court past `side`, and the Match scores it.
-local function ball_left(session, side, events)
+-- `ball` left the Court past `side`, which ends its Fire look, and the Match scores it.
+local function ball_left(session, ball, side, events)
   local match, player = session.match, side < 0 and 1 or 2
   local outcome = match:ball_left(player, session.rally.returns)
   session.phase, session.phase_left = "out", OUT_PAUSE
   session.serve_to = side
-  session.rally:ball_left()
+  ball.smashed = false
   table.insert(events, {
-    type = outcome.ace and "ace" or "miss", player = player, side = side, z = session.ball.z, earned = outcome.earned,
+    type = outcome.ace and "ace" or "miss", ball = ball, player = player, side = side, z = ball.z,
+    earned = outcome.earned,
   })
 end
 
@@ -135,10 +131,10 @@ function Session:paddles_in_play()
   return paddles
 end
 
-local function play_court(session, dt, events)
-  for _, event in ipairs(session.court:step(session.ball, session:paddles_in_play(), dt)) do
+local function play_ball(session, ball, dt, events)
+  for _, event in ipairs(session.court:step(ball, session:paddles_in_play(), dt)) do
     if event.type == "left" then
-      ball_left(session, event.side, events)
+      ball_left(session, ball, event.side, events)
     else
       table.insert(events, event)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
@@ -174,19 +170,18 @@ end
 function Session:step(inputs, dt)
   local events = {}
   if self.finished then return events end
-  local ball = self.ball
-  ball.prev_x, ball.prev_z = ball.x, ball.z
+  for _, ball in ipairs(self.balls) do ball:hold() end
   for _, paddle in ipairs(self.paddles) do paddle:hold() end
   if self.hitstop > 0 then
     self.hitstop = self.hitstop - dt
     return events
   end
-  if not self.opening:is_over() then self.opening:step(dt, events) end
+  if not self.opening:is_over() then self.opening:step(dt, events, self.balls[1]) end
   if self.opening:paddles_are_in() then
     for _, paddle in ipairs(self:paddles_in_play()) do step_paddle(paddle, inputs[paddle.player], dt, events) end
   end
   if self.phase == "rally" then
-    play_court(self, dt, events)
+    for _, ball in ipairs(self.balls) do play_ball(self, ball, dt, events) end
     return events
   end
   if self.phase == "opening" and self.opening:is_over() then self.phase = "serve" end
@@ -214,12 +209,15 @@ function Session:serve_again()
   new_serve(self)
 end
 
--- Sets the Playground's speed in Speed steps. A Ball in flight takes it at once, unless a Block slows it.
+-- Sets the Playground's speed in Speed steps. Balls in flight take it at once, but for one a Block slows.
 ---@param steps number
 function Session:set_steps(steps)
   only_in_playground(self)
-  local speed, ball = self.rally:set_steps(steps), self.ball
-  if self.phase == "rally" and not self.rally.blocked then ball.vx = ball.vx < 0 and -speed or speed end
+  local speed = self.rally:set_steps(steps)
+  if self.phase ~= "rally" then return end
+  for _, ball in ipairs(self.balls) do
+    if not ball.blocked then ball.vx = ball.vx < 0 and -speed or speed end
+  end
 end
 
 -- `who` plays `player`'s side of the Playground from now on. The Paddle stays where it is, stopped and

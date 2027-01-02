@@ -14,6 +14,7 @@ local PADDLE_X, PADDLE_HALF_H, PADDLE_MAX_Z = Measures.PADDLE_X, Measures.PADDLE
 local FACE = PADDLE_X - Measures.PADDLE_W / 2
 
 ---@class CpuPlan
+---@field ball Ball         the one it's for
 ---@field shot "plain"|"smash"|"place"|"ricochet"
 ---@field tight number     how close to its spot it settles
 ---@field hustle number    its share of the top speed moving there
@@ -76,6 +77,7 @@ end
 
 -- What the planning of one Ball works on.
 ---@class CpuApproach
+---@field ball Ball
 ---@field view Cpu.View
 ---@field level CpuLevel
 ---@field adaptive? Adaptive what it has learnt, at the Adaptive CPU level
@@ -148,7 +150,7 @@ end
 -- Only from the side the Ball slides towards: one sliding away from the Paddle's end outruns its drive.
 function PLANS.ricochet(plan, approach)
   local me, face_z, ends = approach.view.me, approach.face_z, {}
-  local _, z = plan:arrival_at_ricochet(approach.view.ball, me.side)
+  local _, z = plan:arrival_at_ricochet(approach.ball, me.side)
   local slide = z - face_z
   for _, way in ipairs({ -1, 1 }) do
     local spot = CpuPlan.ricochet_spot(way, z, face_z)
@@ -164,9 +166,9 @@ local MOST = 0.95 -- the chances together: even a Ball that would Stagger it isn
 
 -- Each Shot's chance against this Ball, in the order they're picked from. An Adaptive one leans
 -- them by what it has learnt.
-local function chances_of(rally, level, adaptive)
+local function chances_of(rally, ball, level, adaptive)
   local chances = {}
-  if rally:staggers() then
+  if rally:staggers(ball) then
     chances = { { "smash", level.counter } }
   else
     for i, shot in ipairs({ "smash", "place", "ricochet" }) do
@@ -189,21 +191,24 @@ local function pick_shot(chances, roll)
   return "plain"
 end
 
--- A plan for the Ball now coming at `view.me`, at `level`, leaning as an `adaptive` one has learnt.
+-- A plan for `ball`, now coming at `view.me`, at `level`, leaning as an `adaptive` one has learnt.
+---@param ball Ball
 ---@param view Cpu.View
 ---@param level CpuLevel
 ---@param random fun(): number
 ---@param adaptive? Adaptive
-function CpuPlan.new(view, level, random, dt, adaptive)
+function CpuPlan.new(ball, view, level, random, dt, adaptive)
   local plan = setmetatable({
-    shot = "plain", tight = level.tight, hustle = level.hustle, react = level.react, rel = 0, drive = 0, struck = false,
+    ball = ball, shot = "plain", tight = level.tight, hustle = level.hustle, react = level.react, rel = 0, drive = 0,
+    struck = false,
   }, CpuPlan)
   plan.foresees = random() < level.foresee
   plan.misread = (random() * 2 - 1) * level.misread
-  local t, face_z = plan:arrival_at_face(view.ball, view.me.side)
-  local shot = pick_shot(chances_of(view.rally, level, adaptive), random())
+  local t, face_z = plan:arrival_at_face(ball, view.me.side)
+  local shot = pick_shot(chances_of(view.rally, ball, level, adaptive), random())
   PLANS[shot](plan, {
-    view = view, level = level, adaptive = adaptive, random = random, dt = dt, face_z = face_z, time_left = t - level.react,
+    ball = ball, view = view, level = level, adaptive = adaptive, random = random, dt = dt, face_z = face_z,
+    time_left = t - level.react,
   })
   return plan
 end

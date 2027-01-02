@@ -15,8 +15,11 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 
 - **Rules**: `src/session.lua` is the one module that runs them (ADR-0015). Each step takes both
   players' inputs and returns events, listed at its top. `court`, `match`, `paddle`, `stroke` and
-  `rally` are the Omarchy version's files of the same name, `random` is its generator, `opening`
+  `rally` came from the Omarchy version's files of the same name, `random` is its generator, `opening`
   times the Opening, and `measures` holds the sizes they and the drawing share.
+- **Balls**: `Session.balls` lists those in play. `src/ball.lua` is one: its flight, its Fire look, a Block's slowness,
+  who last returned it and the Paddles it's against. The `rally` holds what they share, and an event about a Ball has
+  it as its `ball`.
 - **CPU opponent**: `src/cpu.lua` is shown the Court each step and returns an input like a player's.
   `cpu_plan` picks its Shot, `cpu_levels` holds the CPU levels, and `cpu_sides` asks the CPU opponents
   of a Session, on its random numbers and never in a hitstop (ADR-0015), and tells them its events.
@@ -55,14 +58,14 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   which is in use, for prompts. It's `State.devices` while the game runs.
 - **Drawing**: on a 480x270 screen at 12 pixels to a Court unit, blended between the last two
   steps. `src/scenes/play.lua` draws from the back to the front: `backdrop` (the `starfield`, the
-  floor and the Backdrop), `view` (the Net, Walls, Paddles and Ball), `impact` (under and over
+  floor and the Backdrop), `view` (the Net, Walls, Paddles and Balls), `impact` (under and over
   those pieces), `feedback` (what shows over the Court for a moment) and `hud` (the Points, Serves
   left, Rally length and tags).
 - **Backdrop patterns**: `python3 tools/make_backdrop.py` draws their tiles into
   `images/backdrop.png`. Change the shapes there, never in the picture (ADR-0018).
 - **Feedback**: `src/feedback.lua` turns each event into its Sound effect and its notice.
 - **Impact**: `src/impact.lua` turns each event into its weight: screen shake, how a Paddle squashes
-  or gives way, `sparks` and `ripples`. `trail` is what the Ball leaves behind it. They use
+  or gives way, `sparks` and `ripples`. `trail` is what each Ball leaves behind it. They use
   `math.random`, which the rules never do.
 - **Sound effects**: `sounds/` is a project of its own, the soundboard, and holds what the game
   plays too (ADR-0021). `Effects.play` in `sounds/effects.lua` plays one, `sounds/picks.lua` says

@@ -30,7 +30,7 @@ end
 
 -- One frame of `dt`. A Serve's launch and its end aren't changes.
 function PlaygroundHud.update(hud, session, dt)
-  local before, now = hud.speed, session.phase == "rally" and math.abs(session.ball.vx) or nil
+  local before, now = hud.speed, session.phase == "rally" and math.abs(session.balls[1].vx) or nil
   hud.speed = now
   local mark = hud.mark
   if mark then

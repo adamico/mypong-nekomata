@@ -50,13 +50,15 @@ local function draw_line(from, to, alpha)
   gfx.line(x1, y1, x2, y2, Colours.RED, alpha)
 end
 
--- Those of the Ball and of each Paddle someone plays, once they have arrived.
+-- Those of each Ball and of each Paddle someone plays, once they have arrived.
 ---@param session Session
 function Hitboxes.draw(session)
-  local opening, ball = session.opening, session.ball
+  local opening = session.opening
   if opening:is_over() then
-    local x, y = View.to_screen(ball.x, ball.z)
-    gfx.circ(x, y, View.BALL_R, Colours.RED)
+    for _, ball in ipairs(session.balls) do
+      local x, y = View.to_screen(ball.x, ball.z)
+      gfx.circ(x, y, View.BALL_R, Colours.RED)
+    end
   end
   if not opening:paddles_are_in() then return end
   for _, paddle in ipairs(session:paddles_in_play()) do

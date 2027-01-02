@@ -1,6 +1,7 @@
 -- What the CPU opponent plans for a Ball: where it reads it will arrive, and which Shot it can play. How it then plays
 -- the Shot is in tests/cpu.lua.
 
+local Ball = require("src.ball")
 local CpuPlan = require("src.cpu_plan")
 local Paddle = require("src.paddle")
 local Rally = require("src.rally")
@@ -24,12 +25,12 @@ end
 
 -- The right Paddle's plan for a Ball, with every random number `roll`.
 local function plan_for(ball, changes, roll)
-  local view = { ball = ball, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true }
-  return CpuPlan.new(view, level(changes), always(roll or 0), T.DT)
+  local view = { balls = { ball }, me = Paddle.new(T.RIGHT), opponent = Paddle.new(T.LEFT), rally = Rally.new(), in_rally = true }
+  return CpuPlan.new(ball, view, level(changes), always(roll or 0), T.DT)
 end
 
 tests["one that foresees reads the Ball where a Wall sends it, and one that doesn't reads it where it is"] = function()
-  local ball = { x = 0, z = 9, vx = 7.5, vz = 7.5 }
+  local ball = Ball.new({ x = 0, z = 9, vx = 7.5, vz = 7.5 })
   local t, z = plan_for(ball):arrival_at_face(ball, T.RIGHT)
   T.near(t, 1.76, 1e-9) -- 13.2 to the face
   T.near(z, -3.8, 1e-9) -- 0.2 down to the Wall, then 13 back up
@@ -37,7 +38,7 @@ tests["one that foresees reads the Ball where a Wall sends it, and one that does
 end
 
 tests["a misread is made good as the Ball nears"] = function()
-  local ball = { x = 0, z = 0, vx = 7.5, vz = 0 }
+  local ball = Ball.new({ x = 0, z = 0, vx = 7.5, vz = 0 })
   local plan = plan_for(ball, { misread = 1 }) -- a roll of 0 is as far up as it goes
   T.near(select(2, plan:arrival_at_face(ball, T.RIGHT)), -1, 1e-9)
   ball.x = 13.2 - 7.5 * 0.3
@@ -47,12 +48,12 @@ tests["a misread is made good as the Ball nears"] = function()
 end
 
 tests["it plans a Smash only with the time to wind one up, and else a Plain Return"] = function()
-  T.equal(plan_for({ x = 0, z = 0, vx = 7.5, vz = 0 }, { smash = 1 }).shot, "smash")
-  T.equal(plan_for({ x = 12, z = 0, vx = 7.5, vz = 0 }, { smash = 1 }).shot, "plain")
+  T.equal(plan_for(Ball.new({ x = 0, z = 0, vx = 7.5, vz = 0 }), { smash = 1 }).shot, "smash")
+  T.equal(plan_for(Ball.new({ x = 12, z = 0, vx = 7.5, vz = 0 }), { smash = 1 }).shot, "plain")
 end
 
 tests["however likely its Shots are, a few Balls get a Plain Return"] = function()
-  local ball = { x = 0, z = 0, vx = 7.5, vz = 0 }
+  local ball = Ball.new({ x = 0, z = 0, vx = 7.5, vz = 0 })
   T.equal(plan_for(ball, { smash = 1 }, 0.94).shot, "smash")
   T.equal(plan_for(ball, { smash = 1 }, 0.96).shot, "plain")
 end
@@ -66,7 +67,7 @@ end
 tests["it knows which side of its opponent the Ball will reach, bounces and all"] = function()
   local opponent = Paddle.new(T.LEFT)
   for _, case in ipairs({ { -3, 0, -1 }, { 3, 0, 1 }, { 0, 0, 1 }, { 9, 5, -1 } }) do
-    T.equal(CpuPlan.side_reached(opponent, { x = 13.2, z = case[1], vx = -7.5, vz = case[2] }), case[3], "from " .. case[1])
+    T.equal(CpuPlan.side_reached(opponent, Ball.new({ x = 13.2, z = case[1], vx = -7.5, vz = case[2] })), case[3], "from " .. case[1])
   end
 end
 
