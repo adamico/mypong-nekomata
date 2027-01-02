@@ -167,6 +167,13 @@ function Session:only_player()
   return sides[1] == "player" and 1 or 2
 end
 
+-- Seconds until the next Serve of a Match, or nil with the Ball in play or none to come.
+---@return number?
+function Session:until_serve()
+  if self.phase == "rally" or self.match and self.match.winner then return nil end
+  return self.phase_left + (self.phase == "out" and SERVE_PAUSE or 0)
+end
+
 -- Only `ball` is still in play. Returns the other one, if there were two.
 local function keep_only(session, ball)
   local other = session.balls[3 - index_of(session.balls, ball)]

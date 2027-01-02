@@ -2,6 +2,7 @@
 -- requires, and the scenes that play and show them in src/scenes/.
 
 local AchievementBook = require("src.achievement_book")
+local AchievementPopup = require("src.achievement_popup")
 local Activity = require("src.activity")
 local Controls = require("src.controls")
 local Devices = require("src.devices")
@@ -43,6 +44,7 @@ function _init()
   }
   State.online = Online.new(State.saved)
   AchievementBook.start(State)
+  AchievementPopup.start(State)
   Scenes:change(State, "title")
 end
 

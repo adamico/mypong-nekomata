@@ -2,6 +2,7 @@
 -- plays another one like it, 1, 2 and 3 start their kind of play, L goes to the online leaderboard, and X back
 -- to the title screen.
 
+local AchievementPopup = require("src.achievement_popup")
 local Backdrop = require("src.backdrop")
 local Colours = require("src.colours")
 local Controls = require("src.controls")
@@ -22,6 +23,7 @@ local WIDTH, HEIGHT = 292, 160
 
 function MatchEnd.enter(state)
   state.shown = 0
+  AchievementPopup.enter(state)
 end
 
 -- Plays the Sound effect of leaving for `scene`, and returns it.
@@ -34,6 +36,7 @@ function MatchEnd.update(state, dt)
   state.shown = state.shown + dt
   Feedback.update(state.feedback, dt) -- a notice of the last Rally has yet to fade
   Backdrop.update(state.backdrop, state.session, dt)
+  AchievementPopup.update(state, dt, math.huge)
   local choice = Controls.menu(state.devices).choice
   local setup = TitleMenu.setup_of(choice)
   if setup then
@@ -77,6 +80,7 @@ function MatchEnd.draw(state)
     Controls.prompt_or_key(devices, "one_player"), "one player  ", Controls.prompt_or_key(devices, "two_players"), "two players  ",
     Controls.prompt_or_key(devices, "playground"), "Playground",
   }, x, top + HEIGHT - 22)
+  AchievementPopup.draw_at_top(state)
 end
 
 return MatchEnd

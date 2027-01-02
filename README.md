@@ -21,7 +21,7 @@ The CPU opponent has four CPU levels, Rookie to Champion, and Adaptive, which st
 
 ## Achievements
 
-Press A on the title to see the Achievements: feats to do in a one-player Match, each with how to get it. Once one is yours, only "Clear Save Data" in the pause menu takes it away.
+Press A on the title to see the Achievements: feats to do in a one-player Match, each with how to get it. A pop-up tells you of a new one once the Rally is over. Once one is yours, only "Clear Save Data" in the pause menu takes it away.
 
 ## Online top 10
 
