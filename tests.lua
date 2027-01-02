@@ -5,6 +5,9 @@
 -- A test file in tests/ returns a table of tests by name. List it here. While the
 -- tests of `RULES` run, the engine's drawing, sound and input are out of reach, so
 -- a rule that calls them fails.
+--
+-- run_tests.sh runs the tests in several engines at once: TESTS_PART="2/4" is the second of four, which takes every
+-- fourth test. Without it, all of them run.
 
 local RULES = {
   "activity",
@@ -89,12 +92,19 @@ local function collect()
   return all
 end
 
+local function part_of(all)
+  local part, parts = (os.getenv("TESTS_PART") or "1/1"):match("^(%d+)/(%d+)$")
+  local mine = {}
+  for i = tonumber(part), #all, tonumber(parts) do table.insert(mine, all[i]) end
+  return mine
+end
+
 -- `nekomata check` stops any callback that takes 10 seconds, so the tests are
 -- spread over the frames it runs.
 local FRAMES = 40
 
 function _init()
-  State = { tests = collect(), done = 0, failed = 0 }
+  State = { tests = part_of(collect()), done = 0, failed = 0 }
 end
 
 function _update()
