@@ -3,6 +3,7 @@
 local Adaptive = require("src.adaptive")
 local CpuLevels = require("src.cpu_levels")
 local CpuSides = require("src.cpu_sides")
+local KINDS = require("src.pickup_kinds")
 local Playground = require("src.playground")
 local Random = require("src.random")
 local Session = require("src.session")
@@ -101,6 +102,20 @@ tests["the hitboxes show and hide"] = function()
   T.equal(run.show_hitboxes, true)
   T.equal(Playground.control(run, "hitboxes").notice, "HITBOXES OFF")
   T.equal(run.show_hitboxes, false)
+end
+
+tests["the Pick-up on the Net goes from none through each kind, and back to none"] = function()
+  local run = new_run()
+  step(run, 1)
+  T.equal(run.session.pickups.waiting, nil, "as it starts")
+  for _, kind in ipairs(KINDS) do
+    T.equal(Playground.control(run, "pickup").notice, "PICK-UP: " .. kind.name:upper())
+    step(run, 2 * DT)
+    T.equal(run.session.pickups.waiting.kind, kind.key)
+  end
+  T.equal(Playground.control(run, "pickup").notice, "PICK-UP: NONE")
+  step(run, 2 * DT)
+  T.equal(run.session.pickups.waiting, nil)
 end
 
 tests["leaving goes to the title"] = function()

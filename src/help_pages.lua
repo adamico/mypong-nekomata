@@ -1,4 +1,4 @@
--- The help's pages, in order, each a file in src/help/: a `title`, then its lines, up to about nine:
+-- The help's pages, in order, each a file in src/help/: a `title`, then its lines, up to about ten:
 --
 --   { heading = "One player" }
 --   { keys = { { "W", "S" }, "or", { "up", "down" } }, words = "Move" }   -- keys as in src/prompt.lua
@@ -18,6 +18,8 @@ return {
   require("src.help.strokes"),
 
   require("src.help.points"),
+
+  require("src.help.pickups"),
 
   require("src.help.playground"),
 

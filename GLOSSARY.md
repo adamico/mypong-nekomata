@@ -163,7 +163,7 @@ A Match the CPU opponent plays against itself, both sides Adaptive, shown while 
 _Avoid_: Demo, screensaver, autoplay
 
 **Playground**:
-Practice outside any Match: no Points and no Serves left, both ends of the Court closed by Walls, and the Rally's speed set by hand, carried from one Rally to the next. Each side is played by a player, the CPU opponent or no one (an empty side), changed while it runs.
+Practice outside any Match: no Points and no Serves left, both ends of the Court closed by Walls, and the Rally's speed set by hand, carried from one Rally to the next. Pick-ups don't appear by themselves: the kind chosen by hand waits on the Net, and comes back after it's collected. Each side is played by a player, the CPU opponent or no one (an empty side), changed while it runs.
 _Avoid_: Practice mode, sandbox, free play
 
 ## Ball control

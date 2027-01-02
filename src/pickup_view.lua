@@ -41,6 +41,12 @@ end
 --   effect  (player, session, time) what shows on the Court while `player` has it, if anything does
 local LOOKS = {
   shield = { icon = shield_icon, effect = draw_shield },
+
+  -- Magnet: #40
+
+  -- Long Paddle: #39
+
+  -- Split: #41
 }
 
 -- The icon of a kind in its bubble around a pixel, the ring `r` pixels around.

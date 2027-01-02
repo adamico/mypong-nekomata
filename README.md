@@ -63,6 +63,7 @@ The help, H on the title, shows them too.
 | D | CPU level |
 | R | Serve again, at a Serve's speed |
 | − + | The Rally's speed |
+| U | Change the Pick-up on the Net: each kind, then none |
 | H | Show where the Ball can touch |
 | X, or B | Back to title |
 

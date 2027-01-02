@@ -4,6 +4,7 @@ local Ball = require("src.ball")
 local Court = require("src.court")
 local Hitboxes = require("src.hitboxes")
 local Paddle = require("src.paddle")
+local PickupSupport = require("tests.pickup_support")
 local Rally = require("src.rally")
 local T = require("tests.support")
 
@@ -101,6 +102,23 @@ tests["a turned Paddle's Backward half is told from its Forward half, and an upr
   T.equal(backward(turned(T.LEFT, -1, 2)), "backward forward", "its face turned up")
   T.equal(backward(turned(T.LEFT, 1, 2)), "forward backward", "its face turned down")
   T.equal(backward(turned(T.LEFT, 1, 0)), "backward backward", "upright")
+end
+
+tests["the hitboxes show the Pick-up waiting and each Shield, where the Ball touches them"] = function()
+  local session = PickupSupport.rally_with(Ball.new({ x = 5 }))
+  PickupSupport.give(session, T.ORANGE, "shield")
+  PickupSupport.wait_on_net(session, "shield", 2)
+  local circles, lines, real = {}, {}, gfx
+  gfx = {
+    circ = function(x, y, r) circles[("%g %g %g"):format(x, y, r)] = true end,
+    line = function(x1, _, x2) lines[("%g %g"):format(x1, x2)] = true end,
+  }
+  local ok, message = pcall(Hitboxes.draw, session)
+  gfx = real
+  if not ok then error(message, 0) end
+  T.ok(circles["240 159 14.4"], "the Pick-up")
+  T.ok(lines["432 432"], "orange's Shield")
+  T.ok(not lines["48 48"], "cyan has none")
 end
 
 return tests

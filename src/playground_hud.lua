@@ -80,7 +80,7 @@ function PlaygroundHud.draw_around(session, cpu_level, devices)
   centred_prompt({
     Controls.prompt_or_key(devices, "serve_again"), "serve again ", Controls.prompt_or_key(devices, "speed"), "speed ",
     Controls.prompt_or_key(devices, "cpu_level"), "CPU: " .. CpuLabel.name(cpu_level) .. " ",
-    Controls.prompt_or_key(devices, "hitboxes"), "hitboxes ", Controls.prompt_or_key(devices, "title"), "title",
+    Controls.prompt_or_key(devices, "pickup"), "Pick-up ", Controls.prompt_or_key(devices, "hitboxes"), "hitboxes ", Controls.prompt_or_key(devices, "title"), "title",
   }, View.WIDTH / 2, CONTROLS_Y, Colours.WALL)
 end
 

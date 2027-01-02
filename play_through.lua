@@ -3,7 +3,7 @@
 --
 --   nekomata check --frames 1500 play_through.lua
 --
--- It shows the title, the help and the online leaderboard, then a one-player Match at the Adaptive CPU level, then the Playground with each of
+-- It shows the title, every page of the help and the online leaderboard, then a one-player Match at the Adaptive CPU level, then the Playground with each of
 -- its controls, then a whole Match between two CPU opponents up to its end screen, the title again, and Attract
 -- mode until it goes back to the title by itself. It fails if it doesn't get there. It saves nothing, so it can't change a Highscore or teach the CPU opponent you play against.
 
@@ -11,6 +11,8 @@ require("main")
 local Adaptive = require("src.adaptive")
 local Controls = require("src.controls")
 local Leaderboard = require("libraries.leaderboard")
+local HelpPages = require("src.help_pages")
+local KINDS = require("src.pickup_kinds")
 local Online = require("src.online")
 local Saved = require("src.saved")
 local Scenes = require("src.scenes")
@@ -31,25 +33,29 @@ local function show_top_10()
 end
 local function pick_letters() State.leaderboard.picker = Leaderboard.new_picker("OMA") end
 
+-- What the Playground is asked for, one every PRESS_EVERY updates.
+local PRESSES, PRESS_EVERY = {
+  "hitboxes", "faster", "cyan_side", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
+}, 250
+for _ = -1, #KINDS do table.insert(PRESSES, 3, "pickup") end -- each kind, none, then the first to the end
+
 local STAGES = {
   { scene = "title", updates = 60 },
-  { scene = "help", updates = 60 },
   { scene = "leaderboard", updates = 60 },
   { scene = "leaderboard", updates = 80, prepare = show_top_10 },
   { scene = "leaderboard", updates = 80, prepare = pick_letters },
   { scene = "play", sides = { PLAYER, CPU }, updates = 1200 },
-  { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = 3000 },
+  { scene = "play", kind = "playground", sides = { PLAYER, CPU }, updates = (#PRESSES + 2) * PRESS_EVERY },
   { scene = "play", sides = { CPU, CPU }, until_scene = "match_end" },
   { scene = "match_end", updates = 120 },
   { scene = "title", updates = 60 },
   { scene = "attract", until_scene = "title" },
 }
+for page in ipairs(HelpPages) do
+  table.insert(STAGES, page + 1, { scene = "help", updates = 60, prepare = function() State.help_page = page end })
+end
 local at, updates = 1, 0
 
--- What the Playground is asked for, one every PRESS_EVERY updates.
-local PRESSES, PRESS_EVERY = {
-  "hitboxes", "faster", "cyan_side", "faster", "faster", "cpu_level", "serve_again", "slower", "orange_side", "cyan_side",
-}, 250
 function Controls.playground()
   return { updates % PRESS_EVERY == 0 and PRESSES[updates // PRESS_EVERY] or nil }
 end
