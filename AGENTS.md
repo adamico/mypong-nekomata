@@ -39,7 +39,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Adaptive CPU level**: `src/adaptive.lua` holds its rules, and saves nothing. `cpu_sides` decides who learns:
   only the CPU opponent of a one-player Match, or both in Attract mode, each into a state that's never saved. It
   remembers its last Shot on each Ball: one that wins a Lost Ball counts as having worked, as one that wins a Miss does, but
-  a Lost Ball leaves the skill alone. `cpu_progress` tells the player of its new levels and saves
+  a Lost Ball leaves the skill alone. `cpu_progress` tells the player of its new levels and keeps
   what it learnt, and `cpu_label` names the CPU levels and shows each CPU opponent's under the Court of a Match.
 - **Online leaderboard**: `libraries/leaderboard.lua` alone opens a connection, and what's posted and when is in ADR-0022.
   It's a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/leaderboard):
@@ -50,7 +50,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Achievements**: `src/achievement_list.lua` lists them in the order of their screen and says what an entry holds. Each is a file
   in `src/achievements/` with its words and its rule, and its icon is in `src/achievement_icons.lua`, by its id. Never change an id: it's in
   players' saves. `src/achievement_rules.lua` hands them the Session's events and the CPU level now played, in one-player Matches only, and the Session doesn't know of
-  it. `src/achievement_book.lua` unlocks and saves what they earn: `State.achievements` is the library's book, and
+  it. `src/achievement_book.lua` unlocks and counts what they earn, a count being saved after every Rally: `State.achievements` is the library's book, and
   `State.saved.achievements` what's kept of it, whatever the rules version. `scenes/achievements` is the screen, with room for twelve.
   `libraries/achievements.lua` is a copy of [the library in Nekomata's repository](https://github.com/nekomata-engine/nekomata/tree/main/site/community/libraries/achievements):
   change it there first, then copy it, never here.
@@ -70,7 +70,7 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
 - **Pause menu**: it's Nekomata's, and `src/pause_menu.lua` alone puts items in it. Enter opens it, so
   Enter can't do anything else.
 - **Saved data**: `src/saved.lua` says what's kept between visits, each entry with its default and
-  its check. The Highscore counts only under the rules version it was saved with (ADR-0022). It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
+  its check. `src/scenes/play.lua` stores it once for all that a step changed. The Highscore counts only under the rules version it was saved with (ADR-0022). It's `State.saved` while the game runs. `src/save_clearing.lua` notices the pause menu's
   "Clear Save Data", which Nekomata does without telling the game.
 - **Time**: `src/clock.lua` turns frames into 120 rules steps a second, and hands each button
   change to a step exactly once. The game draws as often as the display shows a frame, up to `max_fps` in `main.lua`.

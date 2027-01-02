@@ -1,5 +1,6 @@
 -- Attract mode on screen: when the title goes to it, what its keys do, and that it has no Sound effects and saves nothing.
 
+local AchievementBook = require("src.achievement_book")
 local Activity = require("src.activity")
 local Adaptive = require("src.adaptive")
 local Controls = require("src.controls")
@@ -53,6 +54,7 @@ local function with_game(play)
     end
     return game.state.scene
   end
+  AchievementBook.start(game.state)
   Scenes:change(game.state, "title")
   local ok, message = pcall(play, game)
   game.state.scene = "match_end"

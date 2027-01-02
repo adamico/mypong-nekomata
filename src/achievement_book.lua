@@ -6,7 +6,7 @@
 
 local Library = require("libraries.achievements")
 local LIST = require("src.achievement_list")
-local Saved = require("src.saved")
+local Session = require("src.session")
 
 local AchievementBook = {}
 
@@ -22,15 +22,34 @@ function AchievementBook.start(state)
   update_saved(state)
 end
 
--- Takes in one step's events of the Session under way, and saves at once what they unlock.
+-- Counts once towards the Achievement with this id if it has a goal, else unlocks it. Returns whether that unlocked it.
+local function earn(state, id)
+  for _, achievement in ipairs(LIST) do
+    if achievement.id == id then
+      return (achievement.goal and Library.add or Library.unlock)(state.achievements, id)
+    end
+  end
+end
+
+-- Whether any count went up since `state.saved` last took them.
+local function has_counted(state)
+  for id, count in pairs(state.achievements.counts) do
+    if state.saved.achievements.counts[id] ~= count then return true end
+  end
+  return false
+end
+
+-- Takes in one step's events of the Session under way. Returns whether `state.saved` changed, which is still to be
+-- stored: at once with what they unlock, and after every Rally with what they count, so an abandoned Match counts too.
+---@return boolean
 function AchievementBook.react(state, events)
   local is_new = false
   for _, id in ipairs(state.achievement_rules:react(events, state.cpu_sides)) do
-    is_new = Library.unlock(state.achievements, id) or is_new
+    is_new = earn(state, id) or is_new
   end
-  if not is_new then return end
+  if not is_new and not (Session.ended_rally(events) and has_counted(state)) then return false end
   update_saved(state)
-  Saved.store(state.saved)
+  return true
 end
 
 -- How many of the game's Achievements are unlocked.

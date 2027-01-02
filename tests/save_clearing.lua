@@ -100,6 +100,7 @@ tests["the Achievements are cleared, in what the game holds as in the file"] = f
     game.pause(function() game.file = nil end)
     T.equal(AchievementBook.count(game.state.saved), 0)
     AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN, points = { 30, 20 } } })
+    Saved.store(game.state.saved)
     T.ok(game.file.achievements.unlocked.game_and_match, "it can be earned again")
   end)
 end
@@ -112,6 +113,7 @@ tests["cleared during a Match against the Champion, it goes on against Club, and
       start_match(game)
       game.pause(function() if is_cleared then game.file = nil end end)
       AchievementBook.react(game.state, { { type = "finished", winner = T.CYAN, points = { 30, 20 } } })
+      Saved.store(game.state.saved)
       T.equal(game.file.achievements.unlocked.dethroned, not is_cleared or nil)
     end)
   end

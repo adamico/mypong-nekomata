@@ -1,4 +1,4 @@
--- Text placed by its middle, or broken into lines, and numbers as they're read.
+-- Text placed by its middle or broken into lines, and numbers as the player reads them.
 
 local Text = {}
 
@@ -20,7 +20,7 @@ function Text.wrapped(text, width)
   return lines
 end
 
--- A whole number with a comma at each thousand.
+-- A whole number with its thousands apart: 1,000.
 ---@param number integer
 function Text.with_commas(number)
   return (tostring(number):reverse():gsub("%d%d%d", "%0,"):reverse():gsub("^,", ""))
