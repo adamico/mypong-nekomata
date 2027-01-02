@@ -30,12 +30,6 @@ return {
   },
 
   {
-    choice = "mouse", words = "Mouse",
-    value = function(saved) return saved.mouse_player > 0 and "Player " .. saved.mouse_player or "No one" end,
-    change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
-  },
-
-  {
     choice = "leaderboard", words = "Online top 10", scene = "leaderboard",
     value = function(saved)
       local player = saved.leaderboard.player
@@ -44,4 +38,10 @@ return {
   },
 
   { choice = "help", words = "Help", scene = "help" },
+
+  {
+    choice = "mouse", words = "Mouse",
+    value = function(saved) return saved.mouse_player > 0 and "Player " .. saved.mouse_player or "No one" end,
+    change = function(saved, by) saved.mouse_player = (saved.mouse_player + by) % 3 end,
+  },
 }

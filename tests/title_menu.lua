@@ -44,6 +44,84 @@ tests["moving up from the first row goes to the last, and down again to the firs
   T.equal(menu.at, 1)
 end
 
+-- Runs `test` with a menu of `count` rows, each with its number as its choice.
+local function with_rows(count, test)
+  local real, rows = TitleMenu.ROWS, {}
+  for i = 1, count do rows[i] = { choice = tostring(i), words = "Row " .. i, scene = "scene " .. i } end
+  TitleMenu.ROWS = rows
+  local ok, message = pcall(test)
+  TitleMenu.ROWS = real
+  if not ok then error(message, 0) end
+end
+
+local function shows(menu, first, last, when)
+  T.same_list({ TitleMenu.shown(menu) }, { first, last }, "the first and last rows shown " .. when)
+end
+
+tests["seven rows all show, wherever the menu is"] = function()
+  with_rows(7, function()
+    local menu = TitleMenu.new()
+    shows(menu, 1, 7, "at first")
+    for row = 1, 7 do
+      step(menu, saved_at(), { choice = tostring(row) })
+      shows(menu, 1, 7, "at row " .. row)
+    end
+  end)
+end
+
+tests["with more than seven rows, moving past the last one shown scrolls, and back past the first"] = function()
+  with_rows(9, function()
+    local menu = TitleMenu.new()
+    shows(menu, 1, 7, "at first")
+    for _ = 1, 6 do step(menu, saved_at(), { move = 1 }) end
+    shows(menu, 1, 7, "at row 7")
+    step(menu, saved_at(), { move = 1 })
+    shows(menu, 2, 8, "at row 8")
+    step(menu, saved_at(), { move = 1 })
+    shows(menu, 3, 9, "at row 9")
+    for _ = 1, 6 do step(menu, saved_at(), { move = -1 }) end
+    shows(menu, 3, 9, "back at row 3")
+    step(menu, saved_at(), { move = -1 })
+    shows(menu, 2, 8, "back at row 2")
+  end)
+end
+
+tests["going round from either end scrolls to the other"] = function()
+  with_rows(9, function()
+    local menu = TitleMenu.new()
+    step(menu, saved_at(), { move = -1 })
+    T.equal(menu.at, 9)
+    shows(menu, 3, 9, "at the last row")
+    step(menu, saved_at(), { move = 1 })
+    T.equal(menu.at, 1)
+    shows(menu, 1, 7, "at the first row again")
+  end)
+end
+
+tests["a row's key works while the row is hidden, and scrolls to it"] = function()
+  with_rows(9, function()
+    local menu = TitleMenu.new()
+    T.equal(step(menu, saved_at(), { choice = "9" }).scene, "scene 9")
+    shows(menu, 3, 9, "after the last row's key")
+    T.equal(step(menu, saved_at(), { choice = "2" }).scene, "scene 2")
+    shows(menu, 2, 8, "after the second row's key")
+  end)
+end
+
+tests["moving and confirming alone reaches every row, the hidden ones too"] = function()
+  with_rows(9, function()
+    for row = 1, 9 do
+      local menu = TitleMenu.new()
+      for _ = 2, row do step(menu, saved_at(), { move = 1 }) end
+      T.equal(step(menu, saved_at(), { confirm = true }).scene, "scene " .. row)
+    end
+  end)
+end
+
+tests["the mouse is the last row"] = function()
+  T.equal(TitleMenu.ROWS[#TitleMenu.ROWS].choice, "mouse")
+end
+
 tests["the CPU level goes both ways, round from Adaptive to the weakest"] = function()
   local menu, saved = TitleMenu.new(), saved_at(1)
   step(menu, saved, { choice = "cpu_level" })
