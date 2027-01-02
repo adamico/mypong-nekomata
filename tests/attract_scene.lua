@@ -121,7 +121,8 @@ tests["its whole Match has no Sound effects and saves nothing, and its result sh
       if game.state.session.finished then break end
       T.equal(game.run(DT), "attract")
       local notice = game.state.feedback.notice
-      T.ok(not notice or notice.text == "EXTRA SERVE" or game.state.session.finished, "a notice: " .. (notice and notice.text or ""))
+      local of_play = notice and (notice.text == "EXTRA SERVE" or notice.text:match("^LOST BALL"))
+      T.ok(not notice or of_play or game.state.session.finished, "a notice: " .. (notice and notice.text or ""))
     end
     local points = game.state.session.match:points()
     local winner = points[1] > points[2] and "CYAN" or "ORANGE"

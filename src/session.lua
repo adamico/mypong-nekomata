@@ -9,10 +9,12 @@
 --   wind_up      of `paddle`'s Twist to its next `step`
 --   swing        begun by `paddle`
 --   ace, miss    the Ball left past `player`, at `side` and `z`, and each player `earned` Points
+--   lost_ball    the same for one of two Balls: the Rally goes on with the other (ADR-0024)
 --   extra_serve  the Serve now waiting is one
 --   finished     the Match is over: its `winner`, both players' `points`, and `highscore`, the
 --                Points to compare with the Highscore, only for a one-player Match
--- `ball_in`, `served`, `ace` and `miss` say which `ball`, as the Court's events do. Those of the
+-- An `end_wall` also says which Ball is `gone`, if that left one of two.
+-- `ball_in`, `served`, `ace`, `miss` and `lost_ball` say which `ball`, as the Court's events do. Those of the
 -- Pick-ups are in src/pickups.lua.
 
 local Ball = require("src.ball")
@@ -118,13 +120,28 @@ local function step_paddle(paddle, input, dt, events)
   return outcome
 end
 
--- `ball` left the Court past `side`, which ends its Fire look and the Rally, and the Match scores it.
+-- Where `ball` is in the list, or nil if it's no longer in play.
+local function index_of(balls, ball)
+  for i, other in ipairs(balls) do
+    if other == ball then return i end
+  end
+end
+
+-- `ball` left the Court past `side`, which ends its Fire look. With another still in play it's a Lost Ball, and goes;
+-- else the Rally is over. The Match scores either.
 local function ball_left(session, ball, side, events)
   local match, player = session.match, side < 0 and 1 or 2
+  ball.smashed = false
+  if #session.balls > 1 then
+    table.remove(session.balls, index_of(session.balls, ball))
+    table.insert(events, {
+      type = "lost_ball", ball = ball, player = player, side = side, z = ball.z, earned = match:lost_ball(player).earned,
+    })
+    return
+  end
   local outcome = match:ball_left(player, session.rally.returns)
   session.phase, session.phase_left = "out", OUT_PAUSE
   session.serve_to = side
-  ball.smashed = false
   session.pickups:end_rally(session)
   table.insert(events, {
     type = outcome.ace and "ace" or "miss", ball = ball, player = player, side = side, z = ball.z,
@@ -140,6 +157,13 @@ function Session:paddles_in_play()
     if self.sides[i] ~= "empty" then table.insert(paddles, paddle) end
   end
   return paddles
+end
+
+-- Only `ball` is still in play. Returns the other one, if there were two.
+local function keep_only(session, ball)
+  local other = session.balls[3 - index_of(session.balls, ball)]
+  session.balls = { ball }
+  return other
 end
 
 -- Whether each player has a Pick-up of this kind.
@@ -158,7 +182,10 @@ local function take_in(session, ball, court_events, events)
       if event.type == "return" and event.kind == "smash" then session.hitstop = SMASH_HITSTOP end
       if event.type == "shield_save" then pickups:use(session, event.player, "shield") end
       if event.type == "catch" then pickups:use(session, event.paddle.player, "magnet") end
-      if event.type == "end_wall" then pickups:end_effects(session) end
+      if event.type == "end_wall" then
+        pickups:end_effects(session)
+        event.gone = keep_only(session, ball)
+      end
     end
   end
 end
@@ -178,6 +205,13 @@ local function play_ball(session, ball, inputs, strokes, dt, events)
   court:carry(ball)
   local player = held.paddle.player
   if held:step(inputs[player], strokes[player] or {}, dt) then let_go(session, ball, events) end
+end
+
+-- One step of each Ball in play. Those a Ball before them took out of play don't move.
+local function play_balls(session, inputs, strokes, dt, events)
+  for _, ball in ipairs({ table.unpack(session.balls) }) do
+    if index_of(session.balls, ball) then play_ball(session, ball, inputs, strokes, dt, events) end
+  end
 end
 
 -- The player of a one-player Match, or nil for any other Session.
@@ -221,9 +255,9 @@ function Session:step(inputs, dt)
       strokes[paddle.player] = step_paddle(paddle, inputs[paddle.player], dt, events)
     end
   end
-  self.pickups:bring_back(dt, events)
+  self.pickups:bring_back(self, dt, events)
   if self.phase == "rally" then
-    for _, ball in ipairs(self.balls) do play_ball(self, ball, inputs, strokes, dt, events) end
+    play_balls(self, inputs, strokes, dt, events)
     if self.phase == "rally" then self.pickups:step(self, events) end
     return events
   end

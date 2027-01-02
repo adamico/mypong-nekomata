@@ -14,7 +14,9 @@
 
 local Catch = require("src.catch")
 local Court = require("src.court")
+local Match = require("src.match")
 local Measures = require("src.measures")
+local split = require("src.split")
 
 local LONGER = 1.5 -- a Long Paddle's length, in usual ones
 
@@ -52,5 +54,9 @@ return {
     stop = function(session, player) session.paddles[player]:resize(Measures.PADDLE_HALF_H) end,
   },
 
-  -- Split: #41
+  -- It makes the Ball two: src/split.lua. What becomes of them is the Session's.
+  {
+    key = "split", name = "Split", instant = true, start = split,
+    help = { "The Ball becomes two, both flying at", ("your opponent. A Lost Ball: %d Points."):format(Match.LOST_BALL_BONUS) },
+  },
 }

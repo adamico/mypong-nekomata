@@ -1,6 +1,7 @@
 -- That every kind of Pick-up can be seen: its icon while it waits, and whatever shows that each player has it.
 
 local Ball = require("src.ball")
+local Growth = require("src.growth")
 local KINDS = require("src.pickup_kinds")
 local PickupSupport = require("tests.pickup_support")
 local PickupView = require("src.pickup_view")
@@ -37,7 +38,7 @@ tests["a Shield shows across its collector's end"] = function()
 end
 
 tests["a Magnet tints its collector's Paddle until the Catch"] = function()
-  local still = { { squash = 0, give = 0 }, { squash = 0, give = 0 } }
+  local still = { { squash = 0, give = 0, growth = Growth.new() }, { squash = 0, give = 0, growth = Growth.new() } }
   for _, player in ipairs({ T.CYAN, T.ORANGE }) do
     local session = PickupSupport.rally_with(Ball.new({ x = player == T.CYAN and -12 or 12, vx = player == T.CYAN and -7.5 or 7.5 }))
     local function count() return drawn_by(function() View.draw_pieces(session, still, 1, 0) end) end

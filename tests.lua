@@ -30,6 +30,7 @@ local RULES = {
   "session_magnet",
   "session_pickups",
   "session_playground",
+  "session_split",
   "stroke",
   "title_menu",
 }

@@ -45,6 +45,14 @@ local function magnet_icon(x, y)
   for _, left in ipairs({ x - 7, x + 3 }) do gfx.rect_fill(left, y - 7, 4, 3, Colours.WHITE) end
 end
 
+-- Two Balls flying apart from one place.
+local function split_icon(x, y)
+  for _, way in ipairs({ -1, 1 }) do
+    gfx.line_ex(x - 7, y, x + 4, y + way * 6, 2, Colours.ORANGE)
+    gfx.circ_fill(x + 4, y + way * 6, 4, Colours.WHITE)
+  end
+end
+
 -- The glowing line across `player`'s end of the Court, where their Shield meets the Ball.
 local function draw_shield(player, session, time)
   local x = View.to_screen(session.paddles[player].side * Measures.HALF_W, 0)
@@ -66,7 +74,7 @@ local LOOKS = {
 
   long_paddle = { icon = long_paddle_icon }, -- it shows as the Paddle's own length
 
-  -- Split: #41
+  split = { icon = split_icon },
 }
 
 -- The icon of a kind in its bubble around a pixel, the ring `r` pixels around.

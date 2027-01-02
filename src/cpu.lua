@@ -122,16 +122,30 @@ local function wait_for_ball(cpu, view)
   return heads_back and steer(view.me, 0, 0.6) or 0, false
 end
 
--- The Ball coming at it, if one is.
-local function coming_ball(view)
+-- The Ball coming at it that reaches its face first, if one is. Past the face, only the Ball it has planned for still
+-- counts: when no other is coming, or while a Ricochet can still meet it.
+local function coming_ball(cpu, view)
   if not view.in_rally then return nil end
+  local side, planned = view.me.side, cpu.plan and cpu.plan.ball
+  local first, soonest, past
   for _, ball in ipairs(view.balls) do
-    if ball.vx * view.me.side > 0 then return ball end
+    if ball.vx * side > 0 then
+      local t = CpuPlan.time_to_face(ball, side)
+      local waits = ball == planned and cpu.plan.shot == "ricochet" and side * ball.x < PADDLE_X
+      if t >= 0 or waits then
+        if not first or t < soonest then first, soonest = ball, t end
+      elseif ball == planned then
+        past = ball
+      end
+    end
   end
+  return first or past
 end
 
 local function meet_ball(cpu, view, ball, dt)
-  if not cpu.coming then
+  local turns_to_it = cpu.coming and cpu.plan.ball ~= ball
+  if turns_to_it then count_shot(cpu, view) end
+  if not cpu.coming or turns_to_it then
     cpu.coming, cpu.touch = true, nil
     cpu.plan = CpuPlan.new(ball, view, cpu:strength(), cpu.random, dt, cpu.adaptive)
   end
@@ -150,14 +164,16 @@ end
 ---@param view Cpu.View
 ---@return Paddle.Input
 function Cpu:think(view, dt)
-  local ball = coming_ball(view)
+  local ball = coming_ball(self, view)
   local dir, fire, hustle
   if ball then dir, fire, hustle = meet_ball(self, view, ball, dt) else dir, fire = wait_for_ball(self, view) end
   return { dir = dir, fire = fire, hustle = hustle or self.plan and self.plan.hustle or 1 }
 end
 
--- Told of a Court event of its own Paddle: a `return`, or a `side_touch`, of which only the first counts.
+-- Told of a Court event of its own Paddle: a `return`, or a `side_touch`, of which only the first counts. A touch of a
+-- Ball it wasn't playing is no Shot of its.
 function Cpu:touched(event)
+  if not self.plan or event.ball ~= self.plan.ball then return end
   if event.type == "return" then
     self.touch = event.kind
   elseif event.type == "side_touch" and event.first then

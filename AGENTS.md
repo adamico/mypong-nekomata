@@ -20,7 +20,8 @@ words in `GLOSSARY.md`, read `docs/adr/` before changing a rule, and read
   (`half_h`, `max_z`, `capsule_half`), and change it with `resize`.
 - **Balls**: `Session.balls` lists those in play. `src/ball.lua` is one: its flight, its Fire look, a Block's slowness,
   who last returned it and the Paddles it's against. The `rally` holds what they share, and an event about a Ball has
-  it as its `ball`.
+  it as its `ball`. With two, the first to leave is a Lost Ball and the last a Miss (ADR-0024): `ball_left` in the Session.
+  `src/split.lua` is how one becomes two.
 - **Pick-ups**: `src/pickups.lua` says which one waits on the Net, when the next appears and what each player has, on
   random numbers of its own (ADR-0023). `src/pickup_kinds.lua` lists the kinds with what each does, and `src/pickup_view.lua`
   draws them. A new kind is an entry in each, which puts it in the Playground and on the Help page (`src/help/pickups.lua`,

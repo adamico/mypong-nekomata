@@ -21,6 +21,7 @@ local WHO = { player = "player", cpu = "CPU", empty = "empty" }
 
 ---@class PlaygroundHud
 ---@field speed? number the Ball's across the Court, while it's in flight
+---@field ball? Ball   the one it's of: the first in play
 ---@field mark? { by: number, left: number } how much it last changed by, and how long that still shows
 
 ---@return PlaygroundHud
@@ -28,11 +29,13 @@ function PlaygroundHud.new()
   return {}
 end
 
--- One frame of `dt`. A Serve's launch and its end aren't changes, nor is a Catch until the Ball leaves.
+-- One frame of `dt`. A Serve's launch and its end aren't changes, nor is a Catch until the Ball leaves, nor showing
+-- another Ball's.
 function PlaygroundHud.update(hud, session, dt)
-  local before, ball = hud.speed, session.balls[1]
+  local ball = session.balls[1]
+  local before = ball == hud.ball and hud.speed or nil
   local now = session.phase == "rally" and (ball.catch and before or math.abs(ball.vx)) or nil
-  hud.speed = now
+  hud.speed, hud.ball = now, ball
   local mark = hud.mark
   if mark then
     mark.left = mark.left - dt
