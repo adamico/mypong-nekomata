@@ -87,6 +87,13 @@ tests["with more than seven rows, moving past the last one shown scrolls, and ba
   end)
 end
 
+tests["a menu kept from before it scrolled, over a live reload, shows its first rows"] = function()
+  local menu = { at = 1 }
+  shows(menu, 1, 7, "at first")
+  step(menu, saved_at(), { move = 1 })
+  shows(menu, 1, 7, "at row 2")
+end
+
 tests["going round from either end scrolls to the other"] = function()
   with_rows(9, function()
     local menu = TitleMenu.new()

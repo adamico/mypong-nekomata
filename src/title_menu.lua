@@ -32,7 +32,8 @@ end
 
 -- The first and the last of the rows that show.
 function TitleMenu.shown(menu)
-  return menu.first, math.min(menu.first + MOST_SHOWN - 1, #TitleMenu.ROWS)
+  local first = menu.first or 1 -- nil in a menu from before it scrolled, after a live reload
+  return first, math.min(first + MOST_SHOWN - 1, #TitleMenu.ROWS)
 end
 
 -- One frame's input. Returns the `scene` to go to, with the `setup` of a kind of play, or whether
@@ -42,7 +43,7 @@ end
 function TitleMenu.step(menu, input, saved)
   local chosen = row_of(input.choice)
   menu.at = chosen or util.wrap(menu.at + input.move, 1, #TitleMenu.ROWS + 1)
-  menu.first = util.clamp(menu.first, menu.at - MOST_SHOWN + 1, menu.at)
+  menu.first = util.clamp((TitleMenu.shown(menu)), menu.at - MOST_SHOWN + 1, menu.at)
   local row, confirmed = TitleMenu.ROWS[menu.at], chosen or input.confirm
   local sound = confirmed and "menu_confirm" or input.move ~= 0 and "menu_move" or nil
   if row.change then
