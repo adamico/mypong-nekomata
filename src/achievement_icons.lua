@@ -39,6 +39,17 @@ AchievementIcons.ICONS = {
     end
   end,
 
+  -- A Ball's long way to and fro between two Paddles.
+  marathon = function(x, y, paint)
+    for i = 0, 3 do
+      local way = i % 2 == 0 and 1 or -1
+      gfx.line_ex(x - way * 5, y - 7 + i * 4, x + way * 5, y - 3 + i * 4, 1, paint.YELLOW)
+    end
+    gfx.rect_fill(x - 9, y - 8, 3, 16, paint.CYAN)
+    gfx.rect_fill(x + 6, y - 8, 3, 16, paint.ORANGE)
+    gfx.circ_fill(x - 4, y + 7, 2, paint.WHITE)
+  end,
+
   -- A whole Match.
 
   -- Over all Matches.

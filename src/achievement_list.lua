@@ -25,6 +25,7 @@ return {
 
   -- A long Rally, and its Pick-ups.
   require("src.achievements.full_hands"),
+  require("src.achievements.marathon"),
 
   -- A whole Match.
 

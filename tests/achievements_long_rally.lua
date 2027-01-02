@@ -2,6 +2,7 @@
 
 local AchievementSupport = require("tests.achievement_support")
 local Ball = require("src.ball")
+local PickupSupport = require("tests.pickup_support")
 local T = require("tests.support")
 
 local tests = {}
@@ -64,6 +65,36 @@ tests["three kinds over two Rallies don't earn Full Hands"] = function()
   game:until_event("served", idle)
   collect(game, CYAN, "shield")
   T.equal(game:times("full_hands"), 0)
+end
+
+tests["Marathon is earned as the Rally length reaches 50, both players' Returns included"] = function()
+  local game = in_rally()
+  while game.session.rally.length < 50 do
+    T.equal(game:times("marathon"), 0, "at " .. game.session.rally.length)
+    game:until_event("return", PickupSupport.follow)
+  end
+  T.equal(game:times("marathon"), 1)
+  T.same_list(game.session.rally.returns, { 25, 25 })
+end
+
+tests["a Side touch can be Marathon's last Return"] = function()
+  local game = in_rally()
+  game.session.rally.length = 49
+  game.session.balls = { Ball.new({ x = -14 - 0.79, vx = 0.1 }) } -- against the back of cyan's Paddle
+  game:until_event("side_touch", idle)
+  T.equal(game:times("marathon"), 1)
+end
+
+tests["two Rallies of 49 don't earn Marathon"] = function()
+  local game = in_rally()
+  for _ = 1, 2 do
+    game.session.rally.length = 48
+    game:until_event("return", PickupSupport.follow)
+    T.equal(game.session.rally.length, 49)
+    game.session.balls = { Ball.new({ x = 15, vx = 7.5 }) }
+    game:until_event("served", idle)
+  end
+  T.equal(game:times("marathon"), 0)
 end
 
 return tests
