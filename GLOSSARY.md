@@ -158,6 +158,10 @@ _Avoid_: Name, initials, tag
 Sending the Points of every one-player Match to the Online leaderboard. It starts when the player signs, and stopping removes their entry.
 _Avoid_: Uploading, submitting, sharing
 
+**Achievement**:
+A feat the player does in a one-player Match, beyond what playing already brings, remembered from one visit to the next once it's done. It's theirs at once, even if they then abandon the Match, unless it's about a whole Match. What the CPU opponent does never counts, nor do two-player Matches, the Playground and Attract mode.
+_Avoid_: Trophy, medal, badge, challenge
+
 **Attract mode**:
 A Match the CPU opponent plays against itself, both sides Adaptive, shown while no one is playing; it changes no Highscore and teaches nothing to the CPU opponent a player faces.
 _Avoid_: Demo, screensaver, autoplay
