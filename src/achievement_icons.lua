@@ -33,6 +33,14 @@ AchievementIcons.ICONS = {
 
   -- A whole Match.
 
+  -- A Paddle that shines, and the Ball in front of it.
+  spotless = function(x, y, paint)
+    gfx.rect_fill(x - 7, y - 8, 4, 16, paint.CYAN)
+    gfx.circ_fill(x + 3, y + 4, 3, paint.WHITE)
+    gfx.line(x + 4, y - 8, x + 4, y - 2, paint.YELLOW)
+    gfx.line(x + 1, y - 5, x + 7, y - 5, paint.YELLOW)
+  end,
+
   -- Over all Matches.
 }
 

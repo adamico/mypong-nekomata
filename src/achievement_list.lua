@@ -26,6 +26,7 @@ return {
   -- A long Rally, and its Pick-ups.
 
   -- A whole Match.
+  require("src.achievements.spotless"),
 
   -- Over all Matches.
 }
