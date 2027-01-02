@@ -1,5 +1,6 @@
 -- The Achievements about a whole Match, each earned or not as it ends, through the Session's step.
 
+local Adaptive = require("src.adaptive")
 local AchievementSupport = require("tests.achievement_support")
 local Ball = require("src.ball")
 local PickupSupport = require("tests.pickup_support")
@@ -7,6 +8,7 @@ local T = require("tests.support")
 
 local tests = {}
 
+local PRO, CHAMPION = 3, 4
 local CYAN, ORANGE = T.CYAN, T.ORANGE
 local CYAN_WINS, ORANGE_WINS = AchievementSupport.won_by(CYAN), AchievementSupport.won_by(ORANGE)
 
@@ -144,6 +146,29 @@ end
 tests["990 Points don't earn Four Figures, nor do the CPU opponent's 1,000"] = function()
   for _, points in ipairs({ { 990, 200 }, { 990, 1000 } }) do
     T.equal(end_with(points):times("four_figures"), 0, table.concat(points, " to "))
+  end
+end
+
+tests["beating the Champion earns Dethroned, on either side"] = function()
+  for player, sides in ipairs({ { "player", "cpu" }, { "cpu", "player" } }) do
+    local game = AchievementSupport.start({ sides = sides, level = CHAMPION, serves = 1 })
+    game:play_match(player)
+    T.equal(game:times("dethroned"), 1)
+  end
+end
+
+tests["a Champion that wins isn't dethroned"] = function()
+  local game = AchievementSupport.start({ level = CHAMPION, serves = 1 })
+  game:play_match(ORANGE)
+  T.equal(game:times("dethroned"), 0)
+end
+
+tests["beating Pro, or Adaptive while it plays as a Champion, doesn't earn Dethroned"] = function()
+  for _, options in ipairs({ { level = PRO, serves = 1 }, { level = Adaptive.LEVEL, skill = 3, serves = 1 } }) do
+    local game = AchievementSupport.start(options)
+    if options.skill then T.equal(game.cpu_sides.cpus[ORANGE]:strength().name, "CHAMPION") end
+    game:play_match(CYAN)
+    T.equal(game:times("dethroned"), 0, "at CPU level " .. options.level)
   end
 end
 

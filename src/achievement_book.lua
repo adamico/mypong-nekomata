@@ -25,7 +25,7 @@ end
 -- Takes in one step's events of the Session under way, and saves at once what they unlock.
 function AchievementBook.react(state, events)
   local is_new = false
-  for _, id in ipairs(state.achievement_rules:react(events)) do
+  for _, id in ipairs(state.achievement_rules:react(events, state.cpu_sides)) do
     is_new = Library.unlock(state.achievements, id) or is_new
   end
   if not is_new then return end

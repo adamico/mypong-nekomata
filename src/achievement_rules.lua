@@ -7,6 +7,7 @@ local LIST = require("src.achievement_list")
 ---@class AchievementRules.Play what an Achievement's rule is given with an event
 ---@field session Session as it is after the step
 ---@field player integer  the one player, never the CPU opponent
+---@field cpu_level integer the CPU opponent's as it plays now: a fixed one, or Adaptive.LEVEL
 ---@field rally table     what this Achievement alone keeps, for its rule to fill: empty again at each Serve
 ---@field match table     the same for the whole Match
 
@@ -29,15 +30,19 @@ function AchievementRules:play_of(id)
   return play
 end
 
--- Takes in one step's events. Returns the ids of the Achievements they earn, one that counts as often as it was earned.
+-- Takes in one step's events. The CPU level comes from `cpu_sides`, those of that step, as clearing the saved data during
+-- a Match changes them. Returns the ids of the Achievements they earn, one that counts as often as it was earned.
 ---@param events table[]
+---@param cpu_sides CpuSides
 ---@return string[]
-function AchievementRules:react(events)
+function AchievementRules:react(events, cpu_sides)
   local earned = {}
   if not self.player then return earned end
+  local cpu_level = cpu_sides.cpus[3 - self.player].level
   for _, event in ipairs(events) do
     for _, achievement in ipairs(LIST) do
       local play, rule = self:play_of(achievement.id), achievement.on[event.type]
+      play.cpu_level = cpu_level
       if event.type == "served" then play.rally = {} end
       if rule and rule(event, play) then table.insert(earned, achievement.id) end
     end

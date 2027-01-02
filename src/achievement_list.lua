@@ -29,6 +29,7 @@ return {
   require("src.achievements.spotless"),
   require("src.achievements.cold_hands"),
   require("src.achievements.four_figures"),
+  require("src.achievements.dethroned"),
 
   -- Over all Matches.
 }

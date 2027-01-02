@@ -69,6 +69,14 @@ AchievementIcons.ICONS = {
     end
   end,
 
+  -- A crown that falls, upside down.
+  dethroned = function(x, y, paint)
+    gfx.rect_fill(x - 7, y - 7, 14, 3, paint.ORANGE)
+    gfx.rect_fill(x - 7, y - 4, 14, 4, paint.YELLOW)
+    for _, left in ipairs({ -7, -3, 2 }) do gfx.tri_fill(x + left, y, x + left + 2.5, y + 7, x + left + 5, y, paint.YELLOW) end
+    for _, gem in ipairs({ -5, 0, 5 }) do gfx.rect_fill(x + gem - 1, y - 3, 2, 2, paint.RED) end
+  end,
+
   -- Over all Matches.
 }
 
