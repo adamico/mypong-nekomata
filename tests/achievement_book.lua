@@ -12,20 +12,23 @@ local T = require("tests.support")
 
 local tests = {}
 
+local GAME_AND_MATCH = require("src.achievements.game_and_match")
+
 local RULES = Online.SETTINGS.rules
 
 -- Runs `test(visit)` on a stand-in for Nekomata's saved file. `visit(raw)` starts the game with what's in it, or with
--- `raw` if that's given, and returns its state.
+-- `raw` if that's given, and returns its state. Game and Match is the only Achievement there is.
 local function with_file(test)
   local real, file = neko, nil
   neko = setmetatable({ load = function() return file end, save = function(saved) file = saved end }, { __index = real })
-  local ok, message = pcall(test, function(raw)
+  local function visit(raw)
     file = raw or file
     local state = { time = 0, saved = Saved.load(), devices = Devices.new() }
     state.online = Online.new(state.saved)
     AchievementBook.start(state)
     return state
-  end)
+  end
+  local ok, message = pcall(AchievementSupport.with_list, { GAME_AND_MATCH }, function() test(visit) end)
   neko = real
   if not ok then error(message, 0) end
 end
@@ -85,8 +88,9 @@ tests["an Achievement of a later version is kept, and doesn't count"] = function
 end
 
 tests["one that an update unlocks is still to be told"] = function()
-  AchievementSupport.with_list({ { id = "many", name = "Many", how = "Do it often", goal = 10, on = {} } }, function()
-    with_file(function(visit)
+  local many = { id = "many", name = "Many", how = "Do it often", goal = 10, on = {} }
+  with_file(function(visit)
+    AchievementSupport.with_list({ many }, function()
       local state = visit({ achievements = { counts = { many = 12 } } })
       T.equal(AchievementBook.count(state.saved), 1)
       T.equal(Library.next_unlocked(state.achievements).id, "many")

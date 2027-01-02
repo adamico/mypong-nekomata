@@ -40,6 +40,14 @@ function Game:step(inputs)
   return events
 end
 
+-- How often the Achievement with this id was earned.
+---@param id string
+function Game:times(id)
+  local count = 0
+  for _, earned in ipairs(self.earned) do count = count + (earned == id and 1 or 0) end
+  return count
+end
+
 -- Steps until an event of `type`, with what `inputs(session)` returns each time. Returns that event.
 ---@param type string
 ---@param inputs fun(session: Session): Paddle.Input[]

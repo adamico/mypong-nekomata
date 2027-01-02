@@ -12,30 +12,30 @@ tests["winning a one-player Match earns Game and Match, as it ends and not befor
   local inputs = AchievementSupport.won_by(CYAN)
   while not game.session.match.winner do
     game:until_event("miss", inputs)
-    T.same_list(game.earned, {})
+    T.equal(game:times("game_and_match"), 0)
   end
   game:until_event("finished", inputs)
-  T.same_list(game.earned, { "game_and_match" })
+  T.equal(game:times("game_and_match"), 1)
 end
 
 tests["it's the player's on either side"] = function()
   local game = AchievementSupport.start({ sides = { "cpu", "player" }, serves = 2 })
   game:play_match(ORANGE)
-  T.same_list(game.earned, { "game_and_match" })
+  T.equal(game:times("game_and_match"), 1)
 end
 
-tests["a Match the CPU opponent wins earns nothing"] = function()
+tests["a Match the CPU opponent wins doesn't earn it"] = function()
   local game = AchievementSupport.start({ serves = 2 })
   game:play_match(ORANGE)
-  T.same_list(game.earned, {})
+  T.equal(game:times("game_and_match"), 0)
 end
 
-tests["a Match left before its end earns nothing, however far ahead the player is"] = function()
+tests["a Match left before its end doesn't earn it, however far ahead the player is"] = function()
   local game = AchievementSupport.start({ serves = 3 })
   for _ = 1, 2 do game:until_event("miss", AchievementSupport.won_by(CYAN)) end
   local points = game.session.match:points()
   T.ok(points[CYAN] > points[ORANGE], "the player should be ahead")
-  T.same_list(game.earned, {})
+  T.equal(game:times("game_and_match"), 0)
 end
 
 tests["a two-player Match, Attract mode and the Playground earn nothing, whatever an Achievement asks for"] = function()
